@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101014">
+<title>Games | Tic-Tac-Toe</title>
+<style>
+:root{color-scheme:dark;--bg:#101014;--surface:#19191f;--border:#34333d;--accent:#8f00ff;--x:#c58aff;--o:#55d7ee;--muted:#a5a3b2}*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:radial-gradient(ellipse at 50% 0,#2d1443,transparent 45%),var(--bg);color:#f6f4ff;min-height:100dvh}main{max-width:640px;margin:auto;padding:24px 16px 48px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}h1{font-size:25px;margin:0;letter-spacing:-1px}h2{font-size:24px;margin:0 0 8px}p{color:var(--muted);line-height:1.5}small{color:var(--muted)}button,input,select{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}button:disabled{cursor:default;opacity:.55}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #bf80ff;outline-offset:3px}.btn{border:1px solid var(--border);background:#26242d;border-radius:12px;padding:12px 15px;min-height:44px;font-weight:650}.btn.primary{background:#7900dc;border-color:#a63cff}.btn:hover:not(:disabled){filter:brightness(1.2)}.panel{padding:20px;border:1px solid var(--border);background:#19191fed;border-radius:18px;margin:12px 0}.modes,.row{display:flex;gap:10px;flex-wrap:wrap}.modes>*{flex:1;min-width:125px}.mode{background:#212029;border:2px solid #383541;border-radius:15px;padding:20px 10px;text-align:left}.mode strong{display:block;font-size:17px}.mode.selected{border-color:#b567ff;background:#36204c}.actions{display:grid;gap:10px;margin-top:15px}.field{display:flex;flex-direction:column;gap:6px;margin:12px 0}input,select{background:#111116;border:1px solid var(--border);border-radius:10px;padding:12px;min-width:0;width:100%}.row input{flex:1}.hidden,[hidden]{display:none!important}.score{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center;margin:18px 0}.score div{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px;overflow-wrap:anywhere}.score b{display:block;font-size:23px}.x{color:var(--x)}.o{color:var(--o)}#status{text-align:center;font-weight:750;min-height:28px;font-size:18px;margin:14px 0 6px}#hint{text-align:center;min-height:22px;color:var(--muted);font-size:13px;margin:0 0 14px}.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-width:540px;margin:auto}.board.classic{max-width:400px;gap:8px}.mini{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;border:2px solid #3d3a48;padding:4px;border-radius:10px;aspect-ratio:1;background:#18171e;min-width:0}.mini.active{border-color:#a54dff;background:#432065;box-shadow:0 0 12px #8f00ff33}.cell{border:1px solid #373441;background:#272530;border-radius:5px;aspect-ratio:1;font-weight:850;font-size:clamp(13px,4.8vw,30px);padding:0;line-height:1;min-width:0}.cell:not(:disabled):hover{background:#4b3564}.cell:disabled{opacity:1}.mini:not(.active) .cell:empty{opacity:.38}.classic .cell{border-radius:15px;font-size:clamp(42px,16vw,90px)}.claimed{position:absolute;inset:4px;display:grid;place-items:center;border-radius:7px;background:#191620ed;font-weight:900;font-size:clamp(30px,13vw,90px);pointer-events:none}.claimed.x{background:#38214dee}.claimed.o{background:#14353dee}.claimed.draw{font-size:clamp(13px,3vw,20px);color:#999}#connection{font-size:13px;color:var(--muted);overflow-wrap:anywhere}.foot{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:20px}.win{color:#d8acff}.badge{font-size:12px;color:#cbb4e9;border:1px solid #61447d;padding:5px 9px;border-radius:20px}.notice{font-size:13px;color:#ffd99c;line-height:1.45}.code{font-family:ui-monospace,monospace;font-size:17px;overflow-wrap:anywhere;letter-spacing:1px}.roombar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.rules{font-size:13px;color:var(--muted);line-height:1.6}.rules summary{cursor:pointer;color:#e5d4f8}a{color:#d5a4ff}@media(max-width:390px){main{padding:15px 10px}.panel{padding:14px}.board{gap:4px}.mini{padding:2px;gap:2px}.cell{border-radius:3px}}
+</style>
+<script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script defer src="engine.js"></script>
+</head>
+<body><main>
+<header><h1><span style="color:#bb75ff">◈</span> Games</h1><span class="badge">TIC-TAC-TOE</span></header>
+<section id="menu" class="panel">
+<h2>Choose your game</h2><p>Three in a row. Or three boards in a row.</p>
+<div class="modes"><button id="classic" class="mode selected" aria-pressed="true"><strong>Classic</strong><small>3 × 3 squares</small></button><button id="ultimate" class="mode" aria-pressed="false"><strong>Ultimate</strong><small>9 boards · 81 squares</small></button></div>
+<label class="field">Nickname (optional)<input id="name" maxlength="24" placeholder="Player" autocomplete="off"></label>
+<div class="actions"><button class="btn primary" id="host">Create online room</button><div class="row"><input id="joinCode" placeholder="Room code" aria-label="Room code" maxlength="16" autocomplete="off" autocapitalize="characters"><button class="btn" id="join">Join room</button></div><button class="btn" id="local">Local two-player</button><label class="field">AI difficulty<select id="difficulty"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard" selected>Hard</option></select></label><button class="btn" id="ai">Play against AI</button></div>
+<p id="menuError" class="notice" role="status"></p>
+<details class="rules"><summary>How Ultimate works</summary>Each small square sends the next player to the matching large board. Win a small board to claim it. If that destination is already closed, the next player may choose any open board. Claim three boards in a row to win.</details>
+</section>
+<section id="play" hidden>
+<div class="roombar"><button id="back" class="btn">‹ Menu</button><span id="modeLabel" class="badge"></span></div>
+<div id="online" class="panel" hidden><div class="roombar"><div><small>Private room</small><div class="code" id="roomCode"></div></div><button id="invite" class="btn">Copy invite</button></div><p id="connection" role="status"></p><button id="retry" class="btn" hidden>Reconnect</button><small>Only share your room with someone you know. Keep the host tab open.</small></div>
+<div class="score"><div class="x"><small id="xName">X</small><b id="xScore">0</b></div><div><small>Draws</small><b id="dScore">0</b></div><div class="o"><small id="oName">O</small><b id="oScore">0</b></div></div>
+<div id="status" role="status"></div><div id="hint"></div><div id="board" class="board"></div>
+<div class="foot"><button class="btn primary" id="rematch">New round</button><button class="btn" id="full">Fullscreen</button></div>
+</section>
+</main>
+<script>
+window.addEventListener('DOMContentLoaded',()=>{
+'use strict';
+const $=id=>document.getElementById(id),names=['top left','top middle','top right','middle left','center','middle right','bottom left','bottom middle','bottom right'];
+let mode='classic',kind='local',state=Game.fresh(mode),score={X:0,O:0,D:0},players={X:'X',O:'O'},level='hard',round=1,peer=null,conn=null,pending=null,role='',room='',ready=false,guestToken='',myToken='',votes={X:false,O:false},generation=0,aiTimer=null,connectTimer=null;
+const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();
+const cleanName=(v,fallback)=>typeof v==='string'&&v.trim()?v.trim().slice(0,24):fallback;
+const setConnection=t=>{$('connection').textContent=t};
+const choose=m=>{mode=m;for(const v of ['classic','ultimate']){$(v).classList.toggle('selected',v===m);$(v).setAttribute('aria-pressed',String(v===m))}};
+$('classic').onclick=()=>choose('classic');$('ultimate').onclick=()=>choose('ultimate');
+function closeNetwork(){generation++;clearTimeout(connectTimer);clearTimeout(aiTimer);const old=peer;peer=null;conn=null;pending=null;ready=false;role='';if(old)old.destroy()}
+function begin(k){closeNetwork();kind=k;state=Game.fresh(mode);score={X:0,O:0,D:0};round=1;votes={X:false,O:false};players={X:cleanName($('name').value,'Player X'),O:k==='ai'?'Computer':'Player O'};level=$('difficulty').value;$('menu').hidden=true;$('play').hidden=false;$('online').hidden=k!=='online';$('retry').hidden=true;$('menuError').textContent='';render()}
+function goMenu(){closeNetwork();$('play').hidden=true;$('menu').hidden=false;history.replaceState(null,'',location.pathname+location.search)}
+$('back').onclick=goMenu;$('local').onclick=()=>begin('local');$('ai').onclick=()=>begin('ai');
+function canPlay(){return kind==='local'||kind==='ai'&&state.turn==='X'||kind==='online'&&ready&&state.turn===(role==='host'?'X':'O')}
+function render(){
+ $('modeLabel').textContent=(state.mode==='classic'?'Classic':'Ultimate')+' · '+(kind==='online'?'Online':kind==='ai'?'AI':'Local');
+ for(const p of ['X','O']){$(p.toLowerCase()+'Name').textContent=p+' · '+players[p];$(p.toLowerCase()+'Score').textContent=score[p]}$('dScore').textContent=score.D;
+ let title=state.winner?(state.winner==='D'?'Draw!':players[state.winner]+' wins!'):players[state.turn]+'’s turn · '+state.turn;
+ if(kind==='online'&&!ready)title='Waiting for connection';$('status').textContent=title;
+ $('hint').textContent=state.winner?'Round complete':kind==='online'&&!ready?'Invite a friend or reconnect.':state.mode==='ultimate'?(state.target<0?'Choose any open board':'Play in the '+names[state.target]+' board'):canPlay()?'Choose a square':'Waiting for opponent';
+ const board=$('board');board.className='board '+state.mode;board.replaceChildren();
+ state.boards.forEach((arr,b)=>{const mini=document.createElement('div');mini.className='mini'+(!state.winner&&!state.claims[b]&&(state.target===-1||state.target===b)?' active':'');
+ arr.forEach((v,c)=>{const cell=document.createElement('button');cell.className='cell '+v.toLowerCase();cell.textContent=v;cell.disabled=!canPlay()||!Game.legal(state,b,c);cell.setAttribute('aria-label',(state.mode==='ultimate'?names[b]+' board, ':'')+names[c]+' square'+(v?' '+v:''));cell.onclick=()=>playMove(b,c);(state.mode==='classic'?board:mini).append(cell)});
+ if(state.mode==='ultimate'){if(state.claims[b]){const claim=document.createElement('div');claim.className='claimed '+(state.claims[b]==='D'?'draw':state.claims[b].toLowerCase());claim.textContent=state.claims[b]==='D'?'DRAW':state.claims[b];mini.append(claim)}board.append(mini)}});
+ const my=role==='host'?'X':'O';$('rematch').disabled=kind==='online'&&(!ready||!state.winner||votes[my]);$('rematch').textContent=kind==='online'?(votes[my]?'Waiting for friend':'Request rematch'):'New round';
+}
+function commitMove(b,c){if(!Game.move(state,b,c))return false;if(state.winner)score[state.winner]++;render();return true}
+function playMove(b,c){if(!canPlay()||!Game.legal(state,b,c))return;if(kind==='online'&&role==='guest'){send({type:'move',round,n:state.moves.length,b,c});return}
+ if(!commitMove(b,c))return;if(kind==='online')broadcast();if(kind==='ai'&&!state.winner){const g=generation;aiTimer=setTimeout(()=>{if(g!==generation||kind!=='ai'||state.turn!=='O')return;const m=Game.ai(state,level);if(m)commitMove(...m)},180)}}
+function newRound(){clearTimeout(aiTimer);state=Game.fresh(mode);round++;votes={X:false,O:false};render()}
+$('rematch').onclick=()=>{if(kind!=='online'){newRound();return}if(!ready||!state.winner)return;if(role==='guest'){send({type:'vote',round});return}votes.X=true;finishVote()};
+function finishVote(){if(votes.X&&votes.O)newRound();render();broadcast()}
+function send(data){if(conn&&conn.open){try{conn.send(data)}catch{setConnection('Connection lost. Reconnect to continue.')}}}
+function broadcast(){if(role==='host')send({type:'state',mode,round,moves:state.moves,score,players,votes})}
+function disconnect(c,g){if(g!==generation||conn!==c)return;conn=null;ready=false;setConnection(role==='host'?'Friend disconnected. Waiting for them to reconnect.':'Disconnected. Reconnect to resume.');$('retry').hidden=role==='host';render()}
+function bindHost(c,g){if(g!==generation){c.close();return}if((conn&&conn.open)||pending){c.on('open',()=>{c.send({type:'reject'});setTimeout(()=>c.close(),100)});return}pending=c;let authenticated=false;const timeout=setTimeout(()=>{if(!authenticated)c.close()},12000);
+ c.on('data',d=>{if(g!==generation||!d||typeof d!=='object')return;if(!authenticated){if(d.type!=='hello'||typeof d.token!=='string'||!/^[A-F0-9]{32}$/.test(d.token)||(guestToken&&guestToken!==d.token)){c.send({type:'reject'});setTimeout(()=>c.close(),100);return}authenticated=true;clearTimeout(timeout);pending=null;guestToken=d.token;conn=c;players.O=cleanName(d.name,'Player O');ready=true;setConnection('Connected · You are X');render();broadcast();return}
+ if(conn!==c||!ready)return;if(d.type==='move'&&d.round===round&&d.n===state.moves.length&&state.turn==='O'){commitMove(d.b,d.c);broadcast()}else if(d.type==='vote'&&d.round===round&&state.winner){votes.O=true;finishVote()}});
+ c.on('close',()=>{clearTimeout(timeout);if(pending===c)pending=null;disconnect(c,g)});c.on('error',()=>{c.close();if(pending===c)pending=null;disconnect(c,g)})}
+function bindGuest(c,g){conn=c;c.on('open',()=>{if(g!==generation||conn!==c)return;setConnection('Synchronizing game…');send({type:'hello',token:myToken,name:cleanName($('name').value,'Player O')})});
+ c.on('data',d=>{if(g!==generation||conn!==c||!d||typeof d!=='object')return;if(d.type==='reject'){clearTimeout(connectTimer);setConnection('Room is full or reserved for another player.');ready=false;$('retry').hidden=false;render();return}if(d.type!=='state')return;
+ const next=Game.replay(d.mode,d.moves);if(!next||!Number.isSafeInteger(d.round)||d.round<1||!d.score||!['X','O','D'].every(k=>Number.isSafeInteger(d.score[k])&&d.score[k]>=0)||!d.players||!d.votes)return;
+ if(ready&&(d.round<round||(d.round===round&&(!state.moves.every((m,i)=>d.moves[i]&&m[0]===d.moves[i][0]&&m[1]===d.moves[i][1])))))return;
+ mode=d.mode;state=next;round=d.round;score={X:d.score.X,O:d.score.O,D:d.score.D};players={X:cleanName(d.players.X,'Player X'),O:cleanName(d.players.O,'Player O')};votes={X:d.votes.X===true,O:d.votes.O===true};ready=true;clearTimeout(connectTimer);$('retry').hidden=true;setConnection('Connected · You are O');render()});
+ c.on('close',()=>disconnect(c,g));c.on('error',()=>{c.close();disconnect(c,g)})}
+function peerError(e,g){if(g!==generation)return;setConnection('Connection issue: '+(e.type==='peer-unavailable'?'Room not found. Check the code and host tab.':e.type||'network error'));if(role==='guest'&&!ready)$('retry').hidden=false;if(!ready)render()}
+function launchPeer(asHost){const g=generation;if(!window.Peer){setConnection('Multiplayer library failed to load. Reload the page or use local mode.');return}const id='boer-ttt-v1-'+room.toLowerCase();try{peer=asHost?new Peer(id):new Peer();peer.on('error',e=>peerError(e,g));peer.on('disconnected',()=>{if(g===generation&&peer&&!peer.destroyed){try{peer.reconnect()}catch{}}});if(asHost){peer.on('open',()=>{if(g===generation)setConnection('Waiting for your friend to join…')});peer.on('connection',c=>bindHost(c,g))}else{peer.on('open',()=>{if(g!==generation)return;bindGuest(peer.connect(id,{reliable:true}),g)});connectTimer=setTimeout(()=>{if(g===generation&&!ready){setConnection('Could not connect. Check the room code or try another network.');$('retry').hidden=false}},18000)}}catch(e){peerError(e,g)}}
+function enterRoom(asHost,code){if(!window.Peer){$('menuError').textContent='Online library unavailable. Reload or play locally.';return}begin('online');role=asHost?'host':'guest';room=code;guestToken='';if(!asHost){try{myToken=sessionStorage.getItem('ttt:'+room)||random()+random();sessionStorage.setItem('ttt:'+room,myToken)}catch{myToken=random()+random()}}$('roomCode').textContent=room;setConnection(asHost?'Creating room…':'Connecting…');render();launchPeer(asHost)}
+$('host').onclick=()=>enterRoom(true,random());$('join').onclick=()=>{const code=$('joinCode').value.trim().toUpperCase();if(!/^[A-F0-9]{16}$/.test(code)){$('menuError').textContent='Enter the 16-character room code.';return}enterRoom(false,code)};
+$('retry').onclick=()=>{const old=peer;generation++;conn=null;pending=null;ready=false;clearTimeout(connectTimer);if(old)old.destroy();$('retry').hidden=true;setConnection('Reconnecting…');render();launchPeer(false)};
+$('invite').onclick=async()=>{const u=new URL(location.href);u.searchParams.set('room',room);try{await navigator.clipboard.writeText(u.href);$('invite').textContent='Copied!';setTimeout(()=>$('invite').textContent='Copy invite',1500)}catch{prompt('Copy this invite link:',u.href)}};
+$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else $('full').textContent='Not supported'}catch{$('full').textContent='Not supported'}};
+const invite=new URLSearchParams(location.search).get('room');if(invite&&/^[a-f0-9]{16}$/i.test(invite)){$('joinCode').value=invite.toUpperCase();$('menuError').textContent='You have a room invitation. Choose a nickname and tap Join room.'}
+});
+</script>
+</body></html>
