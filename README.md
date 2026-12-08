@@ -24,3 +24,9 @@ The host validates move sequence, turn order, and legality. The guest replays th
 - test.js — Node rule tests
 
 Run node test.js for automated tests. Live two-browser multiplayer needs verification after publication.
+
+
+## ThatBoer Arcade
+The homepage now contains 14 game modes. Private rooms use the same invitation for every arcade game. The host selects the game and starts new rounds; both players can participate. All new modes currently support two players, not four or eight. Original Tic-Tac-Toe with AI is preserved at `tictactoe.html`.
+
+Chess uses chess.js 0.10.3 from cdnjs. The new arcade's engine tests cover game rules and randomized games; full browser and cross-network multiplayer testing is still required. Pong and Snake are host-simulated. Battleship uses auto-arranged fleets. Mini Golf has a simple one-hole course. Reaction times are affected by latency. Draw & Guess is two-player with a built-in word list. Checkers has forced captures and no automatic repetition draw. No server or paid services are required, but PeerJS connectivity depends on external signaling and network conditions.
