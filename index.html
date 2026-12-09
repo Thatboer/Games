@@ -4,22 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#111113">
-<meta name="description" content="ThatBoer Arcade. Play 14 games against friends or the computer.">
-<title>ThatBoer Arcade</title>
+<meta name="description" content="Boer Arcade. Play 14 games against friends or the computer.">
+<title>Boer Arcade</title>
 <script>if(new URLSearchParams(location.search).has('room'))location.replace('tictactoe.html'+location.search)</script>
-<link rel="stylesheet" href="arcade.css">
+<link rel="icon" type="image/svg+xml" href="boer-logo.svg">
+<meta property="og:title" content="Boer Arcade">
+<meta property="og:description" content="14 free games. Play solo or invite a friend.">
+<meta property="og:image" content="https://thatboer.github.io/Games/boer-logo.svg">
+<link rel="stylesheet" href="arcade.css?v=boer-1">
 <script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <script>window.chessReady=import("https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js").then(m=>{window.Chess=m.Chess;return true},()=>false)</script>
 <script defer src="arcade-engine.js"></script>
 <script defer src="arcade-bots.js"></script>
 <script defer src="arcade-visuals.js"></script>
 <script defer src="arcade-profile.js"></script>
-<script defer src="arcade-ui.js"></script>
+<script defer src="arcade-ui.js?v=short-6"></script>
 <script defer src="auth-config.js"></script>
 <script defer src="arcade-auth.js"></script>
 </head>
 <body>
-<header><nav class="wrap"><a href="./" class="brand"><span class="wordmark">ThatBoer<span class="brand-dot"></span></span><span class="brand-label">Arcade</span></a><div class="nav-actions"><label class="sound-toggle"><input id="soundEnabled" type="checkbox"> Sound</label><button id="accountButton" type="button" class="btn account-button">Sign in</button></div></nav></header>
+<header><nav class="wrap"><a href="./" class="brand"><img class="boer-mark" src="boer-logo.svg" alt="" width="38" height="38"><span class="wordmark">Boer<span class="boer-accent"> Arcade</span></span></a><div class="nav-actions"><label class="sound-toggle"><input id="soundEnabled" type="checkbox"> Sound</label><button id="accountButton" type="button" class="btn account-button">Sign in</button></div></nav></header>
 <main class="wrap">
 <section id="home">
 <div class="intro"><h1>Games</h1><p>Play against the computer, share a screen, or invite a friend.</p></div>
@@ -42,11 +46,11 @@
 <div class="scores"><div><span id="playerOneLabel">Player 1</span><b id="session1">0</b></div><div>Draws<b id="sessionD">0</b></div><div><span id="playerTwoLabel">Player 2</span><b id="session2">0</b></div></div>
 <div id="status" role="status"></div><div id="surface" class="surface"></div><details class="game-help"><summary>How to play</summary><p id="gameRules"></p></details>
 </section>
-<footer><span>ThatBoer Arcade</span><span>Free to play</span></footer>
+<footer><span>Boer Arcade</span><span>Free to play</span></footer>
 </main>
 <dialog id="accountDialog" class="account-dialog" aria-labelledby="accountTitle">
   <button type="button" id="closeAccount" class="account-close" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  <div class="account-brand"><span>ThatBoer<span class="account-brand-dot"></span></span><span class="account-brand-divider"></span><span class="account-brand-label">Arcade</span></div>
+  <div class="account-brand"><img class="boer-mark" src="boer-logo.svg" alt="" width="42" height="42"><span class="boer-wordmark">Boer<span class="boer-accent"> Arcade</span></span></div>
   <h2 id="accountTitle">Welcome to the arcade</h2>
   <p id="accountIdentity" class="account-identity" hidden></p>
   <p id="accountSubtitle">Sign in to keep your progress across devices.</p>
