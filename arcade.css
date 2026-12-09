@@ -210,7 +210,7 @@ body:has(#game:not([hidden]))>main{height:100dvh;width:100%;padding:0 max(10px,e
  #game .fleet-battle{grid-template-columns:1fr;gap:6px}
  #game .fleet-battle .fleet-panel[data-fleet=target]{grid-row:1}
  #game .fleet-battle .fleet-panel[data-fleet=own]{grid-row:2}
- #game .fleet-battle .fleet-frame{max-width:min(100%,320px,max(72px,calc((100cqh - 108px)/2)))}
+ #game .fleet-battle .fleet-frame{max-width:min(100%,320px,max(72px,calc((100cqh - 144px)/2)))}
  #game .fleet-frame{padding:18px 0 0 18px}
  #game .fleet-coords{left:18px;top:18px;font-size:9px}
  #game .fleet-col{top:-18px;height:16px}
