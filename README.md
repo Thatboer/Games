@@ -4,7 +4,7 @@ A free, static browser arcade with 14 games. Play against a computer, play local
 
 ## Play
 - Select Against computer (default) or Local two-player, choose a difficulty, and open any game.
-- To play online, create a private room and share the invite. The host can switch games without a new invitation.
+- To play online, create a private room and share its six-character code or invite link. Codes ignore case and omit I, O, 0 and 1. Older 16-character codes still work on the updated site. Short codes are easier to guess than the old codes, so share them only with trusted players; they are not authentication. The host can switch games without a new invitation.
 - Keep the host tab open during online matches.
 
 ## Computer opponents
