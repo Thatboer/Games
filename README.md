@@ -1,4 +1,4 @@
-# ThatBoer Arcade
+# Boer Arcade
 
 A free, static browser arcade with 14 games. Play against a computer, play locally with a friend, or use a private online room.
 
@@ -41,3 +41,5 @@ The site uses Supabase email/password authentication with the public publishable
 Google and GitHub sign-in use Supabase OAuth, not SMTP. The buttons are enabled only if the project's public Auth settings report that the respective provider is enabled. Register an OAuth application with the provider, set its callback to https://hvdufzjrvytjiickffkz.supabase.co/auth/v1/callback, and configure its client ID and secret in the Supabase Authentication > Sign In / Providers dashboard. Never put the client secret in GitHub or frontend code. The site's configured redirect remains https://thatboer.github.io/Games/. Actual provider credentials and successful interactive sign-in must be verified separately. Email/password and guest accounts remain independent of this change.
 
 The account dialog prioritizes Google and GitHub, with an explicit guest option and a collapsed sign-in form for existing email/password users. Email registration is no longer offered in the interface while SMTP remains unreliable. Provider activation and security settings are unchanged by the UI. Browser tests simulate provider availability and verify both OAuth redirect requests, not a real third-party login.
+
+The shared springbok mark in `boer-logo.svg` is adapted from the supplied BoerGPT logo artwork. Display branding is separate from existing storage keys, PeerJS room prefixes, Supabase account records and OAuth application credentials, which are preserved for compatibility.
