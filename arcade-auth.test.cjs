@@ -17,16 +17,18 @@ test('guest and authenticated users have isolated favorites, results and setting
  assert.equal(profile(storage,['classic','chess']).data.settings.difficulty,'medium');
 });
 test('profile emits scoped changes and prevents duplicate results',()=>{const changes=[];const p=profile(null,['classic'],'account',e=>changes.push(e));p.favorite('classic');p.visit('classic');p.record('classic','wins','round1');p.record('classic','wins','round1');p.setting('difficulty','hard');assert.deepEqual(changes.map(e=>e.type),['favorite','visit','record','setting']);assert.equal(changes[0].value,true);});
-function harness(config,error=null){
- const nodes=new Map(),changes=[],storage=new Map(),listeners=[];let current=null;
- for(const id of ['accountButton','accountDialog','accountForm','emailLogin','emailSignup','accountLogout','syncProfile','accountNotice','accountIdentity','accountEmail','accountPassword','closeAccount'])nodes.set(id,{textContent:'',value:'',hidden:false,disabled:false,open:false,showModal(){this.open=true},close(){this.open=false},reportValidity(){return true}});
- const client={auth:{onAuthStateChange(fn){listeners.push(fn)},getSession:async()=>({data:{session:null}}),signInWithPassword:async()=>error?{error:{code:error}}:{data:{session:{user:{id:'verified-user'}}}},signUp:async()=>({data:{session:null}}),signOut:async()=>({error:null})}};
- const win={ARCADE_SUPABASE_CONFIG:config,arcadeAccountChanged:id=>changes.push(id),addEventListener(){}};
+function harness(config,error=null,providers={}){
+ const nodes=new Map(),changes=[],storage=new Map(),listeners=[],oauth=[];let current=null;
+ for(const id of ['accountButton','accountDialog','accountForm','emailLogin','emailSignup','accountLogout','syncProfile','accountNotice','accountIdentity','accountEmail','accountPassword','closeAccount','googleLogin','githubLogin','socialNotice'])nodes.set(id,{textContent:'',value:'',hidden:false,disabled:false,open:false,showModal(){this.open=true},close(){this.open=false},reportValidity(){return true}});
+ const client={auth:{onAuthStateChange(fn){listeners.push(fn)},getSession:async()=>({data:{session:null}}),signInWithOAuth:async options=>{oauth.push(options);return {error:null}},signInWithPassword:async()=>error?{error:{code:error}}:{data:{session:{user:{id:'verified-user'}}}},signUp:async()=>({data:{session:null}}),signOut:async()=>({error:null})}};
+ const win={ARCADE_SUPABASE_CONFIG:config,arcadeAccountChanged:id=>changes.push(id),addEventListener(){},fetch:async()=>({ok:true,json:async()=>({external:providers})})};
  const code=read('arcade-auth.js').replace("import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm')","Promise.resolve({createClient:()=>mockClient})");
  new Function('window','document','mockClient','localStorage','setTimeout','clearTimeout',code)(win,{getElementById:id=>nodes.get(id)},client,{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},()=>0,()=>{});
- return {nodes,changes};
+ return {nodes,changes,oauth};
 }
 const config={url:'https://example.supabase.co',key:'public'};
 test('unconfigured authentication preserves guest mode',()=>{const {nodes}=harness(null);assert.equal(nodes.get('emailLogin').disabled,true);nodes.get('accountButton').onclick();assert.equal(nodes.get('accountDialog').open,true);nodes.get('closeAccount').onclick();assert.equal(nodes.get('accountDialog').open,false)});
 test('sign-in and logout change only authenticated account identity',async()=>{const {nodes,changes}=harness(config);await new Promise(r=>setImmediate(r));nodes.get('accountForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));assert.deepEqual(changes,['verified-user']);await nodes.get('accountLogout').onclick();assert.deepEqual(changes,['verified-user',null])});
 test('failed sign-in remains guest and clears password',async()=>{const {nodes,changes}=harness(config,'invalid_credentials');await new Promise(r=>setImmediate(r));nodes.get('accountPassword').value='test-password';nodes.get('accountForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));assert.deepEqual(changes,[]);assert.equal(nodes.get('accountPassword').value,'');assert.match(nodes.get('accountNotice').textContent,/incorrect/)});
+
+test('only enabled social providers are selectable and use the exact arcade redirect',async()=>{const {nodes,oauth}=harness(config,null,{google:true,github:false});await new Promise(r=>setImmediate(r));assert.equal(nodes.get('googleLogin').disabled,false);assert.equal(nodes.get('githubLogin').disabled,true);await nodes.get('githubLogin').onclick();assert.equal(oauth.length,0);await nodes.get('googleLogin').onclick();assert.deepEqual(oauth,[{provider:'google',options:{redirectTo:'https://thatboer.github.io/Games/'}}]);});
