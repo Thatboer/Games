@@ -5,51 +5,62 @@ const valid=(n,max)=>Number.isInteger(n)&&n>=0&&n<max;
 const cell=(r,c,w,h)=>r>=0&&c>=0&&r<h&&c<w?r*w+c:-1;
 function line(a,i,w,h,p,n){let r=Math.floor(i/w),c=i%w;return directions.some(([dr,dc])=>{let count=1;for(const d of [-1,1])for(let k=1;k<n;k++){let j=cell(r+d*k*dr,c+d*k*dc,w,h);if(j<0||a[j]!==p)break;count++}return count>=n})}
 function flips(a,i,p){if(!valid(i,64)||a[i])return [];let out=[];for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;let q=[],r=Math.floor(i/8)+dr,c=i%8+dc,j=cell(r,c,8,8);while(j>=0&&a[j]===other(p)){q.push(j);r+=dr;c+=dc;j=cell(r,c,8,8)}if(j>=0&&a[j]===p)out.push(...q)}return out}
-function checkMoves(a,p,from=-1){let captures=[],normal=[];for(let i=0;i<64;i++){if(from!==-1&&from!==i||Math.abs(a[i])!==p)continue;let r=Math.floor(i/8),c=i%8;for(let dr of [-1,1])for(let dc of [-1,1]){let j=cell(r+dr,c+dc,8,8),k=cell(r+2*dr,c+2*dc,8,8);if(j<0)continue;if(k>=0&&Math.abs(a[j])===other(p)&&!a[k])captures.push([i,k,j]);if(!a[j]&&(a[i]<0||(p===1?dr===-1:dr===1)))normal.push([i,j,-1])}}return captures.length?captures:from!==-1?[]:normal}
-function fleet(){let a=grid(64);for(const len of [4,3,3,2]){let options=[];for(let i=0;i<64;i++)for(let v of [1,8]){let list=range(len).map(k=>i+k*v);if(list.every(j=>j<64&&!a[j]&&(v!==1||Math.floor(j/8)===Math.floor(i/8))))options.push(list)}let list=options[Math.floor(Math.random()*options.length)];if(!list)return fleet();for(let i of list)a[i]=1}return a}
+function checkMoves(a,p,from=-1){let captures=[],normal=[];for(let i=0;i<64;i++){if(from!==-1&&from!==i||Math.abs(a[i])!==p)continue;let r=Math.floor(i/8),c=i%8;for(let dr of [-1,1])for(let dc of [-1,1]){let j=cell(r+dr,c+dc,8,8),k=cell(r+2*dr,c+2*dc,8,8);if(j<0)continue;if(k>=0&&(a[i]<0||(p===1?dr===-1:dr===1))&&Math.abs(a[j])===other(p)&&!a[k])captures.push([i,k,j]);if(!a[j]&&(a[i]<0||(p===1?dr===-1:dr===1)))normal.push([i,j,-1])}}return captures.length?captures:from!==-1?[]:normal}
+const shipSpecs=[{id:'carrier',name:'Carrier',len:4},{id:'cruiser',name:'Cruiser',len:3},{id:'frigate',name:'Frigate',len:3},{id:'destroyer',name:'Destroyer',len:2}];
+function shipCells(ship){if(!ship||!valid(ship.row,8)||!valid(ship.col,8)||!['h','v'].includes(ship.dir)||!Number.isInteger(ship.len)||ship.len<2||ship.len>4)return null;let a=[];for(let k=0;k<ship.len;k++){let i=cell(ship.row+(ship.dir==='v'?k:0),ship.col+(ship.dir==='h'?k:0),8,8);if(i<0)return null;a.push(i)}return a}
+function fleetGrid(ships){if(!Array.isArray(ships)||ships.length!==shipSpecs.length)return null;let a=grid(64);for(let k=0;k<ships.length;k++){let ship=ships[k],spec=shipSpecs[k];if(!ship||ship.id!==spec.id||ship.len!==spec.len)return null;let cells=shipCells(ship);if(!cells||cells.some(i=>a[i]))return null;for(const i of cells)a[i]=k+1}return a}
+function randomFleet(){let a=grid(64),ships=[];for(let k=0;k<shipSpecs.length;k++){let spec=shipSpecs[k],choices=[];for(let row=0;row<8;row++)for(let col=0;col<8;col++)for(const dir of ['h','v']){let ship={...spec,row,col,dir},cells=shipCells(ship);if(cells&&cells.every(i=>!a[i]))choices.push(ship)}if(!choices.length)return randomFleet();let ship=choices[Math.floor(Math.random()*choices.length)];ships.push(ship);for(const i of shipCells(ship))a[i]=k+1}return ships}
+function battleAction(s,p,m){let k=p-1;if(s.phase==='placement'){
+if(s.ready[k])return false;
+if(m.type==='place'){let n=s.placements[k].findIndex(x=>x.id===m.shipId);if(n<0)return false;let next=s.placements[k].map((ship,i)=>i===n?{...ship,row:m.row,col:m.col,dir:m.dir}:ship),a=fleetGrid(next);if(!a)return false;s.placements[k]=next;s.fleets[k]=a}
+else if(m.type==='shuffle'){s.placements[k]=randomFleet();s.fleets[k]=fleetGrid(s.placements[k])}
+else if(m.type==='ready'){if(!fleetGrid(s.placements[k]))return false;s.ready[k]=true;if(s.ready.every(Boolean)){s.phase='battle';s.turn=1}else s.turn=other(p)}
+else return false;
+}else if(s.phase==='battle'){
+if(p!==s.turn||!(m.type===undefined||m.type==='fire')||!valid(m.i,64)||s.shots[k][m.i])return false;let target=other(p)-1,ship=s.fleets[target][m.i];s.shots[k][m.i]=ship?2:1;if(ship){let cells=shipCells(s.placements[target][ship-1]);if(cells.every(i=>s.shots[k][i]===2))s.sunk[k].push({...s.placements[target][ship-1]})}if(s.sunk[k].length===shipSpecs.length)s.winner=p;else s.turn=other(p)
+}else return false;s.rev++;return true}
 function fresh(id){
 let s={id,turn:1,winner:0,score:[0,0],rev:0};
 if(id==='classic'||id==='ultimate'){s.moves=[];s.boards=range(id==='classic'?1:9).map(()=>grid(9));s.claims=grid(s.boards.length);s.target=-1}
 if(id==='connect')s.a=grid(42);
 if(id==='gomoku')s.a=grid(225);
 if(id==='reversi'){s.a=grid(64);s.a[27]=s.a[36]=2;s.a[28]=s.a[35]=1}
-if(id==='checkers'){s.a=range(64).map(i=>(Math.floor(i/8)+i%8)%2?(i<24?2:i>=40?1:0):0);s.chain=-1}
+if(id==='checkers'){s.quiet=0;s.positions={};s.a=range(64).map(i=>(Math.floor(i/8)+i%8)%2?(i<24?2:i>=40?1:0):0);s.chain=-1}
 if(id==='dots'){s.h=grid(20);s.v=grid(20);s.box=grid(16)}
 if(id==='chess'){s.history=[]}
-if(id==='battleship'){s.fleets=[fleet(),fleet()];s.shots=[grid(64),grid(64)]}
+if(id==='battleship'){s.phase='placement';s.ready=[false,false];s.placements=[randomFleet(),randomFleet()];s.fleets=s.placements.map(fleetGrid);s.shots=[grid(64),grid(64)];s.sunk=[[],[]]}
 if(id==='pong'){s.y=[150,150];s.ball=[300,150,4,2];s.running=false}
 if(id==='snake'){s.snakes=[[[4,8],[3,8],[2,8]],[[15,8],[16,8],[17,8]]];s.dir=[[1,0],[-1,0]];s.next=s.dir.map(d=>d.slice());s.food=[10,5];s.running=false}
 if(id==='draw'){s.drawer=1;s.word=['apple','rocket','tree','cat','house','boat','moon','guitar','flower','pizza','kite','robot'][Math.floor(Math.random()*12)];s.strokes=[];s.turn=2;s.guesses=0}
-if(id==='golf'){s.course=0;s.balls=[[55,150],[55,150]];s.hole=[545,150];s.done=[false,false];s.strokes=[0,0]}
+if(id==='golf'){s.holed=[false,false];s.course=0;s.balls=[[55,150],[55,150]];s.hole=[545,150];s.done=[false,false];s.strokes=[0,0]}
 if(id==='reaction'){s.phase='idle';s.goAt=0;s.started=0}
 return s}
 function ticWin(a){for(let i=0;i<9;i++)if((a[i]===1||a[i]===2)&&line(a,i,3,3,a[i],3))return a[i];return a.every(Boolean)?3:0}
 function chessGame(s){if(typeof Chess==='undefined')return null;const c=new Chess();for(const m of s.history)if(!c.move(m))return null;return c}
 function apply(s,p,m,now=Date.now()){
-if(!s||s.winner||!m||!valid(p-1,2))return false;let id=s.id,i=m.i,j=m.j;
+if(!s||s.winner||!m||typeof m!=='object'||(p!==1&&p!==2))return false;let id=s.id,i=m.i,j=m.j;if(id==='battleship')return battleAction(s,p,m);
 if(id==='pong'){if(m.type==='start'&&!s.running){s.running=true}else if(m.type==='paddle'&&Number.isFinite(m.y)&&s.running){s.y[p-1]=Math.max(28,Math.min(272,m.y))}else return false}
 else if(id==='snake'){if(m.type==='start'&&!s.running)s.running=true;else if(m.type==='dir'&&s.running&&valid(i,4)){let d=[[0,-1],[1,0],[0,1],[-1,0]][i];if(d[0]===-s.dir[p-1][0]&&d[1]===-s.dir[p-1][1])return false;s.next[p-1]=d}else return false}
-else if(id==='reaction'){if(m.type==='start'&&s.phase==='idle'){s.phase='wait';s.goAt=now+1500+Math.random()*3500}else if(m.type==='hit'&&(s.phase==='wait'||s.phase==='go')){s.winner=s.phase==='go'?p:other(p);s.ms=s.phase==='go'?Math.max(0,now-s.started):null;s.phase='done'}else return false}
-else if(id==='draw'){if(p===s.drawer&&m.type==='stroke'&&Array.isArray(m.points)&&m.points.length===4&&m.points.every(n=>Number.isFinite(n)&&n>=0&&n<=1)&&s.strokes.length<3500)s.strokes.push(m.points);else if(p===s.drawer&&m.type==='clear')s.strokes=[];else if(p!==s.drawer&&m.type==='guess'&&typeof m.text==='string'&&m.text.length<=32){s.guesses++;if(m.text.trim().toLowerCase()===s.word)s.winner=p;else if(s.guesses>=10)s.winner=s.drawer}else return false}
+else if(id==='reaction'){if(m.type==='start'&&s.phase==='idle'){s.phase='wait';s.goAt=now+1500+Math.random()*3500}else if(m.type==='hit'&&(s.phase==='wait'||s.phase==='go')){let green=s.phase==='go'||now>=s.goAt;s.winner=green?p:other(p);s.ms=green?Math.max(0,now-(s.phase==='go'?s.started:s.goAt)):null;s.phase='done'}else return false}
+else if(id==='draw'){if(p===s.drawer&&m.type==='stroke'&&Array.isArray(m.points)&&m.points.length===4&&m.points.every(n=>Number.isFinite(n)&&n>=0&&n<=1)&&s.strokes.length<3500)s.strokes.push(m.points);else if(p===s.drawer&&m.type==='clear')s.strokes=[];else if(p!==s.drawer&&m.type==='guess'&&typeof m.text==='string'&&m.text.trim().length>0&&m.text.length<=32){s.guesses++;if(m.text.trim().toLowerCase()===s.word)s.winner=p;else if(s.guesses>=10)s.winner=s.drawer}else return false}
 else {
 if(p!==s.turn)return false;
 if(id==='classic'||id==='ultimate'){let b=m.b;if(!valid(b,s.boards.length)||!valid(i,9)||s.claims[b]||s.boards[b][i]||s.target!==-1&&s.target!==b)return false;s.boards[b][i]=p;s.claims[b]=ticWin(s.boards[b]);s.winner=id==='classic'?s.claims[0]:ticWin(s.claims);s.target=id==='ultimate'&&!s.claims[i]?i:-1;s.turn=other(p)}
 else if(id==='connect'||id==='gomoku'){let w=id==='connect'?7:15,h=id==='connect'?6:15;if(id==='connect'){if(!valid(i,7))return false;let col=i;i=-1;for(let r=h-1;r>=0;r--)if(!s.a[r*w+col]){i=r*w+col;break}}if(!valid(i,w*h)||s.a[i])return false;s.a[i]=p;s.winner=line(s.a,i,w,h,p,id==='connect'?4:5)?p:s.a.every(Boolean)?3:0;s.turn=other(p)}
 else if(id==='reversi'){let f=flips(s.a,i,p);if(!f.length)return false;s.a[i]=p;for(let j of f)s.a[j]=p;s.turn=other(p);if(!s.a.some((_,k)=>flips(s.a,k,s.turn).length)){s.turn=p;if(!s.a.some((_,k)=>flips(s.a,k,p).length)){let a=s.a.filter(v=>v===1).length,b=s.a.filter(v=>v===2).length;s.winner=a===b?3:a>b?1:2}}}
-else if(id==='checkers'){let a=checkMoves(s.a,p,s.chain).find(x=>x[0]===i&&x[1]===j);if(!a)return false;let piece=s.a[i];s.a[i]=0;s.a[j]=piece;if(a[2]>=0)s.a[a[2]]=0;let promoted=piece>0&&(p===1?j<8:j>=56);if(promoted)s.a[j]=-p;if(a[2]>=0&&!promoted&&checkMoves(s.a,p,j).length)s.chain=j;else{s.chain=-1;s.turn=other(p);if(!checkMoves(s.a,s.turn).length)s.winner=p}}
+else if(id==='checkers'){let a=checkMoves(s.a,p,s.chain).find(x=>x[0]===i&&x[1]===j);if(!a)return false;let piece=s.a[i];s.a[i]=0;s.a[j]=piece;if(a[2]>=0)s.a[a[2]]=0;let promoted=piece>0&&(p===1?j<8:j>=56);if(promoted)s.a[j]=-p;if(a[2]>=0&&!promoted&&checkMoves(s.a,p,j).length)s.chain=j;else{s.chain=-1;s.turn=other(p);s.quiet=(a[2]>=0||piece>0)?0:(s.quiet||0)+1;const key=s.a.join(',')+'|'+s.turn;s.positions=s.positions||{};s.positions[key]=(s.positions[key]||0)+1;if(!checkMoves(s.a,s.turn).length)s.winner=p;else if(s.quiet>=80||s.positions[key]>=3)s.winner=3}}
 else if(id==='dots'){let a=m.axis==='h'?s.h:m.axis==='v'?s.v:null;if(!a||!valid(i,20)||a[i])return false;a[i]=p;let gained=0;for(let r=0;r<4;r++)for(let c=0;c<4;c++){let k=r*4+c;if(!s.box[k]&&s.h[r*4+c]&&s.h[(r+1)*4+c]&&s.v[r*5+c]&&s.v[r*5+c+1]){s.box[k]=p;gained++;s.score[p-1]++}}if(!gained)s.turn=other(p);if(s.box.every(Boolean))s.winner=s.score[0]===s.score[1]?3:s.score[0]>s.score[1]?1:2}
 else if(id==='chess'){const c=chessGame(s);if(!c||!valid(i,64)||!valid(j,64))return false;let square=k=>'abcdefgh'[k%8]+(8-Math.floor(k/8));let move;try{move=c.move({from:square(i),to:square(j),promotion:['q','r','b','n'].includes(m.promotion)?m.promotion:'q'})}catch{return false}if(!move)return false;s.history.push(move.san);s.turn=other(p);if(c.game_over())s.winner=c.in_checkmate()?p:3}
-else if(id==='battleship'){if(!valid(i,64)||s.shots[p-1][i])return false;s.shots[p-1][i]=s.fleets[other(p)-1][i]?2:1;if(s.shots[p-1].filter(v=>v===2).length===12)s.winner=p;s.turn=other(p)}
-else if(id==='golf'){if(!Number.isFinite(m.angle)||!Number.isFinite(m.power)||m.power<5||m.power>250||s.done[p-1])return false;let [x,y]=s.balls[p-1],vx=Math.cos(m.angle)*m.power/12,vy=Math.sin(m.angle)*m.power/12;for(let k=0;k<100;k++){x+=vx;y+=vy;if(x<12||x>588){vx=-vx*.75;x=Math.max(12,Math.min(588,x))}if(y<12||y>288){vy=-vy*.75;y=Math.max(12,Math.min(288,y))}if(Math.hypot(x-s.hole[0],y-s.hole[1])<14&&Math.hypot(vx,vy)<11){x=s.hole[0];y=s.hole[1];s.done[p-1]=true;break}vx*=.96;vy*=.96;if(Math.hypot(vx,vy)<.15)break}s.balls[p-1]=[x,y];s.strokes[p-1]++;if(s.strokes[p-1]>=15)s.done[p-1]=true;if(s.done.every(Boolean)){s.winner=s.strokes[0]===s.strokes[1]?3:s.strokes[0]<s.strokes[1]?1:2}else s.turn=s.done[other(p)-1]?p:other(p)}
+else if(id==='golf'){if(!Number.isFinite(m.angle)||!Number.isFinite(m.power)||m.power<5||m.power>250||s.done[p-1])return false;let [x,y]=s.balls[p-1],vx=Math.cos(m.angle)*m.power/12,vy=Math.sin(m.angle)*m.power/12;for(let k=0;k<100;k++){x+=vx;y+=vy;if(x<12||x>588){vx=-vx*.75;x=Math.max(12,Math.min(588,x))}if(y<12||y>288){vy=-vy*.75;y=Math.max(12,Math.min(288,y))}if(Math.hypot(x-s.hole[0],y-s.hole[1])<14&&Math.hypot(vx,vy)<11){x=s.hole[0];y=s.hole[1];s.done[p-1]=true;s.holed[p-1]=true;break}vx*=.96;vy*=.96;if(Math.hypot(vx,vy)<.15)break}s.balls[p-1]=[x,y];s.strokes[p-1]++;if(s.strokes[p-1]>=15)s.done[p-1]=true;if(s.done.every(Boolean)){s.winner=s.holed[0]!==s.holed[1]?(s.holed[0]?1:2):s.strokes[0]===s.strokes[1]?3:s.strokes[0]<s.strokes[1]?1:2}else s.turn=s.done[other(p)-1]?p:other(p)}
 else return false}
 s.rev++;return true}
 function tick(s,now=Date.now()){
 if(s.winner)return false;
-if(s.id==='reaction'&&s.phase==='wait'&&now>=s.goAt){s.phase='go';s.started=now;s.rev++;return true}
+if(s.id==='reaction'&&s.phase==='wait'&&now>=s.goAt){s.phase='go';s.started=s.goAt;s.rev++;return true}
 if(s.id==='pong'&&s.running){let [x,y,vx,vy]=s.ball;x+=vx;y+=vy;if(y<8||y>292){vy=-vy;y=Math.max(8,Math.min(292,y))}for(let p=0;p<2;p++){let edge=p===0?24:576;if((p===0?vx<0&&x<=edge&&x>=10:vx>0&&x>=edge&&x<=590)&&Math.abs(y-s.y[p])<=38){vx=-vx*1.04;vx=Math.sign(vx)*Math.min(12,Math.abs(vx));vy=(y-s.y[p])/9;x=edge}}if(x<0||x>600){let p=x<0?2:1;s.score[p-1]++;if(s.score[p-1]>=5){s.winner=p;s.running=false}x=300;y=150;vx=p===1?4:-4;vy=2}s.ball=[x,y,vx,vy];s.rev++;return true}
 if(s.id==='snake'&&s.running){s.dir=s.next.map(d=>d.slice());let heads=s.snakes.map((a,p)=>[a[0][0]+s.dir[p][0],a[0][1]+s.dir[p][1]]);const eq=(a,b)=>a[0]===b[0]&&a[1]===b[1];let eats=heads.map(h=>eq(h,s.food)),dead=heads.map((h,p)=>h[0]<0||h[0]>=20||h[1]<0||h[1]>=16||eq(heads[0],heads[1])||s.snakes.some((a,q)=>a.slice(0,eats[q]?a.length:-1).some(b=>eq(h,b))));if(dead.some(Boolean)){s.winner=dead.every(Boolean)?3:dead[0]?2:1;s.running=false}else{for(let p=0;p<2;p++){s.snakes[p].unshift(heads[p]);if(!eats[p])s.snakes[p].pop();else s.score[p]++}if(eats.some(Boolean)){let choices=range(320).map(i=>[i%20,Math.floor(i/20)]).filter(h=>!s.snakes.some(a=>a.some(b=>eq(h,b))));if(!choices.length)s.winner=3;else s.food=choices[Math.floor(Math.random()*choices.length)]}}s.rev++;return true}
 return false}
-function view(s,p){let t=JSON.parse(JSON.stringify(s));if(s.id==='battleship'&&!s.winner)t.fleets[other(p)-1]=null;if(s.id==='draw'&&p!==s.drawer&&!s.winner)t.word=null;if(s.id==='reaction'&&s.phase==='wait')t.goAt=0;return t}
-return {names,fresh,apply,tick,view,flips,checkMoves,chessGame}
+function view(s,p){let t=JSON.parse(JSON.stringify(s));if(s.id==='battleship'&&!s.winner){t.fleets[other(p)-1]=null;t.placements[other(p)-1]=null;}if(s.id==='draw'&&p!==s.drawer&&!s.winner)t.word=null;if(s.id==='reaction'&&s.phase==='wait')t.goAt=0;return t}
+return {names,fresh,apply,tick,view,flips,checkMoves,chessGame,shipCells,fleetGrid,randomFleet}
 })();
 if(typeof module!=='undefined')module.exports=Arcade;
