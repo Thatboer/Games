@@ -1,7 +1,7 @@
 name: Arcade tests
 on:
   push:
-    branches: [main, engine-quality-fleet, arcade-polish-v2, engine-audit]
+    branches: [main, engine-quality-fleet, arcade-polish-v2, engine-audit, accounts-and-fleet-board]
   pull_request:
 permissions:
   contents: read
