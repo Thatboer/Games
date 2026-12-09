@@ -43,3 +43,5 @@ Google and GitHub sign-in use Supabase OAuth, not SMTP. The buttons are enabled 
 The account dialog prioritizes Google and GitHub, with an explicit guest option and a collapsed sign-in form for existing email/password users. Email registration is no longer offered in the interface while SMTP remains unreliable. Provider activation and security settings are unchanged by the UI. Browser tests simulate provider availability and verify both OAuth redirect requests, not a real third-party login.
 
 The shared springbok mark in `boer-logo.svg` is adapted from the supplied BoerGPT logo artwork. Display branding is separate from existing storage keys, PeerJS room prefixes, Supabase account records and OAuth application credentials, which are preserved for compatibility.
+
+After a win, loss or draw, New Game starts another round of the same game while preserving the session score. In online rooms either player may request a rematch; the host validates the completed round identifier and starts it for both players.
