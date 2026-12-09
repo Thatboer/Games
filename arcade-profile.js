@@ -1,5 +1,5 @@
-const createArcadeProfile = function profile(storage,ids){
-const key='thatboer.arcade.profile.v1',allowed=new Set(ids);
+const createArcadeProfile = function profile(storage,ids,uid=null){
+const key='thatboer.arcade.profile.v1'+(typeof uid==='string'&&uid.length?'.account.'+encodeURIComponent(uid):''),allowed=new Set(ids);
 const defaults=()=>({favorites:[],recent:[],records:{},settings:{sound:false,difficulty:'medium',mode:'solo'},seen:[]});
 let data=defaults();
 try{const raw=JSON.parse(storage?.getItem(key)||'null');if(raw&&typeof raw==='object'){data.favorites=Array.isArray(raw.favorites)?[...new Set(raw.favorites.filter(x=>allowed.has(x)))]:[];data.recent=Array.isArray(raw.recent)?[...new Set(raw.recent.filter(x=>allowed.has(x)))].slice(0,5):[];for(const id of ids){const r=raw.records?.[id];if(r&&['wins','losses','draws'].every(k=>Number.isSafeInteger(r[k])&&r[k]>=0))data.records[id]={wins:r.wins,losses:r.losses,draws:r.draws}}data.settings={sound:raw.settings?.sound===true,difficulty:['easy','medium','hard'].includes(raw.settings?.difficulty)?raw.settings.difficulty:'medium',mode:raw.settings?.mode==='local'?'local':'solo'};data.seen=Array.isArray(raw.seen)?raw.seen.filter(x=>typeof x==='string').slice(-100):[]}}catch{}
