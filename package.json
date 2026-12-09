@@ -3,9 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "test": "node --test arcade.test.cjs arcade-ui.test.cjs test.js"
+    "test": "node --test arcade.test.cjs arcade-ui.test.cjs test.js",
+    "test:browser": "node browser-check.cjs"
   },
   "devDependencies": {
-    "chess.js": "0.10.3"
+    "chess.js": "0.10.3",
+    "playwright": "1.51.1"
   }
 }
