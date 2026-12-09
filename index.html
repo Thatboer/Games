@@ -11,14 +11,14 @@
 <meta property="og:title" content="Boer Arcade">
 <meta property="og:description" content="14 free games. Play solo or invite a friend.">
 <meta property="og:image" content="https://thatboer.github.io/Games/boer-logo.svg?v=2">
-<link rel="stylesheet" href="arcade.css?v=boer-2">
+<link rel="stylesheet" href="arcade.css?v=rematch-1">
 <script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <script>window.chessReady=import("https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js").then(m=>{window.Chess=m.Chess;return true},()=>false)</script>
 <script defer src="arcade-engine.js"></script>
 <script defer src="arcade-bots.js"></script>
 <script defer src="arcade-visuals.js"></script>
 <script defer src="arcade-profile.js"></script>
-<script defer src="arcade-ui.js?v=short-6"></script>
+<script defer src="arcade-ui.js?v=rematch-1"></script>
 <script defer src="auth-config.js"></script>
 <script defer src="arcade-auth.js?v=boer-2"></script>
 </head>
@@ -44,7 +44,7 @@
 <div id="roomTools" class="roomtools" hidden><div><small>Room code</small><code id="roomText"></code></div><button id="invite" class="btn">Copy invite</button></div>
 <div id="message" role="status"></div>
 <div class="scores"><div><span id="playerOneLabel">Player 1</span><b id="session1">0</b></div><div>Draws<b id="sessionD">0</b></div><div><span id="playerTwoLabel">Player 2</span><b id="session2">0</b></div></div>
-<div id="status" role="status"></div><div id="surface" class="surface"></div><details class="game-help"><summary>How to play</summary><p id="gameRules"></p></details>
+<div id="status" role="status"></div><div id="roundActions" class="round-actions" hidden><button type="button" id="playAgain" class="btn primary">New Game</button></div><div id="surface" class="surface"></div><details class="game-help"><summary>How to play</summary><p id="gameRules"></p></details>
 </section>
 <footer><span>Boer Arcade</span><span>Free to play</span></footer>
 </main>
