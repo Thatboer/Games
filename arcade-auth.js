@@ -13,7 +13,7 @@ function message(t){notice.textContent=t;notice.hidden=!t}
 function render(){
  const signed=!!user;
  button.textContent=signed?'Account':'Sign in';
- title.textContent=signed?'Your account':'Welcome to the arcade';
+ title.textContent=signed?'Your account':'Welcome to Boer Arcade';
  const name=user?.user_metadata?.full_name||user?.user_metadata?.name||user?.user_metadata?.user_name;
  identity.textContent=signed?(typeof name==='string'&&name.trim()?name.trim().slice(0,100):'Signed in'):'';
  identity.hidden=!signed;
