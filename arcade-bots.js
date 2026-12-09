@@ -1,14 +1,14 @@
 const Bots = (function createBots(A){
 const clone=s=>JSON.parse(JSON.stringify(s)), pick=a=>a[Math.floor(Math.random()*a.length)], other=p=>3-p;
 const directions=[[1,0],[0,1],[1,1],[1,-1]];
-function moves(s){let a=[];let p=s.turn;switch(s.id){
+function moves(s){let a=[];if(!s||s.winner)return a;let p=s.turn;switch(s.id){
 case 'classic':case 'ultimate':s.boards.forEach((b,j)=>{if(!s.claims[j]&&(s.target<0||s.target===j))b.forEach((v,i)=>{if(!v)a.push({b:j,i})})});break;
 case 'connect':for(let i=0;i<7;i++)if(!s.a[i])a.push({i});break;
 case 'gomoku':s.a.forEach((v,i)=>{if(!v)a.push({i})});break;
 case 'reversi':s.a.forEach((v,i)=>{if(A.flips(s.a,i,p).length)a.push({i})});break;
 case 'checkers':a=A.checkMoves(s.a,p,s.chain).map(([i,j])=>({i,j}));break;
 case 'dots':for(const axis of ['h','v'])s[axis].forEach((v,i)=>{if(!v)a.push({axis,i})});break;
-case 'battleship':s.shots[p-1].forEach((v,i)=>{if(!v)a.push({i})});break;
+case 'battleship':if(s.phase!=='battle')break;s.shots[p-1].forEach((v,i)=>{if(!v)a.push({i})});break;
 case 'chess':{const c=A.chessGame(s);if(c){const n=q=>'abcdefgh'.indexOf(q[0])+(8-Number(q[1]))*8;a=c.moves({verbose:true}).map(m=>({i:n(m.from),j:n(m.to),promotion:m.promotion||'q'}))}break}
 }return a}
 function lines(a,w,h,n,p){let out=0;const q=other(p);for(let r=0;r<h;r++)for(let c=0;c<w;c++)for(const [dy,dx] of directions){let rr=r+dy*(n-1),cc=c+dx*(n-1);if(rr<0||rr>=h||cc<0||cc>=w)continue;let x=0,y=0,blocked=false;for(let k=0;k<n;k++){let v=a[(r+k*dy)*w+c+k*dx];if(v===p)x++;else if(v===q)y++;else if(v)blocked=true}if(!blocked){if(!y)out+=Math.pow(4,x)-1;if(!x)out-=Math.pow(4,y)-1}}return out}
@@ -24,11 +24,16 @@ case 'chess':{const c=A.chessGame(s),values={p:100,n:320,b:330,r:500,q:900,k:0};
 }return 0}
 function child(s,m){let t=clone(s);return A.apply(t,t.turn,m)?t:null}
 function search(s,p,depth,alpha,beta){if(!depth||s.winner)return score(s,p);let all=moves(s);if(!all.length)return score(s,p);let maximize=s.turn===p,best=maximize?-Infinity:Infinity;for(const m of all){let t=child(s,m);if(!t)continue;let v=search(t,p,depth-1,alpha,beta);if(maximize){best=Math.max(best,v);alpha=Math.max(alpha,best)}else{best=Math.min(best,v);beta=Math.min(beta,best)}if(beta<=alpha)break}return Number.isFinite(best)?best:score(s,p)}
-function chessTurn(s,level){const c=A.chessGame(s);if(!c)return null;const moves=c.moves({verbose:true});if(!moves.length)return null;const idx=q=>'abcdefgh'.indexOf(q[0])+(8-Number(q[1]))*8;const toAction=m=>({i:idx(m.from),j:idx(m.to),promotion:m.promotion||'q'});if(level==='easy'&&Math.random()<.55)return toAction(pick(moves));const values={p:100,n:320,b:330,r:500,q:900,k:0},me=c.turn();function evaluate(){if(c.in_checkmate())return c.turn()===me?-100000:100000;if(c.in_draw())return 0;return c.board().flat().reduce((v,x,i)=>v+(x?(x.color===me?1:-1)*(values[x.type]+(x.type!=='k'?8-2*Math.abs(3.5-i%8)-2*Math.abs(3.5-Math.floor(i/8)):0)):0),0)}let best=-Infinity,chosen=moves[0];for(const m of moves){c.move(m);let v=evaluate();if(level==='hard'&&!c.game_over()){let worst=Infinity;for(const reply of c.moves({verbose:true})){c.move(reply);worst=Math.min(worst,evaluate());c.undo();if(worst<=best)break}if(Number.isFinite(worst))v=worst}c.undo();if(v>best){best=v;chosen=m}}return toAction(chosen)}
+function chessTurn(s,level){const c=A.chessGame(s);if(!c)return null;const moves=c.moves({verbose:true});if(!moves.length)return null;const idx=q=>'abcdefgh'.indexOf(q[0])+(8-Number(q[1]))*8;const toAction=m=>({i:idx(m.from),j:idx(m.to),promotion:m.promotion||'q'});if(level==='easy'&&Math.random()<.55)return toAction(pick(moves));const values={p:100,n:320,b:330,r:500,q:900,k:0},me=c.turn();function evaluate(){if(c.isCheckmate())return c.turn()===me?-100000:100000;if(c.isDraw())return 0;return c.board().flat().reduce((v,x,i)=>v+(x?(x.color===me?1:-1)*(values[x.type]+(x.type!=='k'?8-2*Math.abs(3.5-i%8)-2*Math.abs(3.5-Math.floor(i/8)):0)):0),0)}let best=-Infinity,chosen=moves[0];for(const m of moves){c.move(m);let v=evaluate();if(level==='hard'&&!c.isGameOver()){let worst=Infinity;for(const reply of c.moves({verbose:true})){c.move(reply);worst=Math.min(worst,evaluate());c.undo();if(worst<=best)break}if(Number.isFinite(worst))v=worst}c.undo();if(v>best){best=v;chosen=m}}return toAction(chosen)}
 function turn(s,level='medium'){let p=s.turn;if(s.id==='chess')return chessTurn(s,level);
-if(s.id==='golf'){let [x,y]=s.balls[p-1],angle=Math.atan2(s.hole[1]-y,s.hole[0]-x),best=null,bestV=Infinity;for(let power=5;power<=250;power+=5){let m={angle,power},t=child(s,m);if(!t)continue;let v=t.done[p-1]?-1000:Math.hypot(t.balls[p-1][0]-s.hole[0],t.balls[p-1][1]-s.hole[1]);if(v<bestV){bestV=v;best=m}}if(!best)return null;let err=level==='easy'?.18:level==='medium'?.045:.006;return {angle:best.angle+(Math.random()-.5)*err,power:Math.max(5,Math.min(250,best.power+(Math.random()-.5)*err*100))}}
+if(s.id==='golf'){let [x,y]=s.balls[p-1],angle=Math.atan2(s.hole[1]-y,s.hole[0]-x),best=null,bestV=Infinity;for(let power=5;power<=250;power+=5){let m={angle,power},t=child(s,m);if(!t)continue;let v=t.holed[p-1]?-1000:Math.hypot(t.balls[p-1][0]-s.hole[0],t.balls[p-1][1]-s.hole[1]);if(v<bestV){bestV=v;best=m}}if(!best)return null;let err=level==='easy'?.18:level==='medium'?.045:.006;return {angle:best.angle+(Math.random()-.5)*err,power:Math.max(5,Math.min(250,best.power+(Math.random()-.5)*err*100))}}
 let all=moves(s);if(!all.length)return null;if(level==='easy'&&Math.random()<.7)return pick(all);
-if(s.id==='battleship'){const shots=s.shots[p-1];let best=-Infinity,m=all[0];for(const a of all){let r=Math.floor(a.i/8),c=a.i%8,v=Math.random()+((r+c)%2===0?.6:0);for(const [dy,dx] of [[1,0],[-1,0],[0,1],[0,-1]]){let y=r+dy,x=c+dx;if(y>=0&&y<8&&x>=0&&x<8&&shots[y*8+x]===2)v+=8}if(v>best){best=v;m=a}}return m}
+if(s.id==='battleship'){
+const shots=s.shots[p-1],size=A.FLEET_SIZE,sunk=new Set(s.sunk[p-1].flatMap(A.shipCells)),remaining=[5,4,3,3,2];for(const ship of s.sunk[p-1]){const i=remaining.indexOf(ship.len);if(i>=0)remaining.splice(i,1)}
+const known=shots.map((v,i)=>v===2&&!sunk.has(i)?i:-1).filter(i=>i>=0);
+let heat=Array(size*size).fill(0);for(const len of remaining)for(let row=0;row<size;row++)for(let col=0;col<size;col++)for(const dir of ['h','v']){const cells=A.shipCells({row,col,dir,len});if(!cells||cells.some(i=>shots[i]===1||sunk.has(i)))continue;const hits=cells.filter(i=>known.includes(i)).length;const weight=known.length?(hits?4+hits*8:0):1;for(const i of cells)if(!shots[i])heat[i]+=weight}
+let best=-Infinity,choice=all[0];for(const m of all){const v=heat[m.i]+Math.random()*(level==='hard'?.05:1);if(v>best){best=v;choice=m}}return choice}
+
 if(s.id==='gomoku'&&s.a.every(v=>!v))return {i:112};
 if(s.id==='gomoku')all=all.filter(({i})=>s.a.some((v,j)=>v&&Math.abs(i%15-j%15)<=2&&Math.abs(Math.floor(i/15)-Math.floor(j/15))<=2));
 let depth=s.id==='classic'?(level==='hard'?8:2):s.id==='connect'?(level==='hard'?3:2):['checkers','reversi','chess'].includes(s.id)&&level==='hard'?1:0;
