@@ -27,3 +27,10 @@ peers[1].handlers.open();check(state&&role==='host','room opened');
 home();nodes.get('code').value='k7m2qx';nodes.get('join').onclick();peers.at(-1).handlers.open();check(peers.at(-1).target==='thatboer-arcade-k7m2qx','join short code');
 home();nodes.get('code').value='0123456789abcdef';nodes.get('join').onclick();peers.at(-1).handlers.open();check(peers.at(-1).target==='thatboer-arcade-0123456789abcdef','legacy join');
 `)(ids,Chess));
+
+test('round-end rematch works across all games and preserves session score; guest requests are round-scoped',()=>new Function('ids','Chess',harness+source+`
+const verify=(v,m)=>{if(!v)throw Error(m)};
+for(const k of Object.keys(names)){startLocal(k,'local');verify(nodes.get('roundActions').hidden,'hidden during '+k);state.winner=1;sync();verify(!nodes.get('roundActions').hidden,'shown after '+k);const previousRound=state.round;nodes.get('playAgain').onclick();verify(state.id===k&&!state.winner&&state.round!==previousRound,'fresh '+k);verify(session[0]===1&&nodes.get('roundActions').hidden,'score retained '+k)}
+startLocal('classic','local');role='host';ready=true;const events={};const wire={open:true,on(event,fn){events[event]=fn},send(){}};bind(wire,gen);state.winner=3;sync();const completed=state.round;events.data({type:'rematch',id:'classic',round:'stale'});verify(state.round===completed,'ignore stale');events.data({type:'rematch',id:'classic',round:completed});verify(state.round!==completed&&session[2]===1&&!state.winner,'remote rematch');const active=state.round;events.data({type:'rematch',id:'classic',round:completed});verify(state.round===active,'duplicate ignored');
+role='guest';ready=true;shown={...A.view(state,2),winner:1};let sent=null;conn={open:true,send(d){sent=d}};render();nodes.get('playAgain').onclick();verify(sent?.type==='rematch'&&sent.round===shown.round&&sent.id==='classic','guest requests rematch');ready=false;render();verify(nodes.get('playAgain').disabled,'disconnected guest disabled');
+`)(ids,Chess));
