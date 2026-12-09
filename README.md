@@ -8,7 +8,7 @@ A free, static browser arcade with 14 games. Play against a computer, play local
 - Keep the host tab open during online matches.
 
 ## Computer opponents
-Classic Tic-Tac-Toe uses search; Ultimate, Connect Four, Gomoku, Reversi, Checkers and Dots & Boxes use game-specific scoring and lookahead. Chess uses chess.js and bounded material-based search. Battleship uses movable four-ship fleets, drag-and-drop or tap placement, rotation, fleet locks, hidden opposing positions and sunk-ship reveals. Its computer searches around known hits without reading the hidden fleet. Pong tracks the ball with limited speed; Snake searches safe spaces; Mini Golf evaluates putts; Reaction Duel simulates a reaction delay. Draw & Guess progressively reveals one of 12 computer-generated sketches for the human to identify; it does not recognize human drawings. Easy, Medium and Hard adjust search, randomness, timing, or controls depending on the game.
+Classic Tic-Tac-Toe uses search; Ultimate, Connect Four, Gomoku, Reversi, Checkers and Dots & Boxes use game-specific scoring and lookahead. Chess uses the BSD-2-Clause-licensed chess.js 1.4.0 rules library and bounded material-based search. Battleship uses movable five-ship fleets on 10×10 grids, drag-and-drop or tap placement, rotation, fleet locks, hidden opposing positions and sunk-ship reveals. Its computer uses only public shot results and revealed sunk ships. Pong tracks the ball with limited speed; Snake searches safe spaces; Mini Golf evaluates putts; Reaction Duel simulates a reaction delay. Draw & Guess progressively reveals one of 12 computer-generated sketches for the human to identify; it does not recognize human drawings. Easy, Medium and Hard adjust search, randomness, timing, or controls depending on the game.
 
 ## Hosting
 Publish the main branch root using GitHub Pages. No build step, paid API, or game database is required. For local testing, serve this directory using a static HTTP server.
@@ -23,4 +23,13 @@ PeerJS and chess.js are loaded from external CDNs. Online rooms require PeerJS c
 - tictactoe.html, engine.js: original Tic-Tac-Toe preserved for existing invites
 
 ## Verification
-Install the pinned chess.js test dependency with `npm install --ignore-scripts` and run `npm test`. The test suite covers all 14 engines, chess legal moves and checkmate, computer opponents at all three difficulties, fleet secrecy and placement, and simulated solo UI and local handoffs. GitHub Actions runs the suite on pushes and pull requests. Simulated UI checks are not a substitute for real browser, touch-device and cross-network multiplayer tests.
+Run `npm install --ignore-scripts`, `npm test`, and `npx playwright install chromium && npm run test:browser`. CI runs both suites. The reference suite checks every legal Tic-Tac-Toe outcome, standard opening move-tree counts for chess, English checkers and Reversi, and completed game simulations.
+
+### Rule references and dependencies
+- Chess rules: [chess.js 1.4.0](https://github.com/jhlywa/chess.js), BSD-2-Clause. The arcade automatically declares claimable threefold and fifty-move draws; its computer search is not Stockfish.
+- English checkers: [WCDF rules](https://wcdf.net/rules/rules_of_checkers_english.pdf), [CheckerBoard reference counts](https://checker-board.blogspot.com/2009/02/perft-for-checkers.html). Arcade repetition and no-progress draws are automatic.
+- Reversi: [World Othello Federation](https://www.worldothello.org/about/about-othello/othello-rules/official-rules/english), [OEIS A124004](https://oeis.org/A124004).
+- Connect Four and Battleship: [Connect Four](https://instructions.hasbro.com/en-us/instruction/connect-4-game-instructions) and [Battleship](https://instructions.hasbro.com/en-us/instruction/Battleship-Classic-Board-Game-Strategy-Game) published rules. Battleship uses single-shot turns and reveals identities/positions of sunk ships; it does not announce the ship name on individual hits.
+- Ultimate Tic-Tac-Toe uses the closed-board variant. Gomoku is freestyle (five or more in a row, no Renju restrictions). Pong, Snake Duel, Draw & Guess, Mini Golf and Reaction Duel use the arcade's documented custom rules.
+
+Browser tests check desktop and mobile viewport rendering and interactions; real-device Safari and cross-network multiplayer remain separate verification tasks.
