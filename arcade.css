@@ -42,3 +42,40 @@ body{background:var(--bg);font-family:system-ui,-apple-system,BlinkMacSystemFont
 @media(max-width:700px){nav{height:53px}.gamebox{margin-top:10px}.toolbar{gap:6px}.toolbar .btn,.toolbar select{min-height:36px;padding:6px 9px;font-size:12px}.gameheading{margin:13px 0 5px;gap:6px}.gameheading h1{font-size:22px}.gameheading label{font-size:11px}.gameheading select{min-height:34px;padding:5px 7px;font-size:12px}.scores{margin:8px 0;gap:6px}.scores>div{padding:5px}.scores b{font-size:18px}#status{font-size:15px;margin:8px 0}.surface{padding:8px}.game-help{padding:10px 12px}.gamebox #message{font-size:12px}}
 
 .fleet-grid{grid-template-columns:repeat(var(--fleet-size,10),minmax(0,1fr));grid-template-rows:repeat(var(--fleet-size,10),minmax(0,1fr))}.fleet-marks span{width:3.4%;max-width:12px}.fleet-marks .miss{width:2.2%}
+
+
+/* Reference-inspired fleet boards. Distinct headers and readable shot markers. */
+.fleet-panel[data-fleet=own]{--fleet-accent:#80b6e6;--fleet-header:#203d55}
+.fleet-panel[data-fleet=target]{--fleet-accent:#e6c56c;--fleet-header:#493d25}
+.fleet-panel[data-fleet] h3{color:var(--fleet-accent);background:var(--fleet-header);border:1px solid color-mix(in srgb,var(--fleet-accent) 45%,transparent);border-radius:5px;padding:8px 10px;text-align:center;font-size:13px;letter-spacing:.02em;margin-bottom:12px}
+.fleet-frame{padding:23px 0 0 23px}
+.fleet-coords{left:23px;top:23px;color:var(--fleet-accent);font-size:11px;font-weight:650}
+.fleet-col,.fleet-row{background:var(--fleet-header);border-radius:2px;display:grid;place-items:center}
+.fleet-col{top:-22px;width:9.6%;height:20px}
+.fleet-row{left:-12px;width:20px;height:9.6%}
+.fleet-grid{border-color:color-mix(in srgb,var(--fleet-accent) 52%,#29333e);background:#192b3a}
+.fleet-cell{border-color:#738da03d}
+.fleet-panel[data-fleet=target] .fleet-grid{background:#222a32}
+.fleet-panel[data-fleet=target] .fleet-cell:not(:disabled):hover{background:#d3b35735}
+.fleet-marks .hit,.legend-mark.hit{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+.fleet-marks .hit{width:5.7%;max-width:17px}
+.fleet-marks .hit:before,.fleet-marks .hit:after,.legend-mark.hit:before,.legend-mark.hit:after{content:"";position:absolute;left:50%;top:0;width:28%;height:100%;border-radius:1px;background:#f06f70;transform:translateX(-50%) rotate(45deg)}
+.fleet-marks .hit:after,.legend-mark.hit:after{transform:translateX(-50%) rotate(-45deg)}
+.fleet-marks .miss,.legend-mark.miss{background:#4d8bee;border:1px solid #9fc4ff;border-radius:50%;box-shadow:none}
+.fleet-marks .miss{width:3.7%;max-width:11px}
+.fleet-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;margin:17px 0 6px;color:var(--muted);font-size:12px}
+.fleet-legend span{display:inline-flex;align-items:center;gap:7px}
+.legend-mark{position:relative;display:inline-block;width:13px;height:13px}
+.legend-mark.ship{width:20px;height:8px;border-radius:45%;background:#91a8b9;border:1px solid #c0cdd7}
+.account-button{min-height:34px;padding:5px 12px;font-size:13px}
+.account-dialog{width:min(420px,calc(100% - 28px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid #48414f;border-radius:12px;background:#1d1b22;color:var(--text);padding:22px;box-shadow:0 18px 75px #0008}
+.account-dialog::backdrop{background:#08070ac2;backdrop-filter:blur(3px)}
+.account-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.account-heading h2{font-size:21px;margin:0}
+.account-heading .btn{min-height:32px;font-size:12px;padding:5px 10px}
+.account-identity{font-weight:600;font-size:16px;margin:22px 0 8px;overflow-wrap:anywhere}
+#accountNotice,.account-note{color:var(--muted);font-size:13px;line-height:1.5}
+.account-actions{margin:18px 0}
+.account-actions .btn{width:100%;min-height:42px}
+.account-note{font-size:12px;border-top:1px solid #34303a;padding-top:14px}
+@media(max-width:700px){.fleet-battle .fleet-panel[data-fleet=target]{grid-row:1}.fleet-battle .fleet-panel[data-fleet=own]{grid-row:2}.fleet-coords{font-size:10px}.fleet-panel[data-fleet] h3{padding:6px 8px}.account-button{min-height:32px;font-size:12px;padding:5px 9px}.account-dialog{padding:17px}}
