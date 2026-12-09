@@ -16,23 +16,17 @@ test('guest and authenticated users have isolated favorites, results and setting
  assert.equal(profile(storage,['classic','chess'],'uid-A').data.settings.difficulty,'hard');
  assert.equal(profile(storage,['classic','chess']).data.settings.difficulty,'medium');
 });
-function harness(config,options={}){
- const nodes=new Map(),changes=[],auth={},handlers={};let current=null;
- for(const id of ['accountButton','accountDialog','googleLogin','accountLogout','accountNotice','accountIdentity','closeAccount'])nodes.set(id,{textContent:'',hidden:false,disabled:false,open:false,showModal(){this.open=true},close(){this.open=false},setAttribute(k){if(k==='open')this.open=true}});
- const app={initializeApp:c=>{assert.equal(c,config);return {}}};
- const api={getAuth:()=>auth,browserLocalPersistence:{},inMemoryPersistence:{},setPersistence:async()=>{},GoogleAuthProvider:class{},onAuthStateChanged:(a,callback)=>{handlers.state=callback;callback(current);return()=>{}},signInWithPopup:async()=>{if(options.error)throw {code:options.error};current={uid:'verified-user',displayName:'Test player'};handlers.state(current)},signOut:async()=>{current=null;handlers.state(null)}};
- const win={ARCADE_FIREBASE_CONFIG:config,arcadeAccountChanged:id=>changes.push(id)};
- const code=read('arcade-auth.js').replaceAll("import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js')","Promise.resolve(mockApp)").replaceAll("import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js')","Promise.resolve(mockApi)");
- new Function('window','document','mockApp','mockApi',code)(win,{getElementById:id=>nodes.get(id)},app,api);
- return {nodes,changes,handlers};
+test('profile emits scoped changes and prevents duplicate results',()=>{const changes=[];const p=profile(null,['classic'],'account',e=>changes.push(e));p.favorite('classic');p.visit('classic');p.record('classic','wins','round1');p.record('classic','wins','round1');p.setting('difficulty','hard');assert.deepEqual(changes.map(e=>e.type),['favorite','visit','record','setting']);assert.equal(changes[0].value,true);});
+function harness(config,error=null){
+ const nodes=new Map(),changes=[],storage=new Map(),listeners=[];let current=null;
+ for(const id of ['accountButton','accountDialog','accountForm','emailLogin','emailSignup','accountLogout','syncProfile','accountNotice','accountIdentity','accountEmail','accountPassword','closeAccount'])nodes.set(id,{textContent:'',value:'',hidden:false,disabled:false,open:false,showModal(){this.open=true},close(){this.open=false},reportValidity(){return true}});
+ const client={auth:{onAuthStateChange(fn){listeners.push(fn)},getSession:async()=>({data:{session:null}}),signInWithPassword:async()=>error?{error:{code:error}}:{data:{session:{user:{id:'verified-user'}}}},signUp:async()=>({data:{session:null}}),signOut:async()=>({error:null})}};
+ const win={ARCADE_SUPABASE_CONFIG:config,arcadeAccountChanged:id=>changes.push(id),addEventListener(){}};
+ const code=read('arcade-auth.js').replace("import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm')","Promise.resolve({createClient:()=>mockClient})");
+ new Function('window','document','mockClient','localStorage','setTimeout','clearTimeout',code)(win,{getElementById:id=>nodes.get(id)},client,{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},()=>0,()=>{});
+ return {nodes,changes};
 }
-const config={apiKey:'test',authDomain:'example.firebaseapp.com',projectId:'example',appId:'test'};
-test('unconfigured sign-in is disabled but guest controls and dialog remain available',()=>{
- const {nodes}=harness(null);assert.equal(nodes.get('googleLogin').disabled,true);assert.equal(nodes.get('accountButton').textContent,'Sign in');nodes.get('accountButton').onclick();assert.equal(nodes.get('accountDialog').open,true);nodes.get('closeAccount').onclick();assert.equal(nodes.get('accountDialog').open,false);
-});
-test('simulated Firebase sign-in and logout switch only verified account identifiers',async()=>{
- const {nodes,changes}=harness(config);await new Promise(r=>setImmediate(r));assert.equal(nodes.get('googleLogin').disabled,false);await nodes.get('googleLogin').onclick();assert.deepEqual(changes,['verified-user']);assert.equal(nodes.get('accountIdentity').textContent,'Test player');assert.equal(nodes.get('accountButton').textContent,'Account');await nodes.get('accountLogout').onclick();assert.deepEqual(changes,['verified-user',null]);assert.equal(nodes.get('accountIdentity').textContent,'Guest');
-});
-test('failed provider sign-in leaves user in guest mode',async()=>{
- const {nodes,changes}=harness(config,{error:'auth/popup-blocked'});await new Promise(r=>setImmediate(r));await nodes.get('googleLogin').onclick();assert.deepEqual(changes,[]);assert.equal(nodes.get('accountIdentity').textContent,'Guest');assert.match(nodes.get('accountNotice').textContent,/blocked/);assert.equal(nodes.get('googleLogin').disabled,false);
-});
+const config={url:'https://example.supabase.co',key:'public'};
+test('unconfigured authentication preserves guest mode',()=>{const {nodes}=harness(null);assert.equal(nodes.get('emailLogin').disabled,true);nodes.get('accountButton').onclick();assert.equal(nodes.get('accountDialog').open,true);nodes.get('closeAccount').onclick();assert.equal(nodes.get('accountDialog').open,false)});
+test('sign-in and logout change only authenticated account identity',async()=>{const {nodes,changes}=harness(config);await new Promise(r=>setImmediate(r));nodes.get('accountForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));assert.deepEqual(changes,['verified-user']);await nodes.get('accountLogout').onclick();assert.deepEqual(changes,['verified-user',null])});
+test('failed sign-in remains guest and clears password',async()=>{const {nodes,changes}=harness(config,'invalid_credentials');await new Promise(r=>setImmediate(r));nodes.get('accountPassword').value='test-password';nodes.get('accountForm').onsubmit({preventDefault(){}});await new Promise(r=>setImmediate(r));assert.deepEqual(changes,[]);assert.equal(nodes.get('accountPassword').value,'');assert.match(nodes.get('accountNotice').textContent,/incorrect/)});
