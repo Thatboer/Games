@@ -130,3 +130,113 @@ body{background:var(--bg);font-family:system-ui,-apple-system,BlinkMacSystemFont
 
 /* Center the completed-round action over the board, not the toolbar. */
 .game-stage{position:relative;isolation:isolate;min-width:0}.game-stage .round-actions{position:absolute;inset:0;z-index:12;display:grid;place-items:center;margin:0;padding:16px;background:#100c1990;border-radius:10px;backdrop-filter:blur(2px)}.round-result{width:min(100%,280px);padding:22px 18px;display:grid;gap:14px;text-align:center;border:1px solid #65428a;border-radius:15px;background:#1c1726f5;box-shadow:0 12px 42px #0009}.round-result p{font-size:22px;font-weight:750;color:#e0caff;line-height:1.2}.round-result .btn{min-width:0;width:100%;max-width:none}.game-stage:has(.round-actions:not([hidden])) #surface{pointer-events:none}.game-stage .round-actions[hidden]{display:none!important}@media(max-width:390px){.round-result{padding:16px;gap:10px}.round-result p{font-size:20px}}
+
+/* Gameplay occupies one viewport; the library retains ordinary document scrolling. */
+body:has(#game:not([hidden])){height:100dvh;min-height:0;overflow:hidden}
+body:has(#game:not([hidden]))>header,body:has(#game:not([hidden]))>main>footer{display:none}
+body:has(#game:not([hidden]))>main{height:100dvh;width:100%;padding:0 max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left))}
+#game:not([hidden]){display:flex;flex-direction:column;gap:6px;height:100%;width:100%;max-width:1050px;margin:0 auto;padding:8px 0 max(8px,env(safe-area-inset-bottom));min-height:0}
+#game>.toolbar,#game>.gameheading,#game>.roomtools,#game>.scores,#game>#message,#game>#status,#game>.game-help{flex:none;margin:0}
+#game .toolbar{flex-wrap:nowrap;gap:6px}
+#game .toolbar .btn,#game .toolbar select{min-height:38px;font-size:13px;padding:6px 9px}
+#game .toolbar select{min-width:0}
+#game .gameheading{flex-wrap:nowrap;gap:8px}
+#game .gameheading h1{font-size:clamp(19px,3vw,25px);line-height:1.15;min-width:0}
+#game .gameheading label{width:auto;flex:none;gap:5px;font-size:11px}
+#game .gameheading select{min-height:32px;padding:4px 6px;font-size:12px}
+#game .roomtools{padding:4px 9px;flex-wrap:nowrap;gap:8px}
+#game .roomtools>div{display:flex;align-items:center;gap:8px;min-width:0}
+#game .roomtools small{font-size:11px;white-space:nowrap}
+#game .roomtools #roomText{font-size:17px;line-height:1.25}
+#game .roomtools .btn{min-height:32px;padding:4px 8px;font-size:12px}
+#game #message{font-size:12px;line-height:1.3}
+#game #message:empty{display:none}
+#game .scores{gap:5px}
+#game .scores>div{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:5px 8px;font-size:11px;min-width:0}
+#game .scores b{font-size:18px;line-height:1.15}
+#game #status{font-size:15px;line-height:1.25}
+#game .game-stage{flex:1;min-height:0;min-width:0;container-type:size}
+#game #surface{width:100%;height:100%;min-height:0;padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;overflow:visible}
+#game #surface>p{margin:0;line-height:1.3;font-size:12px;max-width:100%;flex:none}
+#game #surface>.classic,#game #surface>.ultimate,#game #surface>.dots,#game #surface>.grid{flex:none;margin:0;width:min(100%,max(72px,calc(100cqh - 48px)))}
+#game #surface>.classic{max-width:430px}
+#game #surface>.ultimate{max-width:560px}
+#game #surface>.grid{max-width:560px}
+#game #surface>.checker{max-width:min(560px,max(72px,calc(100cqh - 48px)))!important}
+#game #surface[data-game=chess]>.checker{max-width:min(560px,max(72px,calc(100cqh - 86px)))!important}
+#game .classic .cell{font-size:clamp(20px,min(13cqw,18cqh),90px)}
+#game .ultimate .cell{font-size:clamp(7px,min(4cqw,4cqh),23px)}
+#game .promotion-control{flex:none;margin:0;font-size:11px}
+#game .promotion-control select{min-height:30px;padding:3px 6px}
+#game #surface>canvas{flex:0 1 auto;min-height:0;width:auto;height:auto;max-width:min(100%,760px);max-height:max(40px,calc(100cqh - 100px));margin:0;object-fit:contain}
+#game #surface[data-game=draw]>canvas,#game #surface[data-game=snake]>canvas{max-height:max(40px,calc(100cqh - 155px))}
+#game #specialControls{margin:0;gap:5px;width:100%;font-size:12px;line-height:1.3;flex:none}
+#game #specialControls p,#game #specialControls .controls p{margin:0;font-size:11px}
+#game #specialControls .controls{margin:0;gap:4px}
+#game #specialControls .btn,#game #specialControls input{min-height:32px;padding:5px 8px;font-size:12px}
+#game #specialControls #guess{font-size:16px;flex:1;max-width:210px;width:100%;min-width:0}
+#game #surface[data-game=reaction] .reaction{min-height:0;flex:1;width:100%;max-height:360px}
+#game #surface[data-game=reaction]>.btn{min-height:32px;padding:5px 12px}
+#game .fleet-setup,#game .fleet-battle{width:100%;gap:10px;padding:0;align-items:center}
+#game .fleet-setup{grid-template-columns:minmax(0,1fr) minmax(0,.8fr)}
+#game .fleet-battle{grid-template-columns:repeat(2,minmax(0,1fr))}
+#game .fleet-battle .fleet-panel{grid-row:auto}
+#game .fleet-frame{max-width:min(100%,440px,max(72px,calc(100cqh - 100px)))}
+#game .fleet-panel h3{margin:0 0 6px;padding:4px 6px;font-size:11px}
+#game .fleet-sidebar{padding:8px;min-width:0}
+#game .fleet-sidebar h3{font-size:12px;margin:0 0 5px}
+#game .fleet-manifest-item{padding:4px 6px;margin:3px 0;font-size:11px;line-height:1.3}
+#game .fleet-controls{margin:6px 0;gap:4px}
+#game .fleet-controls .btn{min-height:30px;padding:5px 6px;font-size:11px}
+#game .fleet-sidebar p{margin:4px 0 0!important;font-size:10px!important;line-height:1.3}
+#game .fleet-legend{margin:0;gap:3px 10px;font-size:10px}
+#game .fleet-error{padding:3px 6px;margin:0;font-size:11px}
+#game .fleet-pass{padding:10px;gap:10px}
+#game .game-help{position:relative;padding:5px 9px;min-height:28px;font-size:11px;z-index:14}
+#game .game-help summary{font-size:12px}
+#game .game-help[open] p{position:absolute;left:0;right:0;bottom:calc(100% + 5px);background:#201b29;border:1px solid #5b426e;padding:14px;border-radius:9px;box-shadow:0 8px 32px #0008;max-height:55dvh;overflow:auto;margin:0}
+@media(max-width:700px){
+ #game:not([hidden]){gap:5px;padding-top:6px}
+ #game .toolbar .btn,#game .toolbar select{font-size:12px;min-height:35px;padding:5px 7px}
+ #game .scores>div{padding:4px 5px;font-size:10px}
+ #game .scores b{font-size:17px}
+ #game #surface{padding:6px;gap:5px}
+ #game .fleet-setup{grid-template-columns:1fr;gap:6px}
+ #game .fleet-setup .fleet-frame{max-width:min(100%,340px,max(72px,calc(100cqh - 210px)))}
+ #game .fleet-sidebar{padding:6px}
+ #game .fleet-sidebar h3{margin-bottom:2px}
+ #game .fleet-manifest-item{display:inline-block;width:calc(50% - 4px);margin:2px;vertical-align:top;font-size:10px}
+ #game .fleet-controls .primary{flex-basis:auto}
+ #game .fleet-battle{grid-template-columns:1fr;gap:6px}
+ #game .fleet-battle .fleet-panel[data-fleet=target]{grid-row:1}
+ #game .fleet-battle .fleet-panel[data-fleet=own]{grid-row:2}
+ #game .fleet-battle .fleet-frame{max-width:min(100%,320px,max(72px,calc((100cqh - 108px)/2)))}
+ #game .fleet-frame{padding:18px 0 0 18px}
+ #game .fleet-coords{left:18px;top:18px;font-size:9px}
+ #game .fleet-col{top:-18px;height:16px}
+ #game .fleet-row{left:-10px;width:16px}
+}
+@media(max-width:700px) and (max-height:590px){
+ #game .fleet-setup{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ #game .fleet-setup .fleet-frame{max-width:min(100%,max(72px,calc(100cqh - 62px)))}
+ #game .fleet-battle{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #game .fleet-battle .fleet-panel[data-fleet]{grid-row:auto}
+ #game .fleet-battle .fleet-frame{max-width:min(100%,max(72px,calc(100cqh - 85px)))}
+ #game .fleet-manifest-item{width:100%;margin:1px 0;padding:2px 4px}
+ #game .fleet-sidebar p{font-size:9px!important}
+}
+@media(min-width:600px) and (max-height:550px){
+ #game:not([hidden]){display:grid;grid-template-columns:minmax(190px,245px) minmax(0,1fr);grid-template-rows:auto auto auto auto auto auto 1fr;column-gap:10px;align-content:start}
+ #game>.toolbar,#game>.gameheading,#game>.roomtools,#game>#message,#game>.scores,#game>#status,#game>.game-help{grid-column:1;align-self:start}
+ #game>.game-stage{grid-column:2;grid-row:1/8;align-self:stretch}
+ #game .toolbar{flex-wrap:wrap}
+ #game .gameheading{flex-wrap:wrap}
+ #game .gameheading h1{font-size:20px}
+ #game .roomtools{flex-wrap:wrap}
+ #game .fleet-setup{grid-template-columns:minmax(0,1fr) minmax(0,.8fr)}
+ #game .fleet-setup .fleet-frame{max-width:min(100%,max(72px,calc(100cqh - 65px)))}
+ #game .fleet-battle{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #game .fleet-battle .fleet-panel[data-fleet]{grid-row:auto}
+ #game .fleet-battle .fleet-frame{max-width:min(100%,max(72px,calc(100cqh - 85px)))}
+ #game .game-help[open] p{bottom:auto;top:calc(100% + 5px)}
+}
