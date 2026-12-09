@@ -22,8 +22,8 @@ function harness(config,options={}){
  const app={initializeApp:c=>{assert.equal(c,config);return {}}};
  const api={getAuth:()=>auth,browserLocalPersistence:{},inMemoryPersistence:{},setPersistence:async()=>{},GoogleAuthProvider:class{},onAuthStateChanged:(a,callback)=>{handlers.state=callback;callback(current);return()=>{}},signInWithPopup:async()=>{if(options.error)throw {code:options.error};current={uid:'verified-user',displayName:'Test player'};handlers.state(current)},signOut:async()=>{current=null;handlers.state(null)}};
  const win={ARCADE_FIREBASE_CONFIG:config,arcadeAccountChanged:id=>changes.push(id)};
- const code=read('arcade-auth.js').replaceAll("import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js')","Promise.resolve(app)").replaceAll("import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js')","Promise.resolve(api)");
- new Function('window','document','app','api',code)(win,{getElementById:id=>nodes.get(id)},app,api);
+ const code=read('arcade-auth.js').replaceAll("import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js')","Promise.resolve(mockApp)").replaceAll("import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js')","Promise.resolve(mockApi)");
+ new Function('window','document','mockApp','mockApi',code)(win,{getElementById:id=>nodes.get(id)},app,api);
  return {nodes,changes,handlers};
 }
 const config={apiKey:'test',authDomain:'example.firebaseapp.com',projectId:'example',appId:'test'};
