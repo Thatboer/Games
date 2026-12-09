@@ -12,21 +12,23 @@
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <script defer src="arcade-engine.js"></script>
 <script defer src="arcade-bots.js"></script>
+<script defer src="arcade-visuals.js"></script>
 <script defer src="arcade-ui.js"></script>
 </head>
 <body>
-<header><nav class="wrap"><a href="./" class="brand"><span class="wordmark">ThatBoer<span class="brand-dot"></span></span><span class="brand-label">Arcade</span></a><a class="nav-link" href="https://github.com/Thatboer/Games">Source</a></nav></header>
+<header><nav class="wrap"><a href="./" class="brand"><span class="wordmark">ThatBoer<span class="brand-dot"></span></span><span class="brand-label">Arcade</span></a><div class="nav-actions"><label class="sound-toggle"><input id="soundEnabled" type="checkbox"> Sound</label><a class="nav-link" href="https://github.com/Thatboer/Games">Source</a></div></nav></header>
 <main class="wrap">
 <section id="home">
 <div class="intro"><h1>Games</h1><p>Play against the computer, share a screen, or invite a friend.</p></div>
+<section class="featured" aria-label="Featured game"><div class="featured-copy"><span class="featured-label">Featured game</span><h2>Ultimate<br>Tic-Tac-Toe</h2><p>Nine boards. Every move changes the next.</p><button class="btn primary" id="featuredPlay">Play Ultimate</button></div><div id="featuredArt" class="featured-art"></div></section>
 <div class="lobby">
 <div><h2>Private room</h2><p>One room, all games. No account needed.</p></div>
 <div class="lobby-actions"><button id="host" class="btn primary">Create room</button><div class="join"><input id="code" placeholder="Room code" maxlength="16" autocapitalize="characters" autocomplete="off" aria-label="Room code"><button id="join" class="btn">Join</button></div></div>
 <div id="homeMessage" role="status"></div>
 </div>
-<div class="sectionhead"><h2>Library <span class="count">14</span></h2><input id="search" placeholder="Search games" aria-label="Search games" type="search"></div>
+<div class="sectionhead"><h2>Library <span class="count" id="libraryCount">14</span></h2><input id="search" placeholder="Search games" aria-label="Search games" type="search"></div>
 <div class="preferences"><label>Play mode<select id="playMode"><option value="solo">Against computer</option><option value="local">Local two-player</option></select></label><label>Difficulty<select id="homeDifficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label></div>
-<div id="catalog" class="catalog"></div>
+<div class="filters" id="filters" aria-label="Game categories"><button data-category="all" aria-pressed="true">All games</button><button data-category="strategy" aria-pressed="false">Strategy</button><button data-category="arcade" aria-pressed="false">Arcade</button><button data-category="casual" aria-pressed="false">Casual</button></div><div id="catalog" class="catalog"></div><p id="emptyLibrary" hidden>No games match your search.</p>
 </section>
 <section id="game" class="gamebox" hidden>
 <div class="toolbar"><button id="back" class="btn secondary">All games</button><select id="gameSelect" aria-label="Select game"></select><button id="newRound" class="btn primary">New round</button></div>
