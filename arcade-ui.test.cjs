@@ -12,14 +12,14 @@ test('all fourteen solo UI paths, ship geometry and local fleet privacy',()=>new
 test('short room codes use the unambiguous alphabet and retain legacy invites',()=>new Function('ids','Chess',harness+source+`
 crypto.getRandomValues=a=>{for(let i=0;i<a.length;i++)a[i]=[0,7,8,22,23,31][i];return a};
 const check=(condition,message)=>{if(!condition)throw Error(message)};
-const code=generateRoomCode();check(code.length===6&&/^[A-HJ-NP-Z2-9]{6}$/.test(code),'six character alphabet');
+const sampleCode=generateRoomCode();check(sampleCode.length===6&&/^[A-HJ-NP-Z2-9]{6}$/.test(sampleCode),'six character alphabet');
 check(new Set(roomAlphabet).size===32,'uniform alphabet');
 check(normalizeRoomCode('  k7m2qx  ')==='K7M2QX','case insensitive');
 check(normalizeRoomCode('0123456789abcdef')==='0123456789ABCDEF','legacy code');
 for(const bad of ['','ABCDE','ABCDEF7','I0O1AB','AB-CDE','<script>'])check(normalizeRoomCode(bad)==='','invalid '+bad);
 let peers=[];class Peer{constructor(id){this.id=id;this.handlers={};peers.push(this)}on(event,fn){this.handlers[event]=fn}destroy(){this.destroyed=true}connect(id){this.target=id;return {on(){}}}}
 window.Peer=Peer;
-online();check(room===code&&peers[0].id==='thatboer-arcade-'+code.toLowerCase(),'host code');
+online();check(room===sampleCode&&peers[0].id==='thatboer-arcade-'+sampleCode.toLowerCase(),'host code');
 const first=peers[0];crypto.getRandomValues=a=>a.fill(31);first.handlers.error({type:'unavailable-id'});
 check(first.destroyed&&room==='999999'&&peers.length===2,'collision retry');
 first.handlers.open();check(peers.length===2,'stale callback ignored');
