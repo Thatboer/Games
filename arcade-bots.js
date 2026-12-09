@@ -1,0 +1,55 @@
+const Bots = (function createBots(A){
+const clone=s=>JSON.parse(JSON.stringify(s)), pick=a=>a[Math.floor(Math.random()*a.length)], other=p=>3-p;
+const directions=[[1,0],[0,1],[1,1],[1,-1]];
+function moves(s){let a=[];let p=s.turn;switch(s.id){
+case 'classic':case 'ultimate':s.boards.forEach((b,j)=>{if(!s.claims[j]&&(s.target<0||s.target===j))b.forEach((v,i)=>{if(!v)a.push({b:j,i})})});break;
+case 'connect':for(let i=0;i<7;i++)if(!s.a[i])a.push({i});break;
+case 'gomoku':s.a.forEach((v,i)=>{if(!v)a.push({i})});break;
+case 'reversi':s.a.forEach((v,i)=>{if(A.flips(s.a,i,p).length)a.push({i})});break;
+case 'checkers':a=A.checkMoves(s.a,p,s.chain).map(([i,j])=>({i,j}));break;
+case 'dots':for(const axis of ['h','v'])s[axis].forEach((v,i)=>{if(!v)a.push({axis,i})});break;
+case 'battleship':s.shots[p-1].forEach((v,i)=>{if(!v)a.push({i})});break;
+case 'chess':{const c=A.chessGame(s);if(c){const n=q=>'abcdefgh'.indexOf(q[0])+(8-Number(q[1]))*8;a=c.moves({verbose:true}).map(m=>({i:n(m.from),j:n(m.to),promotion:m.promotion||'q'}))}break}
+}return a}
+function lines(a,w,h,n,p){let out=0;const q=other(p);for(let r=0;r<h;r++)for(let c=0;c<w;c++)for(const [dy,dx] of directions){let rr=r+dy*(n-1),cc=c+dx*(n-1);if(rr<0||rr>=h||cc<0||cc>=w)continue;let x=0,y=0,blocked=false;for(let k=0;k<n;k++){let v=a[(r+k*dy)*w+c+k*dx];if(v===p)x++;else if(v===q)y++;else if(v)blocked=true}if(!blocked){if(!y)out+=Math.pow(4,x)-1;if(!x)out-=Math.pow(4,y)-1}}return out}
+function score(s,p){if(s.winner)return s.winner===p?100000:s.winner===3?0:-100000;const q=other(p);switch(s.id){
+case 'classic':return lines(s.boards[0],3,3,3,p);
+case 'ultimate':return lines(s.claims,3,3,3,p)*20+s.boards.reduce((v,b,i)=>v+(s.claims[i]===p?120:s.claims[i]===q?-120:s.claims[i]?0:lines(b,3,3,3,p)),0);
+case 'connect':return lines(s.a,7,6,4,p)+s.a.reduce((v,x,i)=>v+(i%7===3?(x===p?4:x===q?-4:0):0),0);
+case 'gomoku':return lines(s.a,15,15,5,p);
+case 'reversi':return s.a.reduce((v,x,i)=>v+(x===p?1:x===q?-1:0)*([0,7,56,63].includes(i)?25:1),0)+4*(s.a.filter((v,i)=>A.flips(s.a,i,p).length).length-s.a.filter((v,i)=>A.flips(s.a,i,q).length).length);
+case 'checkers':return s.a.reduce((v,x,i)=>v+(Math.abs(x)===p?1:Math.abs(x)===q?-1:0)*(x<0?175:100),0);
+case 'dots':{let v=40*(s.score[p-1]-s.score[q-1]);for(let r=0;r<4;r++)for(let c=0;c<4;c++)if(!s.box[r*4+c]){let n=[s.h[r*4+c],s.h[(r+1)*4+c],s.v[r*5+c],s.v[r*5+c+1]].filter(Boolean).length;if(n===3)v+=s.turn===p?12:-12;}return v}
+case 'chess':{const c=A.chessGame(s),values={p:100,n:320,b:330,r:500,q:900,k:0};if(!c)return 0;return c.board().flat().reduce((v,x,i)=>v+(x?((x.color==='w'?1:2)===p?1:-1)*(values[x.type]+(x.type!=='k'?7-Math.abs(3.5-i%8)-Math.abs(3.5-Math.floor(i/8)):0)):0),0)}
+}return 0}
+function child(s,m){let t=clone(s);return A.apply(t,t.turn,m)?t:null}
+function search(s,p,depth,alpha,beta){if(!depth||s.winner)return score(s,p);let all=moves(s);if(!all.length)return score(s,p);let maximize=s.turn===p,best=maximize?-Infinity:Infinity;for(const m of all){let t=child(s,m);if(!t)continue;let v=search(t,p,depth-1,alpha,beta);if(maximize){best=Math.max(best,v);alpha=Math.max(alpha,best)}else{best=Math.min(best,v);beta=Math.min(beta,best)}if(beta<=alpha)break}return Number.isFinite(best)?best:score(s,p)}
+function turn(s,level='medium'){let p=s.turn;
+if(s.id==='golf'){let [x,y]=s.balls[p-1],angle=Math.atan2(s.hole[1]-y,s.hole[0]-x),best=null,bestV=Infinity;for(let power=5;power<=250;power+=5){let m={angle,power},t=child(s,m);if(!t)continue;let v=t.done[p-1]?-1000:Math.hypot(t.balls[p-1][0]-s.hole[0],t.balls[p-1][1]-s.hole[1]);if(v<bestV){bestV=v;best=m}}if(!best)return null;let err=level==='easy'?.18:level==='medium'?.045:.006;return {angle:best.angle+(Math.random()-.5)*err,power:Math.max(5,Math.min(250,best.power+(Math.random()-.5)*err*100))}}
+let all=moves(s);if(!all.length)return null;if(level==='easy'&&Math.random()<.7)return pick(all);
+if(s.id==='battleship'){const shots=s.shots[p-1];let best=-Infinity,m=all[0];for(const a of all){let r=Math.floor(a.i/8),c=a.i%8,v=Math.random()+((r+c)%2===0?.6:0);for(const [dy,dx] of [[1,0],[-1,0],[0,1],[0,-1]]){let y=r+dy,x=c+dx;if(y>=0&&y<8&&x>=0&&x<8&&shots[y*8+x]===2)v+=8}if(v>best){best=v;m=a}}return m}
+if(s.id==='gomoku'&&s.a.every(v=>!v))return {i:112};
+if(s.id==='gomoku')all=all.filter(({i})=>s.a.some((v,j)=>v&&Math.abs(i%15-j%15)<=2&&Math.abs(Math.floor(i/15)-Math.floor(j/15))<=2));
+let depth=s.id==='classic'?(level==='hard'?8:2):s.id==='connect'?(level==='hard'?3:2):['checkers','reversi','chess'].includes(s.id)&&level==='hard'?1:0;
+let ranked=all.map(m=>({m,t:child(s,m)})).filter(x=>x.t).map(x=>({...x,v:score(x.t,p)})).sort((a,b)=>b.v-a.v);if(!ranked.length)return null;if(ranked[0].v>=100000)return ranked[0].m;
+if(s.id==='gomoku'||s.id==='ultimate'){let threats=ranked.slice(0,level==='hard'?10:5);for(const x of threats){if(x.t.turn!==p&&!x.t.winner){let replies=moves(x.t);let loses=replies.some(m=>{const t=child(x.t,m);return t&&t.winner===other(p)});if(loses)x.v-=200000}}return threats.sort((a,b)=>b.v-a.v)[0].m}
+let best=ranked[0].m,bestV=-Infinity;for(const x of ranked){let v=depth?search(x.t,p,depth,-Infinity,Infinity):x.v;if(v>bestV){bestV=v;best=x.m}}return best}
+function snake(s,level){let p=1,head=s.snakes[p][0],dirs=[[0,-1],[1,0],[0,1],[-1,0]],best=-Infinity,choice=null;for(let i=0;i<4;i++){let d=dirs[i];if(d[0]===-s.dir[p][0]&&d[1]===-s.dir[p][1])continue;let x=head[0]+d[0],y=head[1]+d[1];const occupied=new Set(s.snakes.flat().map(([x,y])=>x+','+y));const ok=(x,y)=>x>=0&&x<20&&y>=0&&y<16&&!occupied.has(x+','+y);if(!ok(x,y))continue;let seen=new Set([x+','+y]),queue=[[x,y]];for(let j=0;j<queue.length;j++){let [a,b]=queue[j];for(const [dx,dy] of dirs){let xx=a+dx,yy=b+dy,k=xx+','+yy;if(ok(xx,yy)&&!seen.has(k)){seen.add(k);queue.push([xx,yy])}}}let v=Math.min(seen.size,55)*.2-Math.abs(x-s.food[0])-Math.abs(y-s.food[1])+Math.random()*(level==='easy'?8:level==='medium'?2:.3);if(v>best){best=v;choice=i}}return choice===null?null:{type:'dir',i:choice}}
+function pong(s,level,now){let target=s.ball[2]>0?s.ball[1]+Math.sin(now/480)*(level==='easy'?48:level==='medium'?25:12):150;let delta=target-s.y[1],speed=level==='easy'?2.8:level==='medium'?4.8:6.8;return {type:'paddle',y:s.y[1]+Math.max(-speed,Math.min(speed,delta))}}
+const pictures={
+apple:[[[.5,.32],[.36,.24],[.24,.38],[.27,.66],[.42,.8],[.5,.73],[.58,.8],[.73,.66],[.76,.38],[.64,.24],[.5,.32]],[[.5,.32],[.52,.12],[.65,.09]]],
+rocket:[[[.5,.08],[.35,.35],[.35,.7],[.65,.7],[.65,.35],[.5,.08]],[[.35,.52],[.23,.76],[.35,.7]],[[.65,.52],[.77,.76],[.65,.7]],[[.43,.72],[.5,.94],[.57,.72]],[[.45,.35],[.55,.35],[.55,.46],[.45,.46],[.45,.35]]],
+tree:[[[.45,.88],[.45,.55],[.25,.48],[.22,.3],[.35,.14],[.55,.1],[.75,.28],[.78,.48],[.55,.55],[.55,.88],[.45,.88]]],
+cat:[[[.27,.34],[.24,.12],[.43,.27],[.57,.27],[.76,.12],[.73,.34],[.78,.58],[.66,.78],[.34,.78],[.22,.58],[.27,.34]],[[.38,.46],[.42,.46]],[[.58,.46],[.62,.46]],[[.47,.57],[.53,.57],[.5,.62],[.47,.57]],[[.15,.53],[.38,.57]],[[.62,.57],[.85,.53]],[[.16,.69],[.38,.62]],[[.62,.62],[.84,.69]]],
+house:[[[.22,.42],[.5,.1],[.78,.42],[.7,.42],[.7,.86],[.3,.86],[.3,.42],[.22,.42]],[[.45,.86],[.45,.58],[.57,.58],[.57,.86]],[[.34,.48],[.42,.48],[.42,.59],[.34,.59],[.34,.48]]],
+boat:[[[.15,.62],[.85,.62],[.7,.82],[.3,.82],[.15,.62]],[[.5,.62],[.5,.12],[.76,.55],[.5,.55]],[[.46,.2],[.24,.55],[.46,.55]]],
+moon:[[[.68,.13],[.48,.17],[.31,.34],[.28,.55],[.39,.76],[.6,.86],[.78,.72],[.57,.73],[.44,.61],[.42,.42],[.52,.23],[.68,.13]]],
+guitar:[[[.46,.55],[.36,.45],[.23,.5],[.18,.7],[.3,.87],[.47,.85],[.55,.71],[.52,.62],[.76,.19],[.69,.12],[.46,.55]],[[.34,.67],[.41,.6],[.46,.67],[.41,.74],[.34,.67]],[[.37,.67],[.72,.16]]],
+flower:[[[.5,.55],[.5,.92]],[[.5,.73],[.28,.62],[.34,.79],[.5,.81]],[[.5,.8],[.7,.62],[.67,.79],[.5,.8]],[[.5,.35],[.35,.16],[.25,.32],[.39,.45],[.28,.59],[.45,.65],[.5,.47],[.58,.65],[.75,.54],[.61,.43],[.75,.28],[.6,.14],[.5,.35]]],
+pizza:[[[.5,.12],[.16,.78],[.34,.87],[.66,.87],[.84,.78],[.5,.12]],[[.2,.72],[.39,.8],[.61,.8],[.8,.72]],[[.43,.47],[.49,.43],[.55,.47],[.52,.55],[.44,.55],[.43,.47]],[[.32,.66],[.38,.62],[.44,.66],[.38,.73],[.32,.66]],[[.58,.66],[.64,.62],[.7,.66],[.64,.73],[.58,.66]]],
+kite:[[[.5,.08],[.75,.4],[.5,.72],[.25,.4],[.5,.08]],[[.25,.4],[.75,.4]],[[.5,.08],[.5,.72],[.57,.79],[.47,.86],[.57,.95]]],
+robot:[[[.31,.16],[.69,.16],[.69,.48],[.31,.48],[.31,.16]],[[.5,.16],[.5,.05]],[[.39,.27],[.43,.27]],[[.57,.27],[.61,.27]],[[.4,.39],[.6,.39]],[[.37,.48],[.3,.77],[.7,.77],[.63,.48]],[[.3,.55],[.16,.73]],[[.7,.55],[.84,.73]],[[.4,.77],[.37,.94]],[[.6,.77],[.63,.94]]]
+};
+function drawing(word){return (pictures[word]||pictures.house).flatMap(path=>path.slice(1).map((p,i)=>[...path[i],...p]))}
+return {turn,moves,snake,pong,drawing}
+})(Arcade);
