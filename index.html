@@ -13,6 +13,7 @@
 <script defer src="arcade-engine.js"></script>
 <script defer src="arcade-bots.js"></script>
 <script defer src="arcade-visuals.js"></script>
+<script defer src="arcade-profile.js"></script>
 <script defer src="arcade-ui.js"></script>
 </head>
 <body>
@@ -26,9 +27,10 @@
 <div class="lobby-actions"><button id="host" class="btn primary">Create room</button><div class="join"><input id="code" placeholder="Room code" maxlength="16" autocapitalize="characters" autocomplete="off" aria-label="Room code"><button id="join" class="btn">Join</button></div></div>
 <div id="homeMessage" role="status"></div>
 </div>
+<section class="dashboard" aria-label="Personal arcade record"><div class="dashboard-heading"><h2>Your arcade</h2><p>Solo results saved on this device.</p></div><div class="career"><div><span>Wins</span><strong id="careerWins">0</strong></div><div><span>Losses</span><strong id="careerLosses">0</strong></div><div><span>Draws</span><strong id="careerDraws">0</strong></div></div></section><section id="recentSection" class="recent" hidden><h2>Recently played</h2><div id="recentList"></div></section>
 <div class="sectionhead"><h2>Library <span class="count" id="libraryCount">14</span></h2><input id="search" placeholder="Search games" aria-label="Search games" type="search"></div>
 <div class="preferences"><label>Play mode<select id="playMode"><option value="solo">Against computer</option><option value="local">Local two-player</option></select></label><label>Difficulty<select id="homeDifficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label></div>
-<div class="filters" id="filters" aria-label="Game categories"><button data-category="all" aria-pressed="true">All games</button><button data-category="strategy" aria-pressed="false">Strategy</button><button data-category="arcade" aria-pressed="false">Arcade</button><button data-category="casual" aria-pressed="false">Casual</button></div><div id="catalog" class="catalog"></div><p id="emptyLibrary" hidden>No games match your search.</p>
+<div class="filters" id="filters" aria-label="Game categories"><button data-category="all" aria-pressed="true">All games</button><button data-category="strategy" aria-pressed="false">Strategy</button><button data-category="arcade" aria-pressed="false">Arcade</button><button data-category="casual" aria-pressed="false">Casual</button><button data-category="favorites" aria-pressed="false">Saved games</button></div><div id="catalog" class="catalog"></div><p id="emptyLibrary" hidden>No games match your search.</p>
 </section>
 <section id="game" class="gamebox" hidden>
 <div class="toolbar"><button id="back" class="btn secondary">All games</button><select id="gameSelect" aria-label="Select game"></select><button id="newRound" class="btn primary">New round</button></div>
@@ -36,7 +38,7 @@
 <div id="roomTools" class="roomtools" hidden><div><small>Room code</small><code id="roomText"></code></div><button id="invite" class="btn">Copy invite</button></div>
 <div id="message" role="status"></div>
 <div class="scores"><div><span id="playerOneLabel">Player 1</span><b id="session1">0</b></div><div>Draws<b id="sessionD">0</b></div><div><span id="playerTwoLabel">Player 2</span><b id="session2">0</b></div></div>
-<div id="status" role="status"></div><div id="surface" class="surface"></div>
+<div id="status" role="status"></div><div id="surface" class="surface"></div><details class="game-help"><summary>How to play</summary><p id="gameRules"></p></details>
 </section>
 <footer><span>ThatBoer Arcade</span><span>Free to play</span></footer>
 </main>
