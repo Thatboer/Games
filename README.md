@@ -45,3 +45,5 @@ The account dialog prioritizes Google and GitHub, with an explicit guest option 
 The shared springbok mark in `boer-logo.svg` is adapted from the supplied BoerGPT logo artwork. Display branding is separate from existing storage keys, PeerJS room prefixes, Supabase account records and OAuth application credentials, which are preserved for compatibility.
 
 After a win, loss or draw, New Game starts another round of the same game while preserving the session score. In online rooms either player may request a rematch; the host validates the completed round identifier and starts it for both players.
+
+Game pages use the available dynamic viewport height with compact score and room controls, height-aware boards, and a landscape layout for short screens. The library remains scrollable; optional help opens independently of the board. Browser checks verify vertical fit at representative desktop, phone and landscape sizes.
