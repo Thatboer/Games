@@ -33,3 +33,9 @@ Run `npm install --ignore-scripts`, `npm test`, and `npx playwright install chro
 - Ultimate Tic-Tac-Toe uses the closed-board variant. Gomoku is freestyle (five or more in a row, no Renju restrictions). Pong, Snake Duel, Draw & Guess, Mini Golf and Reaction Duel use the arcade's documented custom rules.
 
 Browser tests check desktop and mobile viewport rendering and interactions; real-device Safari and cross-network multiplayer remain separate verification tasks.
+
+## Optional Google accounts
+
+Guest play requires no account. The sign-in UI uses Firebase Authentication with Google's hosted sign-in flow. No passwords are collected by the arcade. Account records, favorites, and preferences are currently isolated by Firebase UID in browser storage; they do not sync across devices. Local records are not trusted leaderboard data. The user can sign out and resume guest play.
+
+To activate accounts, create a Firebase project on the no-cost Spark plan, register a web app, enable Google under Authentication > Sign-in method, and add `thatboer.github.io` under Authentication > Settings > Authorized domains. Copy only the public Firebase web app configuration into `auth-config.js` instead of `null`. Never commit a service-account file, OAuth client secret, private key, or password. No database or billing is required for this integration. If Firebase is unconfigured or unavailable, guest play still works. Open the arcade in a full browser if an embedded browser blocks the Google popup. Test live login and logout after configuration; automated tests use a simulated provider and do not establish that the real Firebase project is active.
