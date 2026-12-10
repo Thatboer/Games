@@ -134,7 +134,7 @@ end $$;
 create function arcade_social.command(op text,args jsonb default '{}'::jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare u uuid:=auth.uid(); g text:=args->>'game'; prof arcade_social.profiles; opponent uuid; friend_id uuid;
- m arcade_social.matches; inv arcade_social.invites; mid uuid; seat integer; pos integer; col integer; i integer; w integer; h integer; n integer; b integer[]; result integer; item jsonb; cosmetic arcade_social.cosmetics; today date:=(now() at time zone 'UTC')::date;
+ m arcade_social.matches; inv arcade_social.invites; mid uuid; seat integer; pos integer; col integer; i integer; w integer; h integer; n integer; b integer[]; result integer; cosmetic arcade_social.cosmetics; today date:=(now() at time zone 'UTC')::date;
 begin
  if u is null or coalesce(auth.jwt()->>'is_anonymous','false')='true' or not exists(select 1 from auth.users where id=u) then raise exception 'Sign in required' using errcode='42501';end if;
  if args is null or jsonb_typeof(args)<>'object' or octet_length(args::text)>4096 then raise exception 'Invalid request';end if;
@@ -166,7 +166,7 @@ begin
  elsif op='profile' then
   return jsonb_build_object('alias',prof.alias,'leaderboard',prof.leaderboard,'coins',prof.coins,'theme',prof.theme,'avatar',prof.avatar,'ratings',coalesce((select jsonb_agg(jsonb_build_object('game',game,'rating',rating,'played',played,'wins',wins)) from arcade_social.ratings where uid=u),'[]'::jsonb));
  elsif op='privacy' then
-  if jsonb_typeof(args->'enabled')<>'boolean' then raise exception 'Invalid preference';end if;
+  if jsonb_typeof(args->'enabled') is distinct from 'boolean' then raise exception 'Invalid preference';end if;
   update arcade_social.profiles set leaderboard=(args->>'enabled')::boolean where uid=u;
   return jsonb_build_object('enabled',(args->>'enabled')::boolean);
  elsif op='friend_code' then
@@ -202,7 +202,7 @@ begin
   return jsonb_build_object('ok',true);
  end if;
  -- Mutating matchmaking operations share a transactional lock, so two requests cannot claim one seat.
- if op not in ('queue','cancel','status','move','resign') then raise exception 'Unknown command';end if;
+ if op is null or op not in ('queue','cancel','status','move','resign') then raise exception 'Unknown command';end if;
  perform pg_advisory_xact_lock(62700451);
  if op='cancel' then delete from arcade_social.queue where uid=u;return jsonb_build_object('ok',true);end if;
  if op in ('status','move','resign') and args ? 'id' then
@@ -237,8 +237,8 @@ begin
   if m.rev<2 then update arcade_social.matches set rated=false where id=m.id;end if;
   m:=arcade_social.finish(m.id,3-seat);return jsonb_build_object('match',arcade_social.snapshot(m,u));
  end if;
- if m.turn<>seat or jsonb_typeof(args->'rev')<>'number' or (args->>'rev')::int<>m.rev then raise exception 'Not your current turn';end if;
- if jsonb_typeof(args->'index')<>'number' or (args->>'index')!~'^[0-9]+$' then raise exception 'Invalid move';end if;
+ if m.turn<>seat or jsonb_typeof(args->'rev') is distinct from 'number' or (args->>'rev')::int<>m.rev then raise exception 'Not your current turn';end if;
+ if jsonb_typeof(args->'index') is distinct from 'number' or (args->>'index')!~'^[0-9]+$' then raise exception 'Invalid move';end if;
  pos:=(args->>'index')::int;b:=m.board;
  if m.game='classic' then w:=3;h:=3;n:=3;if pos>8 then raise exception 'Invalid square';end if;pos:=pos+1;
  else w:=7;h:=6;n:=4;if pos>6 then raise exception 'Invalid column';end if;col:=pos;pos:=0;
