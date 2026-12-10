@@ -1,6 +1,6 @@
 const Arcade = (function rules(){
 const other=p=>3-p, range=n=>Array.from({length:n},(_,i)=>i), grid=(n,v=0)=>Array(n).fill(v), directions=[[1,0],[0,1],[1,1],[1,-1]];
-const names={classic:'Classic Tic-Tac-Toe',ultimate:'Ultimate Tic-Tac-Toe',connect:'Connect Four',gomoku:'Gomoku',dots:'Dots & Boxes',reversi:'Reversi',checkers:'Checkers',chess:'Chess',battleship:'Battleship',pong:'Pong',snake:'Snake Duel',draw:'Draw & Guess',golf:'Mini Golf',reaction:'Reaction Duel',uno:'UNO: Color Match'};
+const names={classic:'Classic Tic-Tac-Toe',ultimate:'Ultimate Tic-Tac-Toe',connect:'Connect Four',gomoku:'Gomoku',dots:'Dots & Boxes',reversi:'Reversi',checkers:'Checkers',chess:'Chess',battleship:'Battleship',pong:'Pong',snake:'Snake Duel',draw:'Draw & Guess',golf:'Mini Golf',reaction:'Reaction Duel',uno:'UNO'};
 const valid=(n,max)=>Number.isInteger(n)&&n>=0&&n<max;
 const cell=(r,c,w,h)=>r>=0&&c>=0&&r<h&&c<w?r*w+c:-1;
 function line(a,i,w,h,p,n){let r=Math.floor(i/w),c=i%w;return directions.some(([dr,dc])=>{let count=1;for(const d of [-1,1])for(let k=1;k<n;k++){let j=cell(r+d*k*dr,c+d*k*dc,w,h);if(j<0||a[j]!==p)break;count++}return count>=n})}
