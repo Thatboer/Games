@@ -53,7 +53,8 @@ async function flush(){
  }catch(e){if(valid())message('Cloud sync unavailable. Unsynced changes remain on this device.')}
  finally{working=false;render();if(again){again=false;schedule()}}
 }
-function setUser(next){const old=user?.id;user=next||null;if(old!==user?.id){generation++;window.arcadeAccountChanged?.(user?.id||null);if(user)schedule()}render()}
+window.arcadeSocialRequest=async(op,args={})=>{if(!client||!user)throw Error('Sign in required.');const uid=user.id,g=generation;const {data,error}=await client.rpc('boer_arcade_social',{op,args});if(g!==generation||user?.id!==uid)throw Error('Account changed.');if(error)throw Error(error.message||'Account service unavailable.');return data};
+function setUser(next){const old=user?.id;user=next||null;if(old!==user?.id){generation++;window.arcadeAccountChanged?.(user?.id||null);window.arcadeSocialAccount?.(!!user);if(user)schedule()}render()}
 button.onclick=()=>{if(!dialog.open)dialog.showModal()};el('closeAccount').onclick=()=>dialog.close();el('guestContinue').onclick=()=>dialog.close();
 async function submit(){
  if(!client||busy||!form.reportValidity())return;
