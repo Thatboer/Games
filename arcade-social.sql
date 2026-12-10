@@ -5,8 +5,28 @@ revoke all on schema arcade_social from public,anon,authenticated;
 create table arcade_social.profiles (
   uid uuid primary key references auth.users(id) on delete cascade,
   alias text not null unique default ('Player-'||substr(replace(gen_random_uuid()::text,'-',''),1,12)),
-  leaderboard boolean not null default false
+  leaderboard boolean not null default false,
+  coins integer not null default 100 check(coins>=0),
+  last_daily date,
+  theme text not null default 'violet',
+  avatar text not null default 'springbok'
 );
+create table arcade_social.cosmetics (
+  item text primary key, kind text not null check(kind in ('theme','avatar')),
+  label text not null, cost integer not null check(cost>=0)
+);
+insert into arcade_social.cosmetics values
+ ('violet','theme','Electric Violet',0),('ocean','theme','Ocean Blue',100),
+ ('forest','theme','Emerald Forest',100),('ember','theme','Ember Red',100),
+ ('gold','theme','Golden Hour',150),('midnight','theme','Midnight',150),
+ ('springbok','avatar','Springbok',0),('crown','avatar','Crown',75),
+ ('star','avatar','Star',75),('bolt','avatar','Lightning',75);
+create table arcade_social.owned (
+ uid uuid references arcade_social.profiles(uid) on delete cascade,
+ item text references arcade_social.cosmetics(item),primary key(uid,item)
+);
+alter table arcade_social.cosmetics enable row level security;
+alter table arcade_social.owned enable row level security;
 create table arcade_social.invites (
   owner uuid primary key references arcade_social.profiles(uid) on delete cascade,
   token uuid unique not null default gen_random_uuid(),
@@ -114,14 +134,37 @@ end $$;
 create function arcade_social.command(op text,args jsonb default '{}'::jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare u uuid:=auth.uid(); g text:=args->>'game'; prof arcade_social.profiles; opponent uuid; friend_id uuid;
- m arcade_social.matches; inv arcade_social.invites; mid uuid; seat integer; pos integer; col integer; i integer; w integer; h integer; n integer; b integer[]; result integer; item jsonb;
+ m arcade_social.matches; inv arcade_social.invites; mid uuid; seat integer; pos integer; col integer; i integer; w integer; h integer; n integer; b integer[]; result integer; item jsonb; cosmetic arcade_social.cosmetics; today date:=(now() at time zone 'UTC')::date;
 begin
  if u is null or coalesce(auth.jwt()->>'is_anonymous','false')='true' or not exists(select 1 from auth.users where id=u) then raise exception 'Sign in required' using errcode='42501';end if;
  if args is null or jsonb_typeof(args)<>'object' or octet_length(args::text)>4096 then raise exception 'Invalid request';end if;
  insert into arcade_social.profiles(uid) values(u) on conflict do nothing;
  select * into strict prof from arcade_social.profiles where uid=u;
- if op='profile' then
-  return jsonb_build_object('alias',prof.alias,'leaderboard',prof.leaderboard,'ratings',coalesce((select jsonb_agg(jsonb_build_object('game',game,'rating',rating,'played',played,'wins',wins)) from arcade_social.ratings where uid=u),'[]'::jsonb));
+ if op in ('shop','daily','buy','equip') then
+  -- All wallet operations serialize on the account row. Prices and dates come from the database.
+  select * into strict prof from arcade_social.profiles where uid=u for update;
+  if op='daily' then
+   update arcade_social.profiles set coins=coins+50,last_daily=today where uid=u and (last_daily is null or last_daily<today);
+  elsif op in ('buy','equip') then
+   select * into cosmetic from arcade_social.cosmetics where item=args->>'item';
+   if not found then raise exception 'Unknown cosmetic';end if;
+   if op='buy' then
+    if cosmetic.cost>0 and not exists(select 1 from arcade_social.owned o where o.uid=u and o.item=cosmetic.item) then
+     if prof.coins<cosmetic.cost then raise exception 'Not enough Arcade Coins';end if;
+     update arcade_social.profiles set coins=coins-cosmetic.cost where uid=u;
+     insert into arcade_social.owned values(u,cosmetic.item);
+    end if;
+   else
+    if cosmetic.cost>0 and not exists(select 1 from arcade_social.owned o where o.uid=u and o.item=cosmetic.item) then raise exception 'Cosmetic not owned';end if;
+    if cosmetic.kind='theme' then update arcade_social.profiles set theme=cosmetic.item where uid=u;
+    else update arcade_social.profiles set avatar=cosmetic.item where uid=u;end if;
+   end if;
+  end if;
+  select * into strict prof from arcade_social.profiles where uid=u;
+  return jsonb_build_object('coins',prof.coins,'dailyAvailable',prof.last_daily is null or prof.last_daily<today,
+    'theme',prof.theme,'avatar',prof.avatar,'items',(select jsonb_agg(jsonb_build_object('id',c.item,'kind',c.kind,'name',c.label,'price',c.cost,'owned',c.cost=0 or exists(select 1 from arcade_social.owned o where o.uid=u and o.item=c.item)) order by c.kind desc,c.cost,c.item) from arcade_social.cosmetics c));
+ elsif op='profile' then
+  return jsonb_build_object('alias',prof.alias,'leaderboard',prof.leaderboard,'coins',prof.coins,'theme',prof.theme,'avatar',prof.avatar,'ratings',coalesce((select jsonb_agg(jsonb_build_object('game',game,'rating',rating,'played',played,'wins',wins)) from arcade_social.ratings where uid=u),'[]'::jsonb));
  elsif op='privacy' then
   if jsonb_typeof(args->'enabled')<>'boolean' then raise exception 'Invalid preference';end if;
   update arcade_social.profiles set leaderboard=(args->>'enabled')::boolean where uid=u;
