@@ -1,7 +1,7 @@
 /* Account-backed cosmetics, profile, friends and ranked matchmaking. */
 (function(){
 'use strict';
-const $=id=>document.getElementById(id),dialog=$('socialDialog'),body=$('socialBody'),notice=$('socialNotice');
+const $=id=>document.getElementById(id),dialog=$('socialDialog'),body=$('socialBody'),notice=$('arcadeHubNotice');
 let account=false,generation=0,tab='profile',wallet=null,match=null,queued=false,game='classic',busy=false,poll=null;
 const labels={classic:'Tic-Tac-Toe',connect:'Connect Four'};
 const themes={violet:['#8f00ff','#110e18','#08070b'],ocean:['#2775de','#101c2a','#080d16'],forest:['#13864e','#10231b','#080f0c'],ember:['#bc4055','#27151b','#12090e'],gold:['#a67920','#262014','#121008'],midnight:['#586bc7','#161b30','#090c19']};
