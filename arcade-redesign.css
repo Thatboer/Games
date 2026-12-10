@@ -370,3 +370,38 @@ body>header nav{gap:16px}
 #game[data-game=uno] .gameheading h1{flex:1;white-space:nowrap;font-size:clamp(16px,2.6vw,23px)}
 @media(max-width:700px){.uno-seat{padding:3px 5px;font-size:10px}.uno-table{gap:5px}}
 @media(max-height:550px){#game .uno-table{gap:3px}.uno-seat{font-size:10px;padding:2px 5px}.uno-card{width:min(50px,calc((100cqw - 50px)/6),max(29px,calc(100cqh * .14)))}.uno-pile .uno-card{width:min(47px,max(28px,calc(100cqh * .14)))}.uno-corner{font-size:9px;left:3px;top:2px}.uno-face{font-size:19px}.uno-caption{font-size:7px}.uno-controls .btn{min-height:28px;padding:4px 7px}.uno-pile{gap:8px}}
+
+/* Party lobby and group games, scoped to the existing viewport shell. */
+#home .duel-actions{display:flex;gap:6px;width:100%}
+#home .duel-actions .btn{flex:1;min-width:0;font-size:12px;padding:6px 8px;min-height:35px}
+#home #partyHost{width:100%;min-height:42px}
+#game[data-game=party-lobby] #surface{overflow:auto;justify-content:flex-start}
+#game #surface[data-game=party-lobby]{overflow:auto;justify-content:flex-start}
+.party-lobby{width:min(100%,560px);display:flex;flex-direction:column;gap:8px;margin:auto;min-height:0;padding:6px}
+#game #surface .party-title{font-size:clamp(16px,3cqw,24px);font-weight:750;color:var(--text);margin:0}
+.party-roster{display:grid;gap:4px}
+.party-person{display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--surface);border:1px solid var(--border);border-radius:8px}
+.party-avatar{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:7px;background:#8f00ff26;color:var(--purple);font-size:10px;font-weight:700}
+.party-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.party-ready{font-size:10px;color:var(--muted);white-space:nowrap}.party-ready[data-ready=true]{color:#72df9b}
+.party-person .btn{font-size:10px;min-height:28px;padding:3px 7px}
+.party-row{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;min-width:0}
+.party-row input{flex:1;min-width:0;max-width:100%;min-height:34px;font-size:14px;padding:5px 8px}
+.party-row .btn,.party-lobby>.btn,.party-lobby select{min-height:34px;padding:5px 9px;font-size:12px;max-width:100%}
+.party-lobby select{width:100%}
+.party-game{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;width:100%;height:100%;min-height:0}
+.party-score-grid{display:flex;justify-content:center;flex-wrap:wrap;gap:4px;width:100%}
+.party-score-grid span{background:var(--surface);border:1px solid var(--border);padding:4px 8px;border-radius:6px;font-size:11px}
+.party-score-grid [data-active=true]{border-color:#b778ff}
+.party-memory{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;width:min(100%,390px,max(80px,calc(100cqh - 100px)))}
+.party-memory .btn{aspect-ratio:1;min-height:0;padding:0;font-size:clamp(13px,4cqw,24px)}
+.party-memory [data-revealed=true]{background:#8f00ff30}
+.party-answers{width:min(100%,480px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.party-answers .btn{white-space:normal;min-height:36px;padding:6px;font-size:12px}
+.party-answers [data-correct=true]{background:#167a4b;border-color:#72df9b}
+#game .party-game canvas{width:auto;height:auto;max-width:min(100%,680px);max-height:max(40px,calc(100cqh - 100px));object-fit:contain}
+#game .party-game .reaction{max-height:260px;min-height:70px;flex:1}
+#game .party-game p{margin:0;font-size:12px}
+#game .roomtools #partyExit{flex:none}
+@media(max-width:700px){.party-person{padding:4px 6px}.party-avatar{width:25px;height:25px}.party-lobby{gap:6px}.party-game{gap:5px}.party-row .btn{font-size:11px;padding:4px 7px;min-height:30px}#game .roomtools{flex-wrap:wrap}#game .roomtools>div{flex:1}}
+@media(max-height:550px){.party-lobby{margin:0 auto;gap:5px}.party-person{padding:3px 5px}.party-avatar{width:22px;height:22px}.party-memory{width:min(100%,max(75px,calc(100cqh - 70px)))}.party-game{gap:4px}.party-row input{min-height:29px}.party-row .btn{min-height:28px}}
