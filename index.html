@@ -4,23 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#08070b">
-<meta name="description" content="Boer Arcade. Play 14 games against friends or the computer.">
+<meta name="description" content="Boer Arcade. Play 15 games against friends or the computer.">
 <title>Boer Arcade</title>
 <script>if(new URLSearchParams(location.search).has('room'))location.replace('tictactoe.html'+location.search)</script>
 <link rel="icon" type="image/svg+xml" href="boer-logo.svg?v=2">
 <meta property="og:title" content="Boer Arcade">
-<meta property="og:description" content="14 free games. Play solo or invite a friend.">
+<meta property="og:description" content="15 free games. Play solo or invite a friend.">
 <meta property="og:image" content="https://thatboer.github.io/Games/boer-logo.svg?v=2">
 <link rel="stylesheet" href="arcade.css?v=fit-1">
-<link rel="stylesheet" href="arcade-redesign.css?v=2.0.1">
+<link rel="stylesheet" href="arcade-redesign.css?v=2.1-rc1">
 <script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <script>window.chessReady=import("https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js").then(m=>{window.Chess=m.Chess;return true},()=>false)</script>
-<script defer src="arcade-engine.js"></script>
-<script defer src="arcade-bots.js"></script>
+<script defer src="arcade-engine.js?v=2.1-rc1"></script>
+<script defer src="arcade-bots.js?v=2.1-rc1"></script>
 <script defer src="arcade-art-v2.js"></script>
-<script defer src="arcade-visuals.js?v=2"></script>
+<script defer src="arcade-visuals.js?v=2.1-rc1"></script>
 <script defer src="arcade-profile.js"></script>
-<script defer src="arcade-ui.js?v=2.0-rc2"></script>
+<script defer src="arcade-ui.js?v=2.1-rc1"></script>
 <script defer src="auth-config.js"></script>
 <script defer src="arcade-auth.js?v=boer-2"></script>
 </head>
@@ -28,7 +28,7 @@
 <header><nav class="wrap"><a href="./" class="brand"><img class="boer-mark" src="boer-logo.svg?v=2" alt="" width="38" height="38"><span class="wordmark">Boer<span class="boer-accent"> Arcade</span></span></a><div class="home-nav"><a href="#home">Home</a><a href="#libraryHeading">Games</a><button type="button" id="navFavorites">Favorites</button></div><div class="nav-actions"><label class="sound-toggle"><input id="soundEnabled" type="checkbox"> Sound</label><button id="accountButton" type="button" class="btn account-button">Sign in</button></div></nav></header>
 <main class="wrap">
 <section id="home">
-<div class="intro boer-intro"><img src="boer-logo.svg?v=2" class="boer-hero-mark" alt="" width="84" height="84"><div><h1>Boer<span class="boer-accent"> Arcade</span></h1><p>14 free games. Play solo, share a screen, or invite a friend.</p></div></div>
+<div class="intro boer-intro"><img src="boer-logo.svg?v=2" class="boer-hero-mark" alt="" width="84" height="84"><div><h1>Boer<span class="boer-accent"> Arcade</span></h1><p>15 free games. Play solo, share a screen, or invite a friend.</p></div></div>
 <div class="home-top"><section class="featured" aria-label="Featured game"><div class="featured-copy"><div class="featured-meta"><span>Featured</span><span>Solo</span><span>2 players</span></div><h2>Connect Four</h2><p>Drop discs, build four in a row, and block your opponent.</p><button class="btn primary" id="featuredPlay">Play now</button></div><div id="featuredArt" class="featured-art"></div></section>
 <div class="lobby">
 <div><h2>Play online</h2><p>One room, all games. No account needed.</p></div>
@@ -36,13 +36,13 @@
 <div id="homeMessage" role="status"></div>
 </div></div>
 <section class="dashboard" aria-label="Personal arcade record"><div class="dashboard-heading"><h2>Your solo record</h2><p id="profileNotice">Guest results saved on this device.</p></div><div class="career"><div><span>Rounds played</span><strong id="careerPlayed">0</strong></div><div><span>Wins</span><strong id="careerWins">0</strong></div><div><span>Losses</span><strong id="careerLosses">0</strong></div><div><span>Draws</span><strong id="careerDraws">0</strong></div><div><span>Win rate</span><strong id="careerWinRate">N/A</strong><div class="win-meter" aria-hidden="true"><span id="winMeter"></span></div></div></div></section><section id="recentSection" class="recent" hidden><h2>Recently played</h2><div id="recentList"></div></section>
-<div class="sectionhead" id="libraryHeading"><h2>Game library <span class="count" id="libraryCount">14</span></h2><input id="search" placeholder="Search games" aria-label="Search games" type="search"></div>
-<div class="preferences"><label>Play mode<select id="playMode"><option value="solo">Against computer</option><option value="local">Local two-player</option></select></label><label>Difficulty<select id="homeDifficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label></div>
+<div class="sectionhead" id="libraryHeading"><h2>Game library <span class="count" id="libraryCount">15</span></h2><input id="search" placeholder="Search games" aria-label="Search games" type="search"></div>
+<div class="preferences"><label>Play mode<select id="playMode"><option value="solo">Against computer</option><option value="local">Local multiplayer</option></select></label><label>Difficulty<select id="homeDifficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label></div>
 <div class="filters" id="filters" aria-label="Game categories"><button data-category="all" aria-pressed="true">All games</button><button data-category="strategy" aria-pressed="false">Strategy</button><button data-category="arcade" aria-pressed="false">Arcade</button><button data-category="casual" aria-pressed="false">Casual</button><button data-category="favorites" aria-pressed="false">Saved games</button></div><div id="catalog" class="catalog"></div><p id="emptyLibrary" hidden>No games match your search.</p>
 </section>
 <section id="game" class="gamebox" hidden>
 <div class="toolbar"><button id="back" class="btn secondary">All games</button><select id="gameSelect" aria-label="Select game"></select><button id="newRound" class="btn primary">New round</button></div>
-<div class="gameheading"><h1 id="gameName">Tic-Tac-Toe</h1><label id="difficultyWrap" hidden>Difficulty<select id="difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label></div>
+<div class="gameheading"><h1 id="gameName">Tic-Tac-Toe</h1><label id="unoSeatWrap" hidden>Seats<select id="unoSeats" aria-label="Number of card players"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></label><label id="difficultyWrap" hidden>Difficulty<select id="difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label></div>
 <div id="roomTools" class="roomtools" hidden><div><small id="roomRole">Room code</small><code id="roomText"></code></div><button id="invite" class="btn">Copy invite</button></div>
 <div id="message" role="status"></div>
 <div class="scores"><div><span id="playerOneLabel">Player 1</span><b id="session1">0</b></div><div>Draws<b id="sessionD">0</b></div><div><span id="playerTwoLabel">Player 2</span><b id="session2">0</b></div></div>
