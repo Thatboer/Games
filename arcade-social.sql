@@ -134,7 +134,7 @@ end $$;
 create function arcade_social.command(op text,args jsonb default '{}'::jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare u uuid:=auth.uid(); g text:=args->>'game'; prof arcade_social.profiles; opponent uuid; friend_id uuid;
- m arcade_social.matches; inv arcade_social.invites; mid uuid; seat integer; pos integer; col integer; i integer; w integer; h integer; n integer; b integer[]; result integer; cosmetic arcade_social.cosmetics; today date:=(now() at time zone 'UTC')::date;
+ m arcade_social.matches; inv arcade_social.invites; mid uuid; seat integer; pos integer; col integer; i integer; w integer; h integer; n integer; board_cells integer[]; result integer; cosmetic arcade_social.cosmetics; today date:=(now() at time zone 'UTC')::date;
 begin
  if u is null or coalesce(auth.jwt()->>'is_anonymous','false')='true' or not exists(select 1 from auth.users where id=u) then raise exception 'Sign in required' using errcode='42501';end if;
  if args is null or jsonb_typeof(args)<>'object' or octet_length(args::text)>4096 then raise exception 'Invalid request';end if;
@@ -239,15 +239,15 @@ begin
  end if;
  if m.turn<>seat or jsonb_typeof(args->'rev') is distinct from 'number' or (args->>'rev')::int<>m.rev then raise exception 'Not your current turn';end if;
  if jsonb_typeof(args->'index') is distinct from 'number' or (args->>'index')!~'^[0-9]+$' then raise exception 'Invalid move';end if;
- pos:=(args->>'index')::int;b:=m.board;
+ pos:=(args->>'index')::int;board_cells:=m.board;
  if m.game='classic' then w:=3;h:=3;n:=3;if pos>8 then raise exception 'Invalid square';end if;pos:=pos+1;
  else w:=7;h:=6;n:=4;if pos>6 then raise exception 'Invalid column';end if;col:=pos;pos:=0;
-  for i in reverse 5..0 loop if b[i*7+col+1]=0 then pos:=i*7+col+1;exit;end if;end loop;
+  for i in reverse 5..0 loop if board_cells[i*7+col+1]=0 then pos:=i*7+col+1;exit;end if;end loop;
   if pos=0 then raise exception 'Column full';end if;
  end if;
- if b[pos]<>0 then raise exception 'Square occupied';end if;
- b[pos]:=seat;result:=case when arcade_social.line_win(b,w,h,n,seat,pos) then seat when not(0=any(b)) then 3 else 0 end;
- update arcade_social.matches set board=b,rev=rev+1,turn=3-seat,moved=now() where id=m.id returning * into m;
+ if board_cells[pos]<>0 then raise exception 'Square occupied';end if;
+ board_cells[pos]:=seat;result:=case when arcade_social.line_win(board_cells,w,h,n,seat,pos) then seat when not(0=any(board_cells)) then 3 else 0 end;
+ update arcade_social.matches set board=board_cells,rev=rev+1,turn=3-seat,moved=now() where id=m.id returning * into m;
  if result<>0 then m:=arcade_social.finish(m.id,result);end if;
  return jsonb_build_object('match',arcade_social.snapshot(m,u));
 end $$;
