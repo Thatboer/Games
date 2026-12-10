@@ -47,3 +47,7 @@ The shared springbok mark in `boer-logo.svg` is adapted from the supplied BoerGP
 After a win, loss or draw, New Game starts another round of the same game while preserving the session score. In online rooms either player may request a rematch; the host validates the completed round identifier and starts it for both players.
 
 Game pages use the available dynamic viewport height with compact score and room controls, height-aware boards, and a landscape layout for short screens. The library remains scrollable; optional help opens independently of the board. Browser checks verify vertical fit at representative desktop, phone and landscape sizes.
+
+## 2.0 redesign candidate
+
+The `frontend-redesign` branch ports the supplied self-contained design prototype's black/violet palette, split hero and online panel, compact real statistics, card artwork sizing, favorites, mobile account layout, and board-fitting presentation. Existing engine, OAuth and PeerJS code paths, original game illustrations, storage identifiers and the springbok logo are retained. Prototype demo state and artificial statistics are deliberately excluded. This branch requires review and successful automated checks before publishing.
