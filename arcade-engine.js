@@ -20,7 +20,7 @@ else return false;
 if(p!==s.turn||!(m.type===undefined||m.type==='fire')||!valid(m.i,FLEET_SIZE*FLEET_SIZE)||s.shots[k][m.i])return false;let target=other(p)-1,ship=s.fleets[target][m.i];s.shots[k][m.i]=ship?2:1;if(ship){let cells=shipCells(s.placements[target][ship-1]);if(cells.every(i=>s.shots[k][i]===2))s.sunk[k].push({...s.placements[target][ship-1]})}if(s.sunk[k].length===shipSpecs.length)s.winner=p;else s.turn=other(p)
 }else return false;s.rev++;return true}
 
-/* Color Match / UNO-inspired two-player round. Serializable state, unique card IDs.
+/* Color Match / UNO-inspired 2–6 player round. Serializable state, unique card IDs.
    108-card deck, number-card opening, automatic UNO call, no stacking.
    Wild +4 is validated at play time (no bluff/challenge phase). */
 const unoColors=['red','green','blue','yellow'];
@@ -31,11 +31,12 @@ function unoCard(id){
  return {id,color,value:n===0?'0':n<=18?String(Math.ceil(n/2)):n<=20?'skip':n<=22?'reverse':'draw2'};
 }
 function unoShuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function unoFresh(s){
- const deck=unoShuffle(range(108)),hands=[deck.splice(0,7),deck.splice(0,7)];
+function unoFresh(s,players=2){
+ if(!Number.isInteger(players)||players<2||players>6)throw new RangeError('Color Match requires 2–6 players');
+ const deck=unoShuffle(range(108)),hands=range(players).map(()=>deck.splice(0,7));
  const index=deck.findIndex(id=>/^\d$/.test(unoCard(id).value));
  const top=deck.splice(index,1)[0];
- Object.assign(s,{deck,hands,discard:[top],color:unoCard(top).color,drawn:null,blocked:0,last:'Match a color or value.',points:0});
+ Object.assign(s,{players,direction:1,winnerSeat:null,drawGame:false,score:grid(players),deck,hands,discard:[top],color:unoCard(top).color,drawn:null,blocked:0,last:'Match a color or value.',points:0});
 }
 function unoCanPlay(s,p,id){
  if(!s||s.id!=='uno'||s.winner||s.turn!==p||!Array.isArray(s.hands?.[p-1])||!s.hands[p-1].includes(id))return false;
@@ -55,14 +56,15 @@ function unoTake(s,p,n){
  return count;
 }
 function unoValue(id){const c=unoCard(id);return c.color===null?50:/^\d$/.test(c.value)?Number(c.value):20}
+function unoNext(s,p,steps=1){return ((p-1+s.direction*steps)%s.players+s.players)%s.players+1}
 function unoApply(s,p,m){
  if(p!==s.turn)return false;
- const hand=s.hands[p-1],q=other(p);
+ const hand=s.hands[p-1],q=unoNext(s,p);
  if(m.type==='draw'){
   if(s.drawn!==null)return false;
   const count=unoTake(s,p,1);
   if(count){s.drawn=hand[hand.length-1];s.blocked=0;s.last='Player '+p+' drew a card.'}
-  else{s.blocked++;s.turn=q;s.last='No cards left to draw.';if(s.blocked>=2)s.winner=3}
+  else{s.blocked++;s.turn=q;s.last='No cards left to draw.';if(s.blocked>=s.players){s.drawGame=true;s.winner=s.players===2?3:-1}}
  }else if(m.type==='pass'){
   if(s.drawn===null)return false;
   s.drawn=null;s.turn=q;s.last='Player '+p+' passed.';
@@ -70,12 +72,14 @@ function unoApply(s,p,m){
   const id=m.card,c=unoCard(id);
   if(!unoCanPlay(s,p,id)||(!c.color&&!unoColors.includes(m.color)))return false;
   hand.splice(hand.indexOf(id),1);s.discard.push(id);s.color=c.color||m.color;s.drawn=null;s.blocked=0;
-  let penalty=c.value==='draw2'?2:c.value==='draw4'?4:0;
-  if(penalty)unoTake(s,q,penalty);
-  s.turn=penalty||c.value==='skip'||c.value==='reverse'?p:q;
-  s.last=penalty?'Player '+q+' draws '+penalty+' and misses a turn.':c.value==='skip'||c.value==='reverse'?'Player '+q+' misses a turn.':'Player '+p+' played a card.';
+  const penalty=c.value==='draw2'?2:c.value==='draw4'?4:0;
+  if(c.value==='reverse')s.direction*=-1;
+  const target=unoNext(s,p),skip=penalty||c.value==='skip'||(c.value==='reverse'&&s.players===2);
+  const taken=penalty?unoTake(s,target,penalty):0;
+  s.turn=unoNext(s,p,skip?2:1);
+  s.last=penalty?'Player '+target+' draws '+taken+' and misses a turn.':c.value==='reverse'&&s.players>2?'Direction reversed.':skip?'Player '+target+' misses a turn.':'Player '+p+' played a card.';
   if(hand.length===1)s.last+=' UNO! Player '+p+' has one card left.';
-  if(!hand.length){s.winner=p;s.points=s.hands[q-1].reduce((n,id)=>n+unoValue(id),0);s.score[p-1]=s.points;}
+  if(!hand.length){s.winner=p;s.winnerSeat=p;s.points=s.hands.reduce((total,h,i)=>total+(i===p-1?0:h.reduce((n,id)=>n+unoValue(id),0)),0);s.score[p-1]=s.points;}
  }else return false;
  s.rev++;return true;
 }
@@ -85,7 +89,7 @@ function unoMoves(s,p=s.turn){
  moves.push({type:s.drawn===null?'draw':'pass'});return moves;
 }
 
-function fresh(id){
+function fresh(id,options={}){
 if(!Object.hasOwn(names,id))throw new RangeError('Unknown game');let s={id,turn:1,winner:0,score:[0,0],rev:0};
 if(id==='classic'||id==='ultimate'){s.moves=[];s.boards=range(id==='classic'?1:9).map(()=>grid(9));s.claims=grid(s.boards.length);s.target=-1}
 if(id==='connect')s.a=grid(42);
@@ -100,12 +104,12 @@ if(id==='snake'){s.snakes=[[[4,8],[3,8],[2,8]],[[15,8],[16,8],[17,8]]];s.dir=[[1
 if(id==='draw'){s.drawer=1;s.word=['apple','rocket','tree','cat','house','boat','moon','guitar','flower','pizza','kite','robot'][Math.floor(Math.random()*12)];s.strokes=[];s.turn=2;s.guesses=0}
 if(id==='golf'){s.holed=[false,false];s.course=0;s.balls=[[55,150],[55,150]];s.hole=[545,150];s.done=[false,false];s.strokes=[0,0]}
 if(id==='reaction'){s.phase='idle';s.goAt=0;s.started=0}
-if(id==='uno')unoFresh(s);
+if(id==='uno')unoFresh(s,options.players??2);
 return s}
 function ticWin(a){for(let i=0;i<9;i++)if((a[i]===1||a[i]===2)&&line(a,i,3,3,a[i],3))return a[i];return a.every(Boolean)?3:0}
 function chessGame(s){if(typeof Chess==='undefined'||!Array.isArray(s.history))return null;try{const c=new Chess();for(const m of s.history)if(!c.move(m))return null;return c}catch{return null}}
 function apply(s,p,m,now=Date.now()){
-if(!s||s.winner||!m||typeof m!=='object'||(p!==1&&p!==2))return false;let id=s.id,i=m.i,j=m.j;if(id==='battleship')return battleAction(s,p,m);if(id==='uno')return unoApply(s,p,m);
+if(!s||s.winner||!m||typeof m!=='object'||!Number.isInteger(p)||p<1||p>(s.id==='uno'?s.players:2))return false;let id=s.id,i=m.i,j=m.j;if(id==='battleship')return battleAction(s,p,m);if(id==='uno')return unoApply(s,p,m);
 if(id==='pong'){if(m.type==='start'&&!s.running){s.running=true}else if(m.type==='paddle'&&Number.isFinite(m.y)&&s.running){s.y[p-1]=Math.max(28,Math.min(272,m.y))}else return false}
 else if(id==='snake'){if(m.type==='start'&&!s.running)s.running=true;else if(m.type==='dir'&&s.running&&valid(i,4)){let d=[[0,-1],[1,0],[0,1],[-1,0]][i];if(d[0]===-s.dir[p-1][0]&&d[1]===-s.dir[p-1][1])return false;s.next[p-1]=d}else return false}
 else if(id==='reaction'){if(!Number.isFinite(now)||now<0)return false;if(m.type==='start'&&s.phase==='idle'){s.phase='wait';s.goAt=now+1500+Math.floor(Math.random()*3500)}else if(m.type==='hit'&&(s.phase==='wait'||s.phase==='go')){let green=s.phase==='go'||now>=s.goAt;s.winner=green?p:other(p);s.ms=green?Math.max(0,now-(s.phase==='go'?s.started:s.goAt)):null;s.phase='done'}else return false}
@@ -127,7 +131,7 @@ if(s.id==='reaction'&&s.phase==='wait'&&Number.isFinite(now)&&now>=s.goAt){s.pha
 if(s.id==='pong'&&s.running){let [x,y,vx,vy]=s.ball;const oldX=x;x+=vx;y+=vy;if(y<8||y>292){vy=-vy;y=Math.max(8,Math.min(292,y))}for(let p=0;p<2;p++){let edge=p===0?24:576;if((p===0?vx<0&&oldX>=edge&&x<=edge:vx>0&&oldX<=edge&&x>=edge)&&Math.abs(y-s.y[p])<=38){vx=-vx*1.04;vx=Math.sign(vx)*Math.min(12,Math.abs(vx));vy=(y-s.y[p])/9;x=edge}}if(x<0||x>600){let p=x<0?2:1;s.score[p-1]++;if(s.score[p-1]>=5){s.winner=p;s.running=false}x=300;y=150;vx=p===1?4:-4;vy=2}s.ball=[x,y,vx,vy];s.rev++;return true}
 if(s.id==='snake'&&s.running){s.dir=s.next.map(d=>d.slice());let heads=s.snakes.map((a,p)=>[a[0][0]+s.dir[p][0],a[0][1]+s.dir[p][1]]);const eq=(a,b)=>a[0]===b[0]&&a[1]===b[1];let eats=heads.map(h=>eq(h,s.food)),dead=heads.map((h,p)=>h[0]<0||h[0]>=20||h[1]<0||h[1]>=16||eq(heads[0],heads[1])||s.snakes.some((a,q)=>a.slice(0,eats[q]?a.length:-1).some(b=>eq(h,b))));if(dead.some(Boolean)){s.winner=dead.every(Boolean)?3:dead[0]?2:1;s.running=false}else{for(let p=0;p<2;p++){s.snakes[p].unshift(heads[p]);if(!eats[p])s.snakes[p].pop();else s.score[p]++}if(eats.some(Boolean)){let choices=range(320).map(i=>[i%20,Math.floor(i/20)]).filter(h=>!s.snakes.some(a=>a.some(b=>eq(h,b))));if(!choices.length){s.winner=3;s.running=false}else s.food=choices[Math.floor(Math.random()*choices.length)]}}s.rev++;return true}
 return false}
-function view(s,p){let t=JSON.parse(JSON.stringify(s));if(s.id==='battleship'&&!s.winner){t.fleets[other(p)-1]=null;t.placements[other(p)-1]=null;}if(s.id==='draw'&&p!==s.drawer&&!s.winner)t.word=null;if(s.id==='reaction'&&s.phase==='wait')t.goAt=0;if(s.id==='uno'){t.counts=s.hands.map(h=>h.length);t.deckCount=s.deck.length;t.deck=null;t.hands[other(p)-1]=null;t.discard=[s.discard[s.discard.length-1]];if(s.turn!==p)t.drawn=null;}return t}
+function view(s,p){let t=JSON.parse(JSON.stringify(s));if(s.id==='battleship'&&!s.winner){t.fleets[other(p)-1]=null;t.placements[other(p)-1]=null;}if(s.id==='draw'&&p!==s.drawer&&!s.winner)t.word=null;if(s.id==='reaction'&&s.phase==='wait')t.goAt=0;if(s.id==='uno'){t.counts=s.hands.map(h=>h.length);t.deckCount=s.deck.length;t.deck=null;t.hands=t.hands.map((h,i)=>i===p-1?h:null);t.discard=[s.discard[s.discard.length-1]];if(s.turn!==p)t.drawn=null;}return t}
 return {names,fresh,apply,tick,view,flips,checkMoves,chessGame,shipCells,fleetGrid,randomFleet,FLEET_SIZE,SHIP_COUNT:shipSpecs.length,unoColors,unoCard,unoCanPlay,unoMoves}
 })();
 if(typeof module!=='undefined')module.exports=Arcade;
