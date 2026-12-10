@@ -36,6 +36,52 @@ assert.ok(await page.evaluate(t=>state.placements[0].some(s=>s.id===t.id&&s.row=
 await page.screenshot({path:path.join(root,'browser-screenshots','fleet-setup-'+viewport.width+'.png'),fullPage:true,animations:'disabled'});await page.getByRole('button',{name:'Lock fleet',exact:true}).click();assert.equal(await page.locator('.fleet-battle .fleet-panel').count(),2);assert.equal(await page.locator('.fleet-panel[data-fleet=own] .fleet-ship').count(),5);assert.equal(await page.locator('.fleet-panel[data-fleet=target] .fleet-ship').count(),0);assert.equal(await page.locator('.fleet-legend').count(),1);await page.locator('.fleet-panel[data-fleet=target]').getByRole('button',{name:'A1',exact:true}).click();await page.waitForFunction(()=>state.shots[1].some(Boolean));await noOverflow('battle');await fitsGame('battle');}
 if(['classic','ultimate','connect','reversi','checkers','chess','battleship','pong','snake','golf'].includes(id))await page.screenshot({path:path.join(root,'browser-screenshots',id+'-'+viewport.width+'.png'),fullPage:true,animations:'disabled'});
 await page.locator('#back').click();await page.locator('#catalog .tile').first().waitFor();}
-await page.evaluate(()=>startLocal('snake','local'));await page.locator('#specialControls').getByRole('button',{name:'Start',exact:true}).click();await fitsGame('snake local controls');await page.locator('#back').click();await page.evaluate(()=>{startLocal('battleship','solo');role='host';room='K7M2QX';ready=true;msg('Connected · You are Player 1');render()});await fitsGame('online fleet setup');await page.locator('#back').click();assert.deepEqual(errors,[]);console.log('Passed all 15 game launches at '+viewport.width+'px, including legal chess moves and fleet placement.');await context.close();
+await page.evaluate(()=>startLocal('snake','local'));await page.locator('#specialControls').getByRole('button',{name:'Start',exact:true}).click();await fitsGame('snake local controls');await page.locator('#back').click();await page.evaluate(()=>{startLocal('battleship','solo');role='host';room='K7M2QX';ready=true;msg('Connected · You are Player 1');render()});await fitsGame('online fleet setup');await page.locator('#back').click();assert.deepEqual(errors,[]);console.log('Passed all 15 game launches at '+viewport.width+'px, including legal chess moves and fleet placement.');
+if([320,390,844,1440].includes(viewport.width)){
+ await page.locator('[data-open-social="shop"]').click();
+ await page.locator('#socialDialog[open]').waitFor();
+ assert.ok(await page.locator('#socialBody').getByRole('button',{name:'Sign in',exact:true}).isVisible());
+ await page.locator('#closeSocial').click();
+ await page.evaluate(()=>{
+  let coins=100,daily=true,theme='violet',owned=false,avatar='springbok';
+  const items=()=>[{id:'violet',kind:'theme',name:'Electric Violet',price:0,owned:true},{id:'ocean',kind:'theme',name:'Ocean Blue',price:100,owned},{id:'springbok',kind:'avatar',name:'Springbok',price:0,owned:true}];
+  const shop=()=>({coins,dailyAvailable:daily,theme,avatar,items:items()});
+  let current=null;
+  window.arcadeSocialRequest=async(op,args={})=>{
+   if(op==='shop')return shop();
+   if(op==='daily'){if(daily){daily=false;coins+=50}return shop()}
+   if(op==='buy'){if(!owned){coins-=100;owned=true}return shop()}
+   if(op==='equip'){if(owned&&args.item==='ocean')theme='ocean';return shop()}
+   if(op==='profile')return {alias:'Player-Test',coins,theme,avatar,leaderboard:false,ratings:[]};
+   if(op==='history'||op==='friends'||op==='leaderboard')return [];
+   if(op==='status')return {match:current};
+   if(op==='queue'){current={id:'mock-match',game:'classic',board:Array(9).fill(0),winner:0,turn:1,seat:1,rev:0,rated:true,delta:0,opponent:'Player-Example'};return {match:current}}
+   if(op==='move'){current.board[args.index]=1;current.turn=2;current.rev++;return {match:current}}
+   return {ok:true}
+  };
+  window.arcadeSocialAccount(true)
+ });
+ await page.locator('[data-open-social="shop"]').click();
+ await page.getByRole('button',{name:'Claim 50 free coins',exact:true}).click();
+ await page.getByRole('button',{name:'Daily reward collected',exact:true}).waitFor();
+ assert.ok(await page.getByRole('button',{name:'Daily reward collected',exact:true}).isDisabled());
+ const ocean=page.locator('.social-item').filter({hasText:'Ocean Blue'});
+ await ocean.getByRole('button',{name:'Unlock',exact:true}).click();
+ await ocean.getByRole('button',{name:'Equip',exact:true}).click();
+ await page.waitForFunction(()=>document.documentElement.dataset.arcadeTheme==='ocean');
+ assert.equal(await page.locator('#socialBalance').textContent(),'50 coins');
+ assert.ok(await page.locator('#socialDialog').evaluate(e=>e.scrollWidth<=e.clientWidth+1),'shop fits width');
+ await page.screenshot({path:path.join(root,'browser-screenshots','shop-'+viewport.width+'.png'),animations:'disabled'});
+ await page.locator('[data-social-tab="profile"]').click();await page.getByText('Player-Test',{exact:true}).waitFor();
+ await page.locator('[data-social-tab="friends"]').click();await page.getByText('No friends added yet.',{exact:true}).waitFor();
+ await page.locator('[data-social-tab="ranked"]').click();await page.getByRole('button',{name:'Find match',exact:true}).click();
+ await page.getByRole('button',{name:'Square 1',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('.rank-square')?.dataset.player==='1');
+ assert.ok(await page.getByRole('button',{name:'Square 2',exact:true}).isDisabled());
+ await page.locator('#closeSocial').click();
+ await page.evaluate(()=>window.arcadeSocialAccount(false));assert.equal(await page.locator('html').getAttribute('data-arcade-theme'),'violet');
+ assert.deepEqual(errors,[]);console.log('Account shop, daily, theme, private profile and ranked UI passed at '+viewport.width+'px (mock RPC).');
+}
+await context.close();
 }
 }finally{if(browser)await browser.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
