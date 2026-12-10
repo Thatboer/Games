@@ -155,8 +155,24 @@ function battle(root,s,options){
   const coord=element('div','three-coords'),row=element('select'),col=element('select');
   row.setAttribute('aria-label','Fleet row');col.setAttribute('aria-label','Fleet column');
   for(let i=0;i<10;i++){const r=element('option','','ABCDEFGHIJ'[i]);r.value=i;row.append(r);const c=element('option','',String(i+1));c.value=i;col.append(c)}
-  const go=button(placing?'Place':'Select target',()=>a.click(Number(row.value)*10+Number(col.value)),!interactive);
-  row.disabled=col.disabled=!interactive;coord.append(row,col,go);layout.append(coord);
+  // Keep coordinate choices stable across resize, camera changes and state refreshes.
+  // Scope them to the active round, player, phase and selected ship.
+  const selectedShip=placing?own.find(m=>m.id===options.selected):null;
+  const coordKey=JSON.stringify([s.round,p,s.phase,selectedShip?.id||null]);
+  if(a.coordKey!==coordKey){
+   a.coordKey=coordKey;
+   const first=placing?((selectedShip?.row||0)*10+(selectedShip?.col||0)):s.shots[k].findIndex(v=>!v);
+   a.coordIndex=Math.max(0,first);
+  }
+  row.value=String(Math.floor(a.coordIndex/10));col.value=String(a.coordIndex%10);
+  const read=()=>Number(row.value)*10+Number(col.value);
+  const update=()=>{a.coordIndex=read();go.disabled=!interactive||(!placing&&!!s.shots[k][a.coordIndex])};
+  const go=button(placing?'Place':'Select target',()=>{
+   if(active!==a||!layout.isConnected)return;
+   update();if(!go.disabled)options.move(a.coordIndex)
+  },!interactive);
+  row.onchange=col.onchange=update;
+  row.disabled=col.disabled=!interactive;update();coord.append(row,col,go);layout.append(coord);
   if(sidebar){sidebar.classList.add('three-fleet-sidebar');layout.append(sidebar)}
   const error=root.querySelector('.fleet-error');if(error)layout.append(error);
   attach(a,root,layout,stage)
