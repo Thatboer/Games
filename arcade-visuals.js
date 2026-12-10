@@ -23,5 +23,5 @@ if(id==='reaction'){s=rect(36,20,138,68,d,9)+dot(64,54,12,'#764057')+dot(105,54,
 return '<svg viewBox="0 0 210 108" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">'+s+'</svg>'}
 let audio=null;
 function sound(kind){if(!document.getElementById('soundEnabled')?.checked)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!audio)audio=new AC();if(audio.state==='suspended')audio.resume().catch(()=>{});const notes=kind==='win'?[440,554,659]:kind==='lose'?[330,262]:[440];notes.forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.09;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.045,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+.11);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.12)})}catch{}}
-return {groups,art,sound}
+return {groups,art:id=>typeof ArcadeArt2!=='undefined'?(ArcadeArt2.render(id)||art(id)):art(id),sound,accent:id=>typeof ArcadeArt2!=='undefined'?ArcadeArt2.accents[id]||'#8f00ff':'#8f00ff'}
 })();
