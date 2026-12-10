@@ -1,0 +1,125 @@
+/* Account-backed cosmetics, profile, friends and ranked matchmaking. */
+(function(){
+'use strict';
+const $=id=>document.getElementById(id),dialog=$('socialDialog'),body=$('socialBody'),notice=$('socialNotice');
+let account=false,generation=0,tab='profile',wallet=null,match=null,queued=false,game='classic',busy=false,poll=null;
+const labels={classic:'Tic-Tac-Toe',connect:'Connect Four'};
+const themes={violet:['#8f00ff','#110e18','#08070b'],ocean:['#2775de','#101c2a','#080d16'],forest:['#13864e','#10231b','#080f0c'],ember:['#bc4055','#27151b','#12090e'],gold:['#a67920','#262014','#121008'],midnight:['#586bc7','#161b30','#090c19']};
+const avatars={springbok:'S',crown:'♛',star:'★',bolt:'ϟ'};
+function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n}
+function message(t=''){notice.textContent=t;notice.hidden=!t}
+function row(...children){const n=el('div',undefined,'social-row');n.append(...children);return n}
+function panel(title,text){const n=el('section',undefined,'social-panel');n.append(el('h3',title));if(text)n.append(el('p',text));return n}
+function btn(text,fn,primary=false,disabled=false){
+ const b=el('button',text,primary?'btn primary':'btn');b.type='button';b.disabled=disabled;
+ b.onclick=fn;return b;
+}
+function setWallet(data){wallet=data;document.documentElement.dataset.arcadeTheme=Object.hasOwn(themes,data?.theme)?data.theme:'violet';$('socialBalance').textContent=data?data.coins+' coins':'Profile'}
+async function req(op,args={}){if(!account||!window.arcadeSocialRequest)throw Error('Sign in to use your Arcade account.');return window.arcadeSocialRequest(op,args)}
+async function run(fn){
+ if(busy)return;const g=generation;busy=true;dialog.setAttribute('aria-busy','true');message();
+ try{await fn(g)}catch(e){if(g===generation)message(e?.message||'Account service unavailable.')}
+ finally{if(g===generation){busy=false;dialog.removeAttribute('aria-busy')}}
+}
+const live=g=>g===generation&&account;
+function guest(){body.replaceChildren();const p=panel('Your Arcade account','Sign in to save your profile, collect free coins, unlock themes and access ranked play. All casual games remain free.');p.append(btn('Sign in',()=>{dialog.close();$('accountButton').click()},true));body.append(p)}
+function previewAvatar(id){const n=el('div',undefined,'social-avatar');if(id==='springbok'){const img=document.createElement('img');img.src='boer-logo.svg?v=2';img.alt='Springbok';n.append(img)}else n.textContent=avatars[id]||'S';return n}
+function shop(){
+ body.replaceChildren();if(!wallet){body.append(el('p','Loading shop…'));return}
+ const p=panel('Arcade Coins',wallet.coins+' available · cosmetic currency only');
+ const claim=btn(wallet.dailyAvailable?'Claim 50 free coins':'Daily reward collected',()=>run(async g=>{const d=await req('daily');if(live(g)){setWallet(d);shop();message('Reward collected.')}}),true,!wallet.dailyAvailable);
+ p.append(claim,el('p','One free claim per UTC day. No streak penalties. Coins have no cash value.'));body.append(p);
+ for(const kind of ['theme','avatar']){
+  body.append(el('h3',kind==='theme'?'Themes':'Avatars'));const list=el('div',undefined,'social-items');
+  for(const item of wallet.items.filter(i=>i.kind===kind)){
+   const card=el('article',undefined,'social-item'),preview=el('div',undefined,'social-preview');
+   if(kind==='theme'){for(const color of (themes[item.id]||themes.violet)){const swatch=el('span');swatch.style.background=color;preview.append(swatch)}}else preview.append(previewAvatar(item.id));
+   const equipped=wallet[kind]===item.id,op=item.owned?'equip':'buy';
+   card.append(preview,el('strong',item.name),el('small',equipped?'Equipped':item.owned?'Owned':item.price+' coins'));
+   card.append(btn(equipped?'Equipped':item.owned?'Equip':'Unlock',()=>run(async g=>{const d=await req(op,{item:item.id});if(live(g)){setWallet(d);shop();message(op==='buy'?'Added to inventory.':'Cosmetic equipped.')}}),!equipped,equipped||(!item.owned&&wallet.coins<item.price)));
+   list.append(card)
+  }
+  body.append(list)
+ }
+}
+async function profile(g){
+ const [p,h]=await Promise.all([req('profile'),req('history')]);if(!live(g))return;body.replaceChildren();
+ const info=panel(p.alias,'Your private player profile');info.prepend(previewAvatar(p.avatar));info.append(row(el('strong',p.coins+' Arcade Coins'),btn('Customize',()=>open('shop'))));body.append(info);
+ const scores=panel('Ranked ratings','Server-validated results, separate from casual room scores.');
+ for(const k of Object.keys(labels)){const r=p.ratings.find(v=>v.game===k);scores.append(el('p',labels[k]+': '+(r?.rating??1000)+' · '+(r?.played??0)+' matches'))}
+ scores.append(btn(p.leaderboard?'Hide from leaderboards':'Show my alias on leaderboards',()=>run(async gen=>{await req('privacy',{enabled:!p.leaderboard});await profile(gen)})),el('p','Private by default. Only your generated alias and ranked statistics appear when you opt in.'));body.append(scores);
+ const history=panel('Recent ranked matches');if(!h.length)history.append(el('p','No completed ranked matches.'));
+ for(const m of h)history.append(el('p',labels[m.game]+' · '+(m.winner===3?'Draw':m.winner===m.seat?'Win':'Loss')+' · '+(m.rated?(m.delta>=0?'+':'')+m.delta+' rating':'Unrated')));
+ body.append(history)
+}
+async function friends(g){
+ const list=await req('friends');if(!live(g))return;body.replaceChildren();
+ const p=panel('Friends','Share a one-time invite only with people you know. No public player search or messaging.');
+ const code=el('input');code.readOnly=true;code.placeholder='Generate invite';code.setAttribute('aria-label','Your friend invite');
+ const make=btn('Generate',()=>run(async gen=>{const r=await req('friend_code');if(live(gen)){code.value=r.code;message('Invite valid for one hour.')}}));
+ const copy=btn('Copy',async()=>{if(code.value)try{await navigator.clipboard.writeText(code.value);message('Invite copied.')}catch{code.select()}});
+ p.append(row(code,make,copy));const input=el('input');input.placeholder='Friend invite code';input.maxLength=36;input.setAttribute('aria-label','Friend invite code');
+ const add=btn('Add friend',()=>run(async gen=>{const value=input.value.trim();if(!/^[0-9a-f-]{36}$/i.test(value))throw Error('Enter a valid friend invite.');await req('friend_accept',{code:value});await friends(gen)}),true);
+ p.append(row(input,add));body.append(p);
+ const f=panel('Your friends');if(!list.length)f.append(el('p','No friends added yet.'));
+ for(const v of list){
+  const remove=btn('Remove',()=>run(async gen=>{await req('friend_remove',{id:v.id});await friends(gen)}));
+  const block=btn('Block',()=>run(async gen=>{await req('friend_block',{id:v.id});await friends(gen)}));f.append(row(el('strong',v.alias),remove,block))
+ }body.append(f)
+}
+function applyMatch(r){if(r?.match){match=r.match;game=match.game;queued=false}else if(r?.waiting)queued=true}
+function ranked(){
+ body.replaceChildren();const top=panel('Ranked matchmaking','Play Tic-Tac-Toe or Connect Four against a signed-in player. No wagers, chat or personal information. The server validates moves and ratings.');
+ if(!match||match.winner){
+  const select=el('select');select.setAttribute('aria-label','Ranked game');for(const [id,name] of Object.entries(labels)){const o=el('option',name);o.value=id;select.append(o)}select.value=game;select.disabled=queued;select.onchange=()=>game=select.value;
+  const search=btn(queued?'Cancel search':'Find match',()=>run(async g=>{
+   if(queued){await req('cancel');if(live(g)){queued=false;ranked();message('Search cancelled.')}return}
+   queued=true;match=null;try{const r=await req('queue',{game});if(live(g)){applyMatch(r);ranked()}}catch(e){queued=false;throw e}
+  }),true);top.append(row(select,search));if(queued)top.append(el('p','Searching. Cancel whenever you like.'))
+ }body.append(top);
+ if(match){
+  const m=match,p=panel(labels[m.game],m.winner?(m.winner===3?'Draw':m.winner===m.seat?'You win':'You lost')+(m.rated?' · Rating '+(m.delta>=0?'+':'')+m.delta:' · Unrated'):m.turn===m.seat?'Your turn':'Opponent’s turn');
+  p.append(el('p','Opponent: '+m.opponent));const board=el('div',undefined,'social-rank-board');board.style.setProperty('--cols',m.game==='classic'?3:7);board.dataset.game=m.game;
+  for(let i=0;i<m.board.length;i++){
+   const value=m.board[i],blocked=!!m.winner||m.turn!==m.seat||(m.game==='classic'?!!value:!!m.board[i%7]);
+   const b=btn(m.game==='classic'?(value===1?'×':value===2?'○':''):'',()=>run(async g=>{const r=await req('move',{id:m.id,rev:m.rev,index:m.game==='classic'?i:i%7});if(live(g)){applyMatch(r);ranked()}}),false,blocked);
+   b.className='rank-square';b.dataset.player=String(value);b.setAttribute('aria-label',m.game==='classic'?'Square '+(i+1):'Column '+(i%7+1));board.append(b)
+  }p.append(board);
+  if(!m.winner)p.append(btn('Resign match',()=>run(async g=>{const r=await req('resign',{id:m.id});if(live(g)){applyMatch(r);ranked()}})));
+  p.append(btn('Block opponent',()=>run(async()=>{await req('block_match',{id:m.id});message('Opponent blocked from future matches.')})));body.append(p)
+ }
+ const lb=panel('Leaderboards','Only opted-in accounts with at least three rated games appear.');
+ lb.append(btn('Load leaderboard',()=>run(async g=>{
+  const rows=await req('leaderboard',{game});if(!live(g))return;const list=el('div',undefined,'social-leader-list');
+  rows.forEach((v,i)=>list.append(row(el('span',String(i+1)),el('strong',v.alias),el('span',String(v.rating)))));
+  if(!rows.length)list.append(el('p','No eligible entries yet.'));lb.querySelector('.social-leader-list')?.remove();lb.append(list)
+ })));body.append(lb)
+}
+function stopPoll(){clearInterval(poll);poll=null}
+function startPoll(){stopPoll();poll=setInterval(()=>{
+ if(!dialog.open||tab!=='ranked'||!account||busy||(!queued&&(!match||match.winner)))return;
+ run(async g=>{const r=await req(queued?'queue':'status',queued?{game}:{id:match.id});if(live(g)){applyMatch(r);ranked()}})
+},3000)}
+async function content(g){
+ if(!account){guest();return}
+ body.replaceChildren(el('p','Loading account…'));
+ if(tab==='shop'){const d=await req('shop');if(live(g)){setWallet(d);shop()}}
+ else if(tab==='profile')await profile(g);
+ else if(tab==='friends')await friends(g);
+ else{const r=await req('status');if(live(g)){applyMatch(r);ranked();startPoll()}}
+}
+function open(next='profile'){
+ if(!['profile','shop','friends','ranked'].includes(next))return;
+ if(queued&&next!=='ranked'){queued=false;req('cancel').catch(()=>{})}
+ tab=next;generation++;busy=false;stopPoll();message();for(const b of dialog.querySelectorAll('[data-social-tab]'))b.setAttribute('aria-pressed',String(b.dataset.socialTab===tab));
+ if(!dialog.open)dialog.showModal();run(content)
+}
+window.arcadeSocialAccount=signed=>{
+ generation++;account=!!signed;wallet=match=null;queued=busy=false;stopPoll();setWallet(null);
+ if(dialog.open)dialog.close();if(account){const g=generation;req('shop').then(d=>{if(live(g))setWallet(d)}).catch(()=>{})}
+};
+for(const b of document.querySelectorAll('[data-open-social]'))b.onclick=()=>open(b.dataset.openSocial);
+for(const b of dialog.querySelectorAll('[data-social-tab]'))b.onclick=()=>open(b.dataset.socialTab);
+$('closeSocial').onclick=()=>dialog.close();
+dialog.addEventListener('close',()=>{generation++;busy=false;stopPoll();if(queued){queued=false;req('cancel').catch(()=>{})}});
+})();
