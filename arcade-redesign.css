@@ -330,3 +330,43 @@ body>header nav{gap:16px}
 }
 @media(max-width:340px){#home .featured h2{font-size:22px}#home .featured-meta span{font-size:8px}#home .tile-frame .tile-body{padding:8px}#home .mode-chip{padding:2px 3px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Color Match: original four-color deck on the Boer Arcade theme. */
+#game[data-uno-multi=true]>.scores{display:none}
+#game .uno-table{width:100%;height:100%;min-height:0;max-width:760px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.uno-seats{width:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+.uno-seat{font-size:11px;text-align:center;border:1px solid var(--border);background:var(--surface);border-radius:6px;padding:4px 7px;color:var(--muted);min-width:0}
+.uno-seat[data-active=true]{border-color:#ac6bff;color:var(--text);background:#8f00ff24}
+.uno-center{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:0}
+.uno-pile{display:flex;gap:12px;align-items:center}
+.uno-card,.uno-choose{--card:#21182f;--ink:#fff}
+#game [data-color=red]{--card:#b82d47;--ink:#fff}
+#game [data-color=green]{--card:#167a4b;--ink:#fff}
+#game [data-color=blue]{--card:#235bb6;--ink:#fff}
+#game [data-color=yellow]{--card:#e8c44e;--ink:#211909}
+#game [data-color=wild]{--card:#21182f;--ink:#fff}
+.uno-card{position:relative;isolation:isolate;display:grid;place-items:center;aspect-ratio:5/7;min-width:0;width:min(70px,calc((100cqw - 58px)/6),max(32px,calc(100cqh * .17)));padding:0;border:2px solid #ffffff55;border-radius:9px;background:var(--card);color:var(--ink);box-shadow:0 3px 7px #0006;overflow:hidden;flex:none}
+.uno-card::before{content:"";position:absolute;inset:5px;border-radius:45%;border:1px solid #ffffff45;transform:rotate(-16deg);z-index:-1}
+.uno-card[data-color=wild]::before{background:conic-gradient(#b82d47 0 25%,#e8c44e 25% 50%,#167a4b 50% 75%,#235bb6 75%);opacity:.8}
+.uno-card[data-color=wild] .uno-face{text-shadow:0 1px 3px #000}
+.uno-back{background:linear-gradient(135deg,#2e1151,#130c1f);border-color:#8f00ff;font-size:11px;font-weight:900;letter-spacing:.05em}
+.uno-pile .uno-card{width:min(76px,max(34px,calc(100cqh * .17)))}
+.uno-corner{position:absolute;top:3px;left:5px;font-size:11px;font-weight:800}
+.uno-face{font-size:clamp(16px,4.4cqw,31px);line-height:1;font-weight:900}
+.uno-caption{position:absolute;bottom:4px;left:1px;right:1px;text-align:center;font-size:clamp(7px,1.6cqw,10px);text-transform:uppercase;font-weight:700}
+.uno-hand{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));justify-items:center;gap:5px;width:min(100%,500px)}
+.uno-hand .uno-card:not(:disabled):hover{border-color:white;transform:translateY(-2px)}
+.uno-hand .uno-card:disabled{opacity:.65;cursor:default}
+.uno-color{font-size:10px;font-weight:700;color:var(--ink);background:var(--card);border-radius:5px;padding:2px 7px}
+#game #surface .uno-notice,#game #surface .uno-hand-label{margin:0;font-size:11px;line-height:1.25;max-width:100%;text-align:center}
+#game #surface .uno-hand-label{font-weight:700;color:var(--text)}
+.uno-controls{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;width:100%;font-size:11px}
+.uno-controls .btn,.uno-table>.btn{min-height:32px;padding:5px 9px;font-size:11px;line-height:1.2}
+.uno-controls .uno-choose{background:var(--card);color:var(--ink);border-color:#ffffff55;text-transform:capitalize}
+.uno-controls .uno-choose:hover:not(:disabled){background:var(--card);border-color:white}
+.uno-page{min-width:30px}.uno-controls>span{color:var(--muted)}
+#game .gameheading #unoSeatWrap{display:flex;align-items:center}
+#game[data-game=uno] .gameheading{flex-wrap:wrap}
+#game[data-game=uno] .gameheading h1{flex:1;white-space:nowrap;font-size:clamp(16px,2.6vw,23px)}
+@media(max-width:700px){.uno-seat{padding:3px 5px;font-size:10px}.uno-table{gap:5px}}
+@media(max-height:550px){#game .uno-table{gap:3px}.uno-seat{font-size:10px;padding:2px 5px}.uno-card{width:min(50px,calc((100cqw - 50px)/6),max(29px,calc(100cqh * .14)))}.uno-pile .uno-card{width:min(47px,max(28px,calc(100cqh * .14)))}.uno-corner{font-size:9px;left:3px;top:2px}.uno-face{font-size:19px}.uno-caption{font-size:7px}.uno-controls .btn{min-height:28px;padding:4px 7px}.uno-pile{gap:8px}}
