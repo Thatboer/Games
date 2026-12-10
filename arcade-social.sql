@@ -117,7 +117,7 @@ declare u uuid:=auth.uid(); g text:=args->>'game'; prof arcade_social.profiles; 
  m arcade_social.matches; inv arcade_social.invites; mid uuid; seat integer; pos integer; col integer; i integer; w integer; h integer; n integer; b integer[]; result integer; item jsonb;
 begin
  if u is null or coalesce(auth.jwt()->>'is_anonymous','false')='true' or not exists(select 1 from auth.users where id=u) then raise exception 'Sign in required' using errcode='42501';end if;
- if jsonb_typeof(args)<>'object' or octet_length(args::text)>4096 then raise exception 'Invalid request';end if;
+ if args is null or jsonb_typeof(args)<>'object' or octet_length(args::text)>4096 then raise exception 'Invalid request';end if;
  insert into arcade_social.profiles(uid) values(u) on conflict do nothing;
  select * into strict prof from arcade_social.profiles where uid=u;
  if op='profile' then
@@ -162,7 +162,7 @@ begin
  if op not in ('queue','cancel','status','move','resign') then raise exception 'Unknown command';end if;
  perform pg_advisory_xact_lock(62700451);
  if op='cancel' then delete from arcade_social.queue where uid=u;return jsonb_build_object('ok',true);end if;
- if args ? 'id' then
+ if op in ('status','move','resign') and args ? 'id' then
   mid:=(args->>'id')::uuid;
   select * into m from arcade_social.matches where id=mid and u in(p1,p2) for update;
   if not found then raise exception 'Match not found' using errcode='42501';end if;
