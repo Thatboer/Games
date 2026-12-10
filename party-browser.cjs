@@ -1,0 +1,50 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+const types={'.html':'text/html','.css':'text/css','.js':'application/javascript','.svg':'image/svg+xml'};
+const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost'),p=path.join(__dirname,u.pathname==='/'?'index.html':u.pathname.slice(1));if(!p.startsWith(__dirname+path.sep)){res.writeHead(403);return res.end()}fs.readFile(p,(err,data)=>{if(err){res.writeHead(404);return res.end()}res.setHeader('Content-Type',types[path.extname(p)]||'text/plain');res.end(data)})});
+/* Mock the transport, not the room implementation. Distinct tabs exchange serialized messages through BroadcastChannel. */
+const peerMock=String.raw`
+(()=>{const bus=new BroadcastChannel('arcade-party-browser'),peers=new Map();
+class Events{constructor(){this.events={}}on(k,fn){(this.events[k]||(this.events[k]=[])).push(fn);return this}emit(k,x){for(const f of this.events[k]||[])f(x)}}
+class Conn extends Events{constructor(p,remote,id){super();this.p=p;this.remote=remote;this.id=id;this.open=false}send(data){if(this.open)bus.postMessage({to:this.remote,from:this.p.id,kind:'data',id:this.id,data})}close(){if(!this.open)return;this.open=false;bus.postMessage({to:this.remote,from:this.p.id,kind:'close',id:this.id});this.emit('close')}}
+class Peer extends Events{constructor(id){super();this.id=id||crypto.randomUUID();this.wires=new Map();this.destroyed=false;peers.set(this.id,this);window.testPeer=this;setTimeout(()=>this.emit('open',this.id),0)}connect(remote){const id=crypto.randomUUID(),c=new Conn(this,remote,id);this.wires.set(id,c);setTimeout(()=>bus.postMessage({to:remote,from:this.id,kind:'connect',id}),0);return c}reconnect(){}destroy(){this.destroyed=true;for(const c of this.wires.values())c.close();peers.delete(this.id)}}
+bus.onmessage=e=>{const m=e.data,p=peers.get(m.to);if(!p)return;let c=p.wires.get(m.id);if(m.kind==='connect'){c=new Conn(p,m.from,m.id);p.wires.set(m.id,c);p.emit('connection',c);c.open=true;c.emit('open');bus.postMessage({to:m.from,from:p.id,kind:'accept',id:m.id});return}if(!c)return;if(m.kind==='accept'){c.open=true;c.emit('open')}else if(m.kind==='data')c.emit('data',m.data);else if(m.kind==='close'){c.open=false;c.emit('close')}};window.Peer=Peer;})();
+`;
+(async()=>{let browser;try{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+const context=await browser.newContext({viewport:{width:390,height:844}});const errors=[];
+await context.route('https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js',r=>r.fulfill({contentType:'application/javascript',body:peerMock}));
+await context.route('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js',r=>r.fulfill({path:path.join(path.dirname(require.resolve('chess.js')),'../esm/chess.js'),contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));
+await context.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm',r=>r.abort());
+async function tab(){const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(url);await p.locator('#catalog .tile').first().waitFor();return p}
+const host=await tab();await host.locator('#partyHost').click();await host.getByRole('button',{name:'Start game',exact:true}).waitFor();const code=await host.locator('#roomText').textContent();assert.match(code,/^[A-HJ-NP-Z2-9]{6}$/);
+const guests=[];for(let i=0;i<5;i++){const p=await tab();await p.locator('#code').fill(code);await p.locator('#partyJoin').click();await p.getByRole('button',{name:'Ready up',exact:true}).waitFor();guests.push(p)}
+await host.waitForFunction(()=>document.querySelectorAll('.party-person').length===6);
+const extra=await tab();await extra.locator('#code').fill(code);await extra.locator('#partyJoin').click();await extra.waitForFunction(()=>document.getElementById('message').textContent.includes('full'));await extra.close();
+await host.getByRole('button',{name:'Start game',exact:true}).click();await host.waitForFunction(()=>document.getElementById('message').textContent.includes('ready'));
+for(const p of guests)await p.getByRole('button',{name:'Ready up',exact:true}).click();
+await host.waitForFunction(()=>document.querySelectorAll('.party-ready[data-ready=true]').length===6);
+await host.getByRole('button',{name:'Start game',exact:true}).click();
+for(let i=0;i<6;i++){const p=[host,...guests][i];await p.waitForFunction(()=>shown?.id==='uno'&&shown.players===6);assert.ok(await p.evaluate(n=>shown.hands.filter(Boolean).length===1&&shown.hands[n]!==null&&shown.deck===null,i));assert.ok(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1))}
+await host.screenshot({path:path.join(__dirname,'browser-screenshots','party-six-390.png'),animations:'disabled'});
+const before=await host.evaluate(()=>state.rev);
+await guests[4].evaluate(()=>{const c=[...window.testPeer.wires.values()][0];c.send({type:'action',id:shown.id,round:shown.round,rev:shown.rev,m:{type:'draw'},actor:1})});
+await host.waitForTimeout(100);assert.equal(await host.evaluate(()=>state.rev),before);
+await host.getByRole('button',{name:'Draw card',exact:true}).click();await guests[0].waitForFunction(()=>shown.rev>0);assert.equal(await host.evaluate(()=>state.hands[0].length),8);
+await host.getByRole('button',{name:'Pass',exact:true}).click();await guests[0].waitForFunction(()=>shown.turn===2);
+await guests[0].evaluate(()=>[...window.testPeer.wires.values()][0].close());
+await host.waitForFunction(()=>document.getElementById('status').textContent.includes('reconnect'));await guests[0].waitForFunction(()=>document.getElementById('status').textContent.includes('Player 2')||document.getElementById('message').textContent==='Connected to party',{timeout:8000});
+await host.waitForFunction(()=>!document.getElementById('status').textContent.includes('reconnect'));
+await host.locator('#back').click();await host.getByRole('combobox',{name:'Party game'}).selectOption('classic');for(const p of guests){await p.getByRole('button',{name:'Ready up',exact:true}).waitFor();await p.getByRole('button',{name:'Ready up',exact:true}).click()}
+await host.waitForFunction(()=>document.querySelectorAll('.party-ready[data-ready=true]').length===6);await host.getByRole('button',{name:'Start game',exact:true}).click();await guests[4].waitForFunction(()=>document.getElementById('gameName').textContent==='Party spectator');assert.equal(await guests[4].evaluate(()=>shown),null);
+await host.locator('.classic .cell').nth(0).click();await guests[0].waitForFunction(()=>shown?.boards[0][0]===1);await guests[0].locator('.classic .cell').nth(4).click();await host.waitForFunction(()=>shown?.boards[0][4]===2);
+await host.locator('#back').click();for(const p of guests)await p.locator('#partyExit').click();
+await host.waitForFunction(()=>document.querySelectorAll('.party-ready').length===6);
+while(await host.getByRole('button',{name:'Remove',exact:true}).count())await host.getByRole('button',{name:'Remove',exact:true}).first().click();
+for(let i=0;i<5;i++)await host.getByRole('button',{name:'Add computer',exact:true}).click();
+for(const k of ['groupReaction','groupGolf','groupDraw','groupSnake','groupPong','memory','quiz','rps']){
+ await host.getByRole('combobox',{name:'Party game'}).selectOption(k);await host.getByRole('button',{name:'Start game',exact:true}).click();await host.waitForFunction(k=>shown?.id===k,k);
+ for(const viewport of [{width:390,height:844},{width:320,height:740},{width:844,height:390}]){await host.setViewportSize(viewport);assert.ok(await host.evaluate(()=>{const r=document.getElementById('surface');return document.documentElement.scrollHeight<=innerHeight+1&&document.documentElement.scrollWidth<=innerWidth+1&&r.scrollHeight<=r.clientHeight+2}),k+' '+viewport.width)}
+ await host.locator('#back').click();await host.getByRole('combobox',{name:'Party game'}).waitFor()
+}
+assert.deepEqual(errors,[]);console.log('Six browser tabs: capacity, ready gate, private hands, actor spoof rejection, reconnect, spectators and eight group interfaces passed (mock transport).');
+await context.close();
+}finally{if(browser)await browser.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
