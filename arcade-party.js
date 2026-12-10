@@ -36,7 +36,7 @@ function launch(asHost,roomCode,attempt=0){
 function joinHost(ticket){
  if(ticket!==epoch||!net||net.destroyed)return;
  const c=net.connect('thatboer-party-v1-'+code.toLowerCase(),{reliable:true});guestWire=c;
- c.on('open',()=>{if(ticket!==epoch||guestWire!==c)return;safeSend(c,{type:'join',secret:storage.get(roomKey()),name:'Player'})});
+ c.on('open',()=>{if(ticket!==epoch||guestWire!==c)return;safeSend(c,{type:'join',secret:storage.get(roomKey()),name:''})});
  c.on('data',d=>{
   if(ticket!==epoch||guestWire!==c||!d||typeof d!=='object')return;
   if(d.type==='denied'){setMessage('Party is full, already playing, or your seat is in use.');secret='';guestRetry=4;return}
@@ -57,10 +57,11 @@ function joinHost(ticket){
 }
 function retry(ticket){if(ticket!==epoch||role!=='guest'||guestRetry>=4||!secret)return;guestRetry++;setTimeout(()=>{if(ticket===epoch&&!connected)joinHost(ticket)},Math.min(4000,guestRetry*900))}
 function bindHost(c,ticket){
- let assigned=0,opened=Date.now();
+ let assigned=0,windowStart=Date.now(),messages=0;
  const expire=setTimeout(()=>{if(!assigned&&ticket===epoch)try{c.close()}catch{}},10000);
  c.on('data',d=>{
   if(ticket!==epoch||!model||!d||typeof d!=='object')return;
+  if(Date.now()-windowStart>=1000){windowStart=Date.now();messages=0}if(++messages>120)return;
   if(!assigned){
    if(d.type!=='join')return;
    const result=model.join(d.secret,d.name);if(!result){safeSend(c,{type:'denied'});setTimeout(()=>c.close(),100);return}
@@ -80,7 +81,7 @@ function bindHost(c,ticket){
 }
 function snapshot(){info=model.snapshot();return info}
 function sendSeat(n,c){const p=model.actor(n);const game=state&&p>0?view(state,p):null;safeSend(c,{type:'snapshot',info,s:game,session,wins:partyWins,rounds:partyRounds,draws:partyDraws})}
-function publish(){if(!model)return;const wasPaused=pauseAt;snapshot();if(model.paused()){if(!pauseAt)pauseAt=Date.now()}else if(pauseAt){const elapsed=Date.now()-pauseAt;pauseAt=0;if(state&&!state.winner){for(const key of ['goAt','started','deadline','revealUntil'])if(Number.isFinite(state[key])&&state[key]>0)state[key]+=elapsed}}for(const [n,c] of wires)sendSeat(n,c);if(info.phase==='lobby'){shown=null;state=null;render()}else sync(false)}
+function publish(){if(!model)return;snapshot();if(model.paused()){if(!pauseAt)pauseAt=Date.now()}else if(pauseAt){const elapsed=Date.now()-pauseAt;pauseAt=0;if(state&&!state.winner){for(const key of ['goAt','started','deadline','revealUntil'])if(Number.isFinite(state[key])&&state[key]>0)state[key]+=elapsed}}if(info.phase==='lobby'){shown=null;state=null;render();for(const [n,c] of wires)sendSeat(n,c)}else sync()}
 function view(s,p){return group.has(s.id)?group.view(s,p):A.view(s,p)}
 function apply(s,p,m){return group.has(s.id)?group.apply(s,p,m):A.apply(s,p,m)}
 function drawn(s){return s.id==='uno'?s.drawGame||s.winner===-1||(s.players===2&&s.winner===3):group.has(s.id)?s.drawGame||s.winner===-1:s.winner===3}
@@ -106,7 +107,7 @@ function start(){
 function startRound(k){
  if(!model||info.phase!=='game')return;
  if(k==='groupDraw'&&model.isBot(info.active[0])){setMessage('Drawing requires a human host.');backToLobby();return}
- lastRound=null;pauseAt=0;botClock=tickClock=performance.now();unoPage=0;unoPick=null;selected=-1;session=[0,0,0];
+ lastRound=null;pauseAt=0;window.partyInk=null;window.partyGuessDraft='';botClock=tickClock=performance.now();unoPage=0;unoPick=null;selected=-1;session=[0,0,0];
  if(group.has(k)){state=group.fresh(k,info.active.length);state.round=crypto.randomUUID();id=k;sync()}
  else{newGame(k);if(k==='battleship'){for(let p=1;p<=2;p++)if(model.isBot(info.active[p-1]))A.apply(state,p,{type:'ready'});sync()}}
  setMessage('Party round · '+info.active.length+' active players')
@@ -160,7 +161,7 @@ function renderLobby(root){
 }
 const hue=['#b778ff','#55e0df','#ffbf58','#f26c88','#72df9b','#8aa7ff'];
 function groupCanvas(root,s){
- const c=document.createElement('canvas');c.width=600;c.height=s.id==='groupSnake'?400:300;root.append(c);const ctx=c.getContext('2d');if(!ctx)return;
+ let c=root.querySelector('canvas');if(!c){c=document.createElement('canvas');c.width=600;c.height=s.id==='groupSnake'?400:300;root.append(c)}const ctx=c.getContext('2d');if(!ctx)return;
  const circle=(x,y,r,color)=>{ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()};
  ctx.fillStyle='#10101a';ctx.fillRect(0,0,c.width,c.height);
  if(s.id==='groupGolf'){ctx.fillStyle='#244c40';ctx.fillRect(0,0,600,300);circle(545,150,13,'#0c1714');s.balls.forEach(([x,y],i)=>circle(x,y,9,hue[i]));c.onpointerdown=e=>{const r=c.getBoundingClientRect(),x=(e.clientX-r.left)*600/r.width,y=(e.clientY-r.top)*300/r.height,a=actor();if(!a||s.turn!==a)return;const [bx,by]=s.balls[a-1];action({angle:Math.atan2(y-by,x-bx),power:Math.max(5,Math.min(250,Math.hypot(x-bx,y-by)*.55))})}}
@@ -169,27 +170,27 @@ function groupCanvas(root,s){
  if(s.id==='groupDraw'){ctx.fillStyle='#ede7f8';ctx.fillRect(0,0,600,300);ctx.strokeStyle='#22192d';ctx.lineWidth=3;ctx.lineCap='round';for(const [x,y,a,b] of s.strokes){ctx.beginPath();ctx.moveTo(x*600,y*300);ctx.lineTo(a*600,b*300);ctx.stroke()}c.onpointerdown=e=>{if(actor()!==s.drawer)return;c.setPointerCapture?.(e.pointerId);const r=c.getBoundingClientRect();window.partyInk=[Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))]};c.onpointermove=e=>{if(!window.partyInk||!e.buttons||actor()!==s.drawer)return;const r=c.getBoundingClientRect(),a=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),b=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height));const points=[...window.partyInk,a,b];window.partyInk=[a,b];action({type:'stroke',points})};c.onpointerup=c.onpointercancel=()=>{window.partyInk=null}}
 }
 function renderGroup(root,s){
- const p=actor(),enabled=canPlay()&&!s.winner;root.replaceChildren();root.className='surface';root.dataset.game=s.id;
- const box=document.createElement('div');box.className='party-game';
- const scores=document.createElement('div');scores.className='party-score-grid';s.score.forEach((v,i)=>{const item=document.createElement('span');item.textContent='P'+(i+1)+' · '+v;if(s.turn===i+1)item.dataset.active='true';scores.append(item)});box.append(scores);
+ const p=actor(),enabled=canPlay()&&!s.winner;const graphical=['groupGolf','groupSnake','groupPong','groupDraw'].includes(s.id);let box=graphical&&root.dataset.groupRound===s.round?root.querySelector('.party-game'):null;if(!box){root.replaceChildren();box=document.createElement('div');box.className='party-game';root.append(box);root.dataset.groupRound=s.round}root.className='surface';root.dataset.game=s.id;
+ const canvas=graphical?box.querySelector('canvas'):null;const oldControls=graphical?box.querySelector('.party-row'):null;if(canvas){box.querySelector('.party-score-grid')?.remove();}else box.replaceChildren();
+ const scores=document.createElement('div');scores.className='party-score-grid';s.score.forEach((v,i)=>{const item=document.createElement('span');item.textContent='P'+(i+1)+' · '+v;if(s.turn===i+1)item.dataset.active='true';scores.append(item)});if(canvas)box.insertBefore(scores,canvas);else box.append(scores);
  const add=(label,m,disabled=false)=>{const b=button(label,()=>action(m),'btn');b.disabled=!enabled||disabled;return b};
  if(s.id==='groupReaction'){const b=add(s.phase==='wait'?'WAIT':s.phase==='go'?'TAP NOW':'ROUND OVER',{type:'hit'},s.results[p-1]!==null);b.className='reaction '+(s.phase==='wait'?'wait':'go');box.append(b,uiText(s.results[p-1]===null?'Wait for the green signal.':s.results[p-1]<0?'False start.':s.results[p-1]+' ms'))}
  if(s.id==='memory'){const grid=document.createElement('div');grid.className='party-memory';s.cards.forEach((v,i)=>{const b=add(v===null?'?':String(v+1),{i},s.turn!==p||s.matched[i]||s.open.includes(i)||s.open.length===2);b.dataset.revealed=String(v!==null);grid.append(b)});box.append(grid,uiText('Match pairs · Player '+s.turn+' turn'))}
  if(s.id==='quiz'){box.append(uiText(s.question,'party-title'));const answers=document.createElement('div');answers.className='party-answers';s.options.forEach((v,i)=>{const b=add(v,{i},s.phase!=='question'||s.answers[p-1]!==null);if(s.phase!=='question'&&s.correct===i)b.dataset.correct='true';answers.append(b)});box.append(answers,uiText('Question '+(s.q+1)+'/8 · '+(s.phase==='question'?'Choose one answer':'Answer revealed')))}
  if(s.id==='rps'){const picks=document.createElement('div');picks.className='party-answers';['Rock','Paper','Scissors'].forEach((v,i)=>picks.append(add(v,{i},s.phase!=='choose'||s.picks[p-1]!==null)));box.append(uiText('Round '+s.round+'/5','party-title'),picks,uiText(s.phase==='choose'?'Choose secretly.':'Choices: '+s.picks.map(x=>x===null?'—':['Rock','Paper','Scissors'][x]).join(' · ')))}
  if(['groupGolf','groupSnake','groupPong','groupDraw'].includes(s.id)){
-  groupCanvas(box,s);const controls=document.createElement('div');controls.className='party-row';
+  groupCanvas(box,s);if(oldControls&&s.id!=='groupDraw')oldControls.remove();if(oldControls&&s.id==='groupDraw'&&document.activeElement?.id==='partyGuess'){return}if(oldControls)oldControls.remove();const controls=document.createElement('div');controls.className='party-row';
   if(s.id==='groupSnake'){['Up','Right','Down','Left'].forEach((v,i)=>controls.append(add(v,{type:'dir',i},!s.alive[p-1])))}
   if(s.id==='groupGolf')controls.append(uiText('Player '+s.turn+' · tap to aim and putt.'));
   if(s.id==='groupPong')controls.append(uiText('Move your paddle over the court. Players 1 and 3 vs 2 and 4.'));
   if(s.id==='groupDraw'){if(p===s.drawer){controls.append(uiText('Draw: '+s.word),add('Clear',{type:'clear'}))}else{const input=document.createElement('input');input.id='partyGuess';input.maxLength=32;input.placeholder='Your guess';input.value=window.partyGuessDraft||'';input.oninput=()=>window.partyGuessDraft=input.value;const b=button('Guess',()=>{const value=input.value;window.partyGuessDraft='';action({type:'guess',text:value})});b.disabled=!enabled||s.guesses[p-1]>=8;controls.append(input,b)}}
   box.append(controls)
  }
- root.append(box)
+ if(box.parentNode!==root)root.append(box)
 }
 function beforeRender(){
  const root=$p('surface');$p('partyExit').hidden=false;$p('back').textContent=role==='host'&&info?.phase==='game'?'Lobby':'Leave';$p('back').disabled=role==='guest'&&info?.phase==='game';
- $p('gameSelect').disabled=true;$p('roomTools').hidden=false;$p('roomText').textContent=code;$p('roomRole').textContent=role==='host'?'Party host':'Party guest';
+ $p('gameSelect').disabled=true;$p('gameSelect').value=info?.game||id;$p('roomTools').hidden=false;$p('roomText').textContent=code;$p('roomRole').textContent=role==='host'?'Party host':'Party guest';
  $p('difficultyWrap').hidden=true;$p('unoSeatWrap').hidden=true;$p('newRound').disabled=role==='guest'||info?.phase!=='game'||!shown?.winner;
  $p('newRound').textContent='New round';
  if(!shown||!info||info.phase!=='game'||actor()===0){
