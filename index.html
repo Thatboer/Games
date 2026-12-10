@@ -12,7 +12,7 @@
 <meta property="og:description" content="15 free games. Play solo or invite a friend.">
 <meta property="og:image" content="https://thatboer.github.io/Games/boer-logo.svg?v=2">
 <link rel="stylesheet" href="arcade.css?v=fit-1">
-<link rel="stylesheet" href="arcade-redesign.css?v=2.5-rc1">
+<link rel="stylesheet" href="arcade-redesign.css?v=3.0-rc1">
 <script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <script>window.chessReady=import("https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js").then(m=>{window.Chess=m.Chess;return true},()=>false)</script>
 <script defer src="arcade-engine.js?v=2.5-rc1"></script>
@@ -20,10 +20,11 @@
 <script defer src="arcade-art-v2.js"></script>
 <script defer src="arcade-visuals.js?v=2.1-rc1"></script>
 <script defer src="arcade-profile.js"></script>
-<script defer src="arcade-ui.js?v=2.5-rc1"></script>
+<script defer src="arcade-ui.js?v=3.0-rc1"></script>
 <script defer src="party-lobby.js?v=1"></script>
 <script defer src="party-games.js?v=1"></script>
 <script defer src="arcade-party.js?v=1"></script>
+<script defer src="arcade-3d.js?v=1"></script>
 <script defer src="auth-config.js"></script>
 <script defer src="arcade-social.js?v=1"></script>
 <script defer src="arcade-auth.js?v=boer-3"></script>
@@ -47,7 +48,7 @@
 </section>
 <section id="game" class="gamebox" hidden>
 <div class="toolbar"><button id="back" class="btn secondary">All games</button><select id="gameSelect" aria-label="Select game"></select><button id="newRound" class="btn primary">New round</button></div>
-<div class="gameheading"><h1 id="gameName">Tic-Tac-Toe</h1><label id="unoSeatWrap" hidden>Seats<select id="unoSeats" aria-label="Number of card players"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></label><label id="difficultyWrap" hidden>Difficulty<select id="difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label></div>
+<div class="gameheading"><h1 id="gameName">Tic-Tac-Toe</h1><button type="button" id="view3D" class="btn" aria-pressed="false" hidden>3D view</button><label id="unoSeatWrap" hidden>Seats<select id="unoSeats" aria-label="Number of card players"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></label><label id="difficultyWrap" hidden>Difficulty<select id="difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label></div>
 <div id="roomTools" class="roomtools" hidden><div><small id="roomRole">Room code</small><code id="roomText"></code></div><button id="invite" class="btn">Copy invite</button><button id="partyExit" class="btn" hidden>Leave</button></div>
 <div id="message" role="status"></div>
 <div class="scores"><div><span id="playerOneLabel">Player 1</span><b id="session1">0</b></div><div>Draws<b id="sessionD">0</b></div><div><span id="playerTwoLabel">Player 2</span><b id="session2">0</b></div></div>
