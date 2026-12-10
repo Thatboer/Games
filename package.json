@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "test": "node --test arcade.test.cjs arcade-ui.test.cjs test.js engine-reference.test.cjs arcade-auth.test.cjs uno.test.cjs",
+    "test": "node --test arcade.test.cjs arcade-ui.test.cjs test.js engine-reference.test.cjs arcade-auth.test.cjs uno.test.cjs party.test.cjs",
     "test:browser": "node browser-check.cjs"
   },
   "devDependencies": {
