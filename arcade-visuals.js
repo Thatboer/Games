@@ -1,5 +1,5 @@
 const Visuals = (function visuals(){
-const groups={classic:'strategy',ultimate:'strategy',connect:'strategy',gomoku:'strategy',dots:'strategy',reversi:'strategy',checkers:'strategy',chess:'strategy',battleship:'strategy',pong:'arcade',snake:'arcade',draw:'casual',golf:'casual',reaction:'arcade'};
+const groups={classic:'strategy',ultimate:'strategy',connect:'strategy',gomoku:'strategy',dots:'strategy',reversi:'strategy',checkers:'strategy',chess:'strategy',battleship:'strategy',pong:'arcade',snake:'arcade',draw:'casual',golf:'casual',reaction:'arcade',uno:'casual'};
 const path=(d,stroke='#a88bce',w=2)=>'<path d="'+d+'" fill="none" stroke="'+stroke+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"/>';
 const rect=(x,y,w,h,fill,rx=3)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+rx+'" fill="'+fill+'"/>';
 const dot=(x,y,r,fill)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'"/>';
@@ -7,7 +7,7 @@ const p='#b779ff',c='#66d9d1',m='#4d3b63',d='#25212e',light='#e4d6fb';
 const grid=(x,y,n,k)=>Array.from({length:n-1},(_,i)=>path('M '+(x+(i+1)*k)+' '+y+' v '+(n*k)+' M '+x+' '+(y+(i+1)*k)+' h '+(n*k),m,1.5)).join('');
 const cross=(x,y,k)=>path('M '+(x-k)+' '+(y-k)+' l '+(2*k)+' '+(2*k)+' M '+(x+k)+' '+(y-k)+' l '+(-2*k)+' '+(2*k),p,3);
 const ring=(x,y,r)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="none" stroke="'+c+'" stroke-width="3"/>';
-function art(id){let s='';
+function art(id){if(id==='uno')return '<svg viewBox="0 0 160 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="160" height="100" fill="#110c1d"/><g stroke="#ffffff55" stroke-width="1.5"><rect x="30" y="18" width="35" height="52" rx="6" fill="#b82d47" transform="rotate(-16 47 44)"/><rect x="54" y="19" width="35" height="52" rx="6" fill="#167a4b" transform="rotate(-5 71 45)"/><rect x="76" y="19" width="35" height="52" rx="6" fill="#235bb6" transform="rotate(8 93 45)"/><rect x="98" y="20" width="35" height="52" rx="6" fill="#e8c44e" transform="rotate(20 115 46)"/></g><g font-family="system-ui" font-weight="800" font-size="18" text-anchor="middle"><text x="47" y="51" fill="white">7</text><text x="71" y="51" fill="white">2</text><text x="93" y="51" fill="white">4</text><text x="115" y="51" fill="#211909">9</text></g><rect x="0" y="96" width="40" height="4" fill="#e34d65"/><rect x="40" y="96" width="40" height="4" fill="#29c47c"/><rect x="80" y="96" width="40" height="4" fill="#4a8dff"/><rect x="120" y="96" width="40" height="4" fill="#f1d05b"/></svg>';let s='';
 if(id==='classic')s=grid(63,12,3,28)+cross(77,26,7)+ring(105,26,9)+cross(105,54,7)+ring(77,82,9)+cross(133,82,7)+path('M 65 14 L145 94',p,1);
 if(id==='ultimate'){for(let i=0;i<9;i++){let x=59+i%3*31,y=7+Math.floor(i/3)*31;s+=rect(x,y,29,29,i===4?'#3d245c':d,3)+grid(x+3,y+3,3,7.6)}s+=cross(73,21,7)+ring(135,21,8)+cross(104,52,7)+ring(73,83,8)}
 if(id==='connect'){s=rect(41,13,128,82,'#39304d',7);for(let y=0;y<5;y++)for(let x=0;x<7;x++){let v=y===4&&x>0&&x<5?p:y===3&&x===2||y===4&&x===5||y===3&&x===4?c:'#15131a';s+=dot(51+x*18,23+y*15.5,5.5,v)}}
