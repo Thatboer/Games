@@ -466,3 +466,33 @@ body>header nav{gap:16px}
 :root[data-arcade-theme]:not([data-arcade-theme=violet]) #game .uno-back{background:var(--s2);border-color:var(--accent)}
 :root[data-arcade-theme]:not([data-arcade-theme=violet]) .mobile-nav{background:var(--surface)}
 :root[data-arcade-theme]:not([data-arcade-theme=violet]) .mobile-nav svg{color:var(--purple)}
+
+/* Optional WebGL presentation; original 2D boards remain the default. */
+#game .gameheading #view3D{flex:none;min-height:30px;padding:4px 8px;font-size:11px;border-color:var(--accent);white-space:nowrap}
+#game .gameheading #view3D[aria-pressed=true]{background:var(--s2);color:var(--purple)}
+#game #surface>.arcade-three-layout{display:flex;flex-direction:column;flex:1;width:100%;height:100%;min-height:0;min-width:0;gap:5px}
+.arcade-three-stage{flex:1;min-height:0;min-width:0;position:relative;overflow:hidden;border-radius:8px;background:#10101b}
+.arcade-three-canvas{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;touch-action:manipulation;cursor:crosshair}
+.arcade-three-tools,.three-coords,.three-columns{display:flex;align-items:center;justify-content:center;gap:4px;flex:none;min-width:0}
+.arcade-three-tools .three-hint{flex:1;min-width:0;font-size:11px;line-height:1.25;color:var(--muted)}
+.arcade-three-tools .btn,.arcade-three-tools select,.three-coords .btn,.three-coords select,.three-columns .btn{font-size:11px;min-height:30px;padding:4px 8px;white-space:nowrap}
+.three-columns .btn{flex:1;max-width:70px;min-width:0;padding:4px}
+#game #surface .three-fleet-sidebar{flex:none;width:100%;max-width:none;min-height:0;padding:5px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:var(--surface);border-radius:6px;border:1px solid var(--border)}
+#game #surface .three-fleet-sidebar h3{grid-column:1/-1;font-size:11px;margin:0}
+#game #surface .three-fleet-sidebar .fleet-manifest-item{width:100%;min-width:0;margin:0;padding:4px;font-size:10px;line-height:1.2;min-height:29px;white-space:normal}
+#game #surface .three-fleet-sidebar .fleet-controls{grid-column:1/-1;display:flex;gap:4px;flex-wrap:nowrap;margin:0}
+#game #surface .three-fleet-sidebar .fleet-controls .btn{flex:1;min-height:30px;padding:4px;font-size:11px}
+#game #surface .three-fleet-sidebar p{display:none}
+#game #surface .three-fleet .fleet-error{margin:0;font-size:11px;line-height:1.2}
+@media(max-width:370px){#game .gameheading{gap:4px}#game .gameheading #view3D{padding:3px 6px;font-size:10px}#game .gameheading h1{font-size:17px}.arcade-three-tools .three-hint{font-size:10px}.arcade-three-tools .btn,.arcade-three-tools select{padding:4px 5px}}
+@media(max-height:550px) and (min-width:600px){
+ #game #surface>.three-fleet:has(.three-fleet-sidebar){display:grid;grid-template-columns:minmax(0,1fr) minmax(94px,27%);grid-template-rows:minmax(0,1fr) auto auto;gap:4px}
+ .three-fleet:has(.three-fleet-sidebar)>.arcade-three-stage{grid-column:1;grid-row:1;min-height:0}
+ .three-fleet:has(.three-fleet-sidebar)>.arcade-three-tools{grid-column:1/-1;grid-row:2}
+ .three-fleet:has(.three-fleet-sidebar)>.three-coords{grid-column:1/-1;grid-row:3}
+ #game #surface .three-fleet-sidebar{grid-column:2;grid-row:1;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:3px}
+ #game #surface .three-fleet-sidebar .fleet-manifest-item{min-height:20px;font-size:9px;padding:2px 3px}
+ #game #surface .three-fleet-sidebar .fleet-controls{flex-wrap:wrap;gap:2px}
+ #game #surface .three-fleet-sidebar .fleet-controls .btn{min-height:22px;font-size:10px;padding:2px 4px}
+ .arcade-three-tools .btn,.arcade-three-tools select,.three-coords .btn,.three-coords select,.three-columns .btn{min-height:26px;padding:3px 5px}
+}
