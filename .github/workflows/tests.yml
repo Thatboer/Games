@@ -1,7 +1,7 @@
 name: Arcade tests
 on:
   push:
-    branches: [main, engine-quality-fleet, arcade-polish-v2, engine-audit, accounts-and-fleet-board, supabase-accounts, social-sign-in, account-dialog-polish, short-room-codes, boer-arcade-branding, boer-visible-brand, round-rematch, center-rematch, fit-game-viewport, frontend-redesign, visual-cleanup, uno-engine-audit, party-roadmap, competitive-roadmap]
+    branches: [main, engine-quality-fleet, arcade-polish-v2, engine-audit, accounts-and-fleet-board, supabase-accounts, social-sign-in, account-dialog-polish, short-room-codes, boer-arcade-branding, boer-visible-brand, round-rematch, center-rematch, fit-game-viewport, frontend-redesign, visual-cleanup, uno-engine-audit, party-roadmap, competitive-roadmap, arcade-3d]
   pull_request:
 permissions:
   contents: read
