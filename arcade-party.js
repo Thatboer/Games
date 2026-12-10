@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 const group=PartyGames, choices={...A.names,...group.names};
-let net=null,model=null,info=null,seat=0,secret='',wires=new Map(),guestWire=null,code='',epoch=0,connected=false,botClock=0,tickClock=0,partyRounds=0,partyWins=[],partyDraws=0,guestRetry=0,lastRound=null;
+let net=null,model=null,info=null,pauseAt=0,seat=0,secret='',wires=new Map(),guestWire=null,code='',epoch=0,connected=false,botClock=0,tickClock=0,partyRounds=0,partyWins=[],partyDraws=0,guestRetry=0,lastRound=null;
 const $p=id=>document.getElementById(id), actor=()=>info?.active.indexOf(seat)+1||0;
 const online=()=>role==='host'||connected;
 const paused=()=>!!info&&info.phase==='game'&&info.active.some(n=>!info.seats.some(s=>s.seat===n&&s.online));
@@ -14,7 +14,7 @@ const capacity=id=>id==='uno'?6:group.has(id)?group.limit(id):2;
 const required=id=>group.has(id)?group.min(id):2;
 function setMessage(t){msg(t)}
 function close(){
- epoch++;const old=net;net=null;wires.clear();guestWire=null;model=null;info=null;seat=0;secret='';connected=false;guestRetry=0;code='';lastRound=null;
+ pauseAt=0;epoch++;const old=net;net=null;wires.clear();guestWire=null;model=null;info=null;seat=0;secret='';connected=false;guestRetry=0;code='';lastRound=null;
  if(old)try{old.destroy()}catch{}
  const exit=$p('partyExit');if(exit)exit.hidden=true;
  const back=$p('back');if(back){back.textContent='All games';back.disabled=false}
@@ -80,7 +80,7 @@ function bindHost(c,ticket){
 }
 function snapshot(){info=model.snapshot();return info}
 function sendSeat(n,c){const p=model.actor(n);const game=state&&p>0?view(state,p):null;safeSend(c,{type:'snapshot',info,s:game,session,wins:partyWins,rounds:partyRounds,draws:partyDraws})}
-function publish(){if(!model)return;snapshot();for(const [n,c] of wires)sendSeat(n,c);if(info.phase==='lobby'){shown=null;state=null;render()}else sync(false)}
+function publish(){if(!model)return;const wasPaused=pauseAt;snapshot();if(model.paused()){if(!pauseAt)pauseAt=Date.now()}else if(pauseAt){const elapsed=Date.now()-pauseAt;pauseAt=0;if(state&&!state.winner){for(const key of ['goAt','started','deadline','revealUntil'])if(Number.isFinite(state[key])&&state[key]>0)state[key]+=elapsed}}for(const [n,c] of wires)sendSeat(n,c);if(info.phase==='lobby'){shown=null;state=null;render()}else sync(false)}
 function view(s,p){return group.has(s.id)?group.view(s,p):A.view(s,p)}
 function apply(s,p,m){return group.has(s.id)?group.apply(s,p,m):A.apply(s,p,m)}
 function drawn(s){return s.id==='uno'?s.drawGame||s.winner===-1||(s.players===2&&s.winner===3):group.has(s.id)?s.drawGame||s.winner===-1:s.winner===3}
@@ -106,7 +106,7 @@ function start(){
 function startRound(k){
  if(!model||info.phase!=='game')return;
  if(k==='groupDraw'&&model.isBot(info.active[0])){setMessage('Drawing requires a human host.');backToLobby();return}
- lastRound=null;botClock=tickClock=performance.now();unoPage=0;unoPick=null;selected=-1;session=[0,0,0];
+ lastRound=null;pauseAt=0;botClock=tickClock=performance.now();unoPage=0;unoPick=null;selected=-1;session=[0,0,0];
  if(group.has(k)){state=group.fresh(k,info.active.length);state.round=crypto.randomUUID();id=k;sync()}
  else{newGame(k);if(k==='battleship'){for(let p=1;p<=2;p++)if(model.isBot(info.active[p-1]))A.apply(state,p,{type:'ready'});sync()}}
  setMessage('Party round · '+info.active.length+' active players')
@@ -193,6 +193,7 @@ function beforeRender(){
  $p('difficultyWrap').hidden=true;$p('unoSeatWrap').hidden=true;$p('newRound').disabled=role==='guest'||info?.phase!=='game'||!shown?.winner;
  $p('newRound').textContent='New round';
  if(!shown||!info||info.phase!=='game'||actor()===0){
+  $p('game').dataset.game='party-lobby';
   $p('game').dataset.unoMulti='true';$p('gameName').textContent=info?.phase==='game'?'Party spectator':'Party lobby';$p('roundActions').hidden=true;$p('status').textContent=online()?'Invite-only party':'Connecting…';$p('gameRules').textContent='Share the room link only with people you know. The host controls game selection and active seats.';
   renderLobby(root);return true
  }
@@ -202,7 +203,7 @@ function beforeRender(){
  }
  return false
 }
-function afterRender(){if(!partyMode)return;$p('gameSelect').disabled=true;$p('difficultyWrap').hidden=true;$p('unoSeatWrap').hidden=true;$p('newRound').disabled=role==='guest'||!shown?.winner;$p('back').textContent=role==='host'?'Lobby':'Leave';$p('back').disabled=role==='guest';$p('partyExit').hidden=false;$p('roomRole').textContent=role==='host'?'Party host':'Party guest';if(paused()||!online())$p('status').textContent=paused()?'Waiting for reconnect':'Reconnecting';if(shown?.id==='uno'&&shown.winner)$p('resultSummary').textContent='Room wins: '+info.active.map(n=>partyWins[n-1]||0).join(' / ')+' · '+partyDraws+' drawn'}
+function afterRender(){if(!partyMode)return;$p('gameSelect').disabled=true;$p('difficultyWrap').hidden=true;$p('unoSeatWrap').hidden=true;$p('newRound').disabled=role==='guest'||!shown?.winner;$p('back').textContent=role==='host'?'Lobby':'Leave';$p('back').disabled=role==='guest';$p('partyExit').hidden=false;$p('roomRole').textContent=role==='host'?'Party host':'Party guest';$p('playAgain').disabled=!online()||paused();if(paused()||!online())$p('status').textContent=paused()?'Waiting for reconnect':'Reconnecting';if(shown?.id==='uno'&&shown.winner)$p('resultSummary').textContent='Room wins: '+info.active.map(n=>partyWins[n-1]||0).join(' / ')+' · '+partyDraws+' drawn'}
 function back(){if(role==='host'&&info?.phase==='game')backToLobby();else home()}
 function invite(){const u=new URL(location.href);u.search='?party='+code;u.hash='';navigator.clipboard?.writeText(u.href).then(()=>setMessage('Party invite copied!'),()=>prompt('Copy party invite:',u.href))||prompt('Copy party invite:',u.href)}
 window.arcadeParty={close,actor,can:canPlay,players:()=>info?.active.length||2,sync,action,tick,rematch,beforeRender,afterRender,back,invite};
