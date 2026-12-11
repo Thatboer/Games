@@ -21,7 +21,15 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  await p.locator('#roundActions:not([hidden])').waitFor();assert.equal(await p.evaluate(()=>state.winner),1);
  await p.locator('#playAgain').click();await p.locator('.arcade-three-canvas').waitFor();assert.equal(await p.evaluate(()=>state.a.every(x=>x===0)),true);
  await p.getByRole('button',{name:'Drop in column 4',exact:true}).click();await p.getByRole('button',{name:'Drop in column 5',exact:true}).click();
- await p.getByRole('button',{name:'Change 3D camera angle'}).click();await p.getByRole('combobox',{name:'3D graphics quality'}).selectOption('low');await p.waitForTimeout(500);
+ await p.getByRole('button',{name:'Change 3D camera angle'}).click();const quality=p.getByRole('combobox',{name:'3D graphics quality'});
+ if(viewport.width===1440){
+  for(const [preset,shadows] of [['high','512'],['ultra','1024']]){
+   await quality.selectOption(preset);
+   assert.equal(await p.locator('.arcade-three-canvas').getAttribute('data-shadows'),shadows);
+  }
+ }
+ await quality.selectOption('low');
+ assert.equal(await p.locator('.arcade-three-canvas').getAttribute('data-shadows'),'off');await p.waitForTimeout(500);
  await fit('connect camera '+viewport.width);await p.screenshot({path:path.join(root,'browser-screenshots','3d-connect-'+viewport.width+'.png')});
  await p.locator('#view3D').click();await p.locator('.connect').waitFor();assert.equal(await p.locator('.arcade-three-canvas').count(),0);
  await p.locator('#back').click();

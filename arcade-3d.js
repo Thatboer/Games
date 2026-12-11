@@ -25,7 +25,7 @@ function dispose(){
  const a=active;active=null;if(!a)return;
  cancelAnimationFrame(a.frame);a.observer?.disconnect();clearWorld(a);
  if(a.arena){a.arena.layout.remove();if(a.arena.source)a.arena.source.hidden=false}
- a.renderer.dispose();a.renderer.forceContextLoss();a.canvas.remove();
+ a.key.shadow.dispose();a.renderer.dispose();a.renderer.forceContextLoss();a.canvas.remove();
 }
 function clearWorld(a){
  if(!a.world)return;const geos=new Set(),mats=new Set(),textures=new Set();
@@ -45,11 +45,11 @@ function makeActive(id){
  const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});
  renderer.setClearColor(0x10101b);renderer.outputColorSpace=T.SRGBColorSpace;
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-5,5,5,-5,.1,150);
- scene.add(new T.HemisphereLight(0xe5e8ff,0x383142,2.5));
- const key=new T.DirectionalLight(0xffffff,2.7);key.position.set(-6,13,9);scene.add(key);
- const fill=new T.DirectionalLight(0x99b5ff,1.2);fill.position.set(9,6,-10);scene.add(fill);
+ scene.add(new T.HemisphereLight(0xeee5ff,0x353047,2.05));
+ const key=new T.DirectionalLight(0xfff4e6,2.85);key.position.set(-6,13,9);scene.add(key);
+ const fill=new T.DirectionalLight(0xa493ff,1.35);fill.position.set(9,6,-10);scene.add(fill);
  const canvas=renderer.domElement;canvas.className='arcade-three-canvas';canvas.setAttribute('aria-label','3D '+({'connect':'Connect Four','battleship':'Battleship','classic':'Tic-Tac-Toe','ultimate':'Ultimate Tic-Tac-Toe','chess':'Chess','checkers':'Checkers','uno':'UNO table','party-lobby':'party arcade lobby','gomoku':'Gomoku','reversi':'Reversi','dots':'Dots & Boxes'}[id]||id));
- const a={id,renderer,scene,camera,canvas,world:null,targets:[],frame:0,observer:null,previous:null,round:null,animations:[],stacked:false,resize:null,click:null};
+ const a={id,renderer,scene,key,camera,canvas,world:null,targets:[],frame:0,observer:null,previous:null,round:null,animations:[],stacked:false,resize:null,click:null};
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(active===a)fallback()});
  const ray=new T.Raycaster(),pos=new T.Vector2();
  let drag=null;
@@ -76,7 +76,7 @@ function makeActive(id){
  return a
 }
 function material(color,roughness=.48,metalness=.12){return new T.MeshStandardMaterial({color,roughness,metalness})}
-function mesh(a,geometry,mat,x=0,y=0,z=0){const m=new T.Mesh(geometry,mat);m.position.set(x,y,z);a.world.add(m);return m}
+function mesh(a,geometry,mat,x=0,y=0,z=0){const m=new T.Mesh(geometry,mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=mat.isMeshStandardMaterial&&!mat.transparent;a.world.add(m);return m}
 function box(a,w,h,d,x,y,z,mat){const k=[w,h,d].join(',');let g=a.boxes.get(k);if(!g){g=new T.BoxGeometry(w,h,d);a.boxes.set(k,g)}return mesh(a,g,mat,x,y,z)}
 function pick(a,m,value){m.userData.pick=value;a.targets.push(m);return m}
 function setup(id,round){
@@ -86,9 +86,28 @@ function setup(id,round){
  if(a.round!==round){a.previous=null;a.round=round}
  a.world=new T.Group();a.scene.add(a.world);a.targets=[];a.animations=[];a.boxes=new Map();a.click=null;a.onResize=null;a.avatars=null;return a
 }
+function tuneShadows(a){
+ const size=quality==='ultra'?1024:quality==='high'?512:0;
+ if(size===a.shadowSize)return;
+ a.shadowSize=size;
+ const {shadow}=a.key;
+ a.renderer.shadowMap.enabled=a.key.castShadow=!!size;
+ a.renderer.shadowMap.type=T.PCFShadowMap;
+ a.canvas.dataset.shadows=size?String(size):'off';
+ if(shadow.map){shadow.map.dispose();shadow.map=null}
+ if(size){
+  shadow.mapSize.set(size,size);
+  Object.assign(shadow.camera,{left:-11,right:11,top:11,bottom:-11,near:.25,far:40});
+  shadow.camera.updateProjectionMatrix();
+  shadow.normalBias=.035;
+ }
+ // Existing meshes must pick up the new lighting program when the preset changes.
+ a.world.traverse(o=>{if(o.material)o.material.needsUpdate=true})
+}
 function fit(a){
  if(!a.world||!a.canvas.parentElement)return;
  const rect=a.canvas.parentElement.getBoundingClientRect();if(rect.width<10||rect.height<10)return;
+ tuneShadows(a);
  const aspect=rect.width/rect.height,ratio={low:1,medium:1.25,high:1.7,ultra:2}[quality]||1.25;
  const pixels=Math.min(window.devicePixelRatio||1,ratio,Math.sqrt(4200000/(rect.width*rect.height)));
  const w=Math.round(rect.width),h=Math.round(rect.height);
@@ -118,13 +137,23 @@ function fit(a){
 }
 function attach(a,root,layout,stage){
  stage.append(a.canvas);root.replaceChildren(layout);a.observer=new ResizeObserver(()=>{if(active===a){if(a.onResize?.())return;fit(a)}});a.observer.observe(stage);fit(a);
- if(a.animations.length&&!reduced()){
-  const start=performance.now();const step=now=>{
-   if(active!==a)return;const t=Math.min(1,(now-start)/380),ease=t*t*(3-2*t);
-   for(const m of a.animations)m.mesh.position.y=m.from+(m.to-m.from)*ease;
-   a.renderer.render(a.scene,a.camera);if(t<1)a.frame=requestAnimationFrame(step)
-  };a.frame=requestAnimationFrame(step)
- }
+ animatePieces(a)
+}
+function animatePieces(a){
+ if(!a.animations.length||reduced())return;
+ const start=performance.now();
+ const step=now=>{
+  if(active!==a)return;
+  let pending=false;
+  for(const move of a.animations){
+   const t=Math.max(0,Math.min(1,(now-start-(move.delay||0))/380)),ease=t*t*(3-2*t);
+   move.mesh.position.y=move.from+(move.to-move.from)*ease;
+   if(t<1)pending=true;
+  }
+  a.renderer.render(a.scene,a.camera);
+  if(pending)a.frame=requestAnimationFrame(step)
+ };
+ a.frame=requestAnimationFrame(step)
 }
 const tableFinishes={walnut:0x634331,slate:0x465368,onyx:0x242334,brass:0x865839};
 function tableColor(){if(Object.hasOwn(tableFinishes,finish))return tableFinishes[finish];const c=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();return /^#[0-9a-f]{6}$/i.test(c)?new T.Color(c).multiplyScalar(.35):0x403174}
@@ -132,7 +161,7 @@ function shell(a,help){
  const layout=element('div','arcade-three-layout'),stage=element('div','arcade-three-stage'),controls=element('div','arcade-three-tools');
  const camera=button('Camera',()=>{angle=(angle+1)%3;a.yaw=0;a.pitch=0;fit(a)});camera.setAttribute('aria-label','Change 3D camera angle');camera.title='Drag the board to orbit; use Camera to reset and change the preset';
  const q=element('select');q.setAttribute('aria-label','3D graphics quality');
- for(const name of ['low','medium','high','ultra']){const o=element('option','',name[0].toUpperCase()+name.slice(1));o.value=name;q.append(o)}q.value=quality;q.onchange=()=>{quality=q.value;save();fit(a)};
+ for(const name of ['low','medium','high','ultra']){const o=element('option','',name[0].toUpperCase()+name.slice(1));o.value=name;if(name==='high'||name==='ultra')o.textContent+=' + shadows';q.append(o)}q.value=quality;q.onchange=()=>{quality=q.value;save();fit(a)};
  const f=element('select');f.setAttribute('aria-label','3D table finish');for(const [v,n] of [['theme','Theme'],['walnut','Walnut'],['slate','Slate'],['onyx','Onyx'],['brass','Brass']]){const o=element('option','',n);o.value=v;f.append(o)}f.value=finish;f.onchange=()=>{finish=f.value;save();render()};
  controls.append(element('span','three-hint',help),camera,q,f);layout.append(stage,controls);return {layout,stage,controls}
 }
@@ -312,9 +341,16 @@ function card(a,x,z,y,color,label,angle=0,back=false){
  if(!back){ctx.font='bold 24px sans-serif';ctx.textAlign='left';ctx.fillText(String(label).slice(0,4),15,28,95);ctx.save();ctx.translate(177,252);ctx.rotate(Math.PI);ctx.fillText(String(label).slice(0,4),0,0,95);ctx.restore()}
  const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;
  const face=mesh(a,new T.PlaneGeometry(1.12,1.66),new T.MeshBasicMaterial({map:texture}),x,y+.046,z);face.rotation.x=-Math.PI/2;face.rotateZ(angle);
+ const pivot=new T.Group();a.world.add(pivot);pivot.add(base,face);
  return base
 }
-function inlineStage(a,stage){stage.append(a.canvas);a.observer=new ResizeObserver(()=>{if(active===a)fit(a)});a.observer.observe(stage);fit(a)}
+function liftCard(a,card,delay=0){
+ if(reduced())return;
+ const pivot=card.parent;
+ pivot.position.y=.66;
+ a.animations.push({mesh:pivot,from:.66,to:0,delay})
+}
+function inlineStage(a,stage){stage.append(a.canvas);a.observer=new ResizeObserver(()=>{if(active===a)fit(a)});a.observer.observe(stage);fit(a);animatePieces(a)}
 function uno(root,s){
  if(!preferred||failed)return;if(!T){ensure();return}
  try{
@@ -324,7 +360,9 @@ function uno(root,s){
   const rim=material(tableColor()),felt=material(0x242039,.8,0);
   mesh(a,new T.CylinderGeometry(4.3,4.3,.32,48),rim,0,-.2,0);mesh(a,new T.CylinderGeometry(4.05,4.05,.07,48),felt,0,.01,0);
   card(a,-.85,.1,.14,0x382554,'BOER',.12,true);
-  card(a,.85,.1,.14,palette[discard.color]||palette[s.color]||0x352845,symbols[discard.value]??discard.value,-.12);
+  const token=card(a,.85,.1,.14,palette[discard.color]||palette[s.color]||0x352845,symbols[discard.value]??discard.value,-.12);
+  const previous=a.unoPresentation;
+  if(previous?.round===s.round&&previous.discard!==s.discard[0])liftCard(a,token);
   const counts=s.counts||[];for(let i=0;i<counts.length;i++){
    const t=i/counts.length*Math.PI*2,x=Math.sin(t)*3.1,z=Math.cos(t)*3.1;
    mesh(a,new T.CylinderGeometry(.55,.55,.16,24),material(s.turn===i+1?0x9b46f3:0x49516b),x,.12,z);
@@ -336,8 +374,10 @@ function uno(root,s){
   if(hand.length)box(a,Math.max(1.8,hand.length*1.25+.2),.16,1.95,0,.005,4.36,rim);
   hand.forEach((id,i)=>{const c=A.unoCard(id),x=(i-(hand.length-1)/2)*1.25,z=4.3+Math.abs(x)*.055;
    const token=card(a,x,z,.18,palette[c.color]||0x343044,symbols[c.value]??c.value,0);
+   if(previous?.round!==s.round)liftCard(a,token,i*45);
    if(buttons[i]&&!buttons[i].disabled)pick(a,token,i+1)
   });
+  a.unoPresentation={round:s.round,discard:s.discard[0]};
   const draw=[...table.querySelectorAll('.uno-controls button')].find(b=>b.textContent==='Draw card');
   if(draw&&!draw.disabled)pick(a,box(a,1.3,.04,1.8,-.85,.3,.1,new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false})),0);
   a.click=i=>{const b=i===0?draw:buttons[i-1];if(b&&!b.disabled)b.click()};

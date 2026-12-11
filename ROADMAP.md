@@ -36,8 +36,8 @@ Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free compone
 ## Phase 3 — Advanced 3D graphics
 
 - [ ] Improve all 23 existing game experiences
-- [ ] Improve lighting
-- [ ] Add configurable shadows
+- [x] Improve lighting
+- [x] Add configurable shadows
 - [ ] Improve material quality
 - [ ] Add original textures
 - [ ] Improve 3D chess models
@@ -51,7 +51,7 @@ Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free compone
 - [ ] Add victory animations
 - [ ] Add improved sound effects
 - [ ] Add optional ambient music
-- [ ] Preserve accessible 2D alternatives
+- [x] Preserve accessible 2D alternatives
 
 ## Phase 4 — Immersive multiplayer world
 
@@ -299,3 +299,11 @@ Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free compone
 - Visual work so far. The library comes before account summaries. The homepage has a Browse games link, a keyboard skip link, better card text spacing, and motion-aware page fades. The 3D switch announces loading while retaining a playable 2D board. Result cards distinguish victory, defeat and draws. The mobile browser test checks the skip link and instant navigation with reduced motion.
 - External blockers. The connected Supabase project is production. Live auth, real cross-network tests, physical-device performance, and platform-specific installation still need genuine staging or devices. Keep the existing mock and isolated SQL checks.
 - Next steps. Finish the file inventory and static auth, SQL and transport review. Re-run the SQL cases in isolation and record current-commit results. Finish Phase 2 by extending the 3D loading treatment to all launch paths and improving settings and card layout. Use the baseline and the existing WebGL suite to verify configurable lighting and shadows in Phase 3. Later phases retain their original order and unchecked items.
+
+## Resume checkpoint
+
+- Started from `efb1d91`. Its push and pull request GitHub Actions runs passed. Keep changes on `arcade-3d` in draft PR #2.
+- Implemented warm key and violet fill lighting, shadow maps selected by the existing graphics preset, and teardown of shadow maps. Low and Medium omit shadows. High and Ultra use 512 and 1024 maps.
+- UNO now animates the visible hand when entering a round and the face-up discard when it changes. Hidden hands and the 2D control path are unchanged. The current WebGL suite exercises entry and legal interaction. Precise animation timing and multi-peer reduction of motion still need dedicated assertions, so the related checklist items remain open.
+- 109 unit tests and the four-viewport software WebGL suite passed. The screen capture of Connect Four under Ultra was produced by Chromium. No physical GPU benchmark was run. No database or production setting was changed.
+- Exact next task. In `three-browser.cjs`, add a deterministic check that compares the UNO hand and discard animation start/end, including a reduced-motion context and an already-rendered hand refresh. Then finish the Phase 1 file audit and the open Phase 2 loading/settings/card work before continuing with the remaining Phase 3 items. Repeat affected checks before committing and keep the unresolved live account, physical device and cross-network tasks open.
