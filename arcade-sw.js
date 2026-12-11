@@ -36,7 +36,13 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
 self.addEventListener('message',event=>{
  if(event.data?.type==='BOER_ACTIVATE_UPDATE'&&event.source?.type==='window'){
   const source=new URL(event.source.url);
-  if(source.origin===BASE.origin&&source.pathname.startsWith(BASE.pathname))self.skipWaiting()
+  if(source.origin!==BASE.origin||!source.pathname.startsWith(BASE.pathname))return;
+  event.waitUntil((async()=>{
+   const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+   const open=clients.filter(c=>{const u=new URL(c.url);return u.origin===BASE.origin&&u.pathname.startsWith(BASE.pathname)});
+   if(open.some(c=>c.id!==event.source.id)){event.source.postMessage({type:'BOER_UPDATE_BLOCKED'});return}
+   await self.skipWaiting()
+  })())
  }
 });
 self.addEventListener('fetch',event=>{
