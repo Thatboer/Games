@@ -72,7 +72,8 @@ let ranked=all.map(m=>({m,t:child(s,m)})).filter(x=>x.t).map(x=>({...x,v:score(x
 if(s.id==='gomoku'||s.id==='ultimate'){let threats=ranked.slice(0,level==='hard'?10:5);for(const x of threats){if(x.t.turn!==p&&!x.t.winner){let replies=moves(x.t);let loses=replies.some(m=>{const t=child(x.t,m);return t&&t.winner===other(p)});if(loses)x.v-=200000}}return threats.sort((a,b)=>b.v-a.v)[0].m}
 let best=ranked[0].m,bestV=-Infinity;for(const x of ranked){let v=depth?search(x.t,p,depth,-Infinity,Infinity):x.v;if(v>bestV){bestV=v;best=x.m}}return best}
 function snake(s,level){let p=1,head=s.snakes[p][0],dirs=[[0,-1],[1,0],[0,1],[-1,0]],best=-Infinity,choice=null;for(let i=0;i<4;i++){let d=dirs[i];if(d[0]===-s.dir[p][0]&&d[1]===-s.dir[p][1])continue;let x=head[0]+d[0],y=head[1]+d[1];const occupied=new Set(s.snakes.flat().map(([x,y])=>x+','+y));const ok=(x,y)=>x>=0&&x<20&&y>=0&&y<16&&!occupied.has(x+','+y);if(!ok(x,y))continue;let seen=new Set([x+','+y]),queue=[[x,y]];for(let j=0;j<queue.length;j++){let [a,b]=queue[j];for(const [dx,dy] of dirs){let xx=a+dx,yy=b+dy,k=xx+','+yy;if(ok(xx,yy)&&!seen.has(k)){seen.add(k);queue.push([xx,yy])}}}let v=Math.min(seen.size,55)*.2-Math.abs(x-s.food[0])-Math.abs(y-s.food[1])+Math.random()*(level==='easy'?8:level==='medium'?2:.3);if(v>best){best=v;choice=i}}return choice===null?null:{type:'dir',i:choice}}
-function pong(s,level,now){let target=s.ball[2]>0?s.ball[1]+Math.sin(now/480)*(level==='easy'?48:level==='medium'?25:12):150;let delta=target-s.y[1],speed=level==='easy'?2.8:level==='medium'?4.8:6.8;return {type:'paddle',y:s.y[1]+Math.max(-speed,Math.min(speed,delta))}}
+function predictPong(s){let [x,y,vx,vy]=s.ball;if(![x,y,vx,vy].every(Number.isFinite)||vx<=0)return 150;for(let i=0;i<200&&x<576;i++){x+=vx;y+=vy;if(y<8||y>292){y=Math.max(8,Math.min(292,y));vy=-vy}}return y}
+function pong(s,level,now){let target=150;if(s.ball[2]>0){const impact=predictPong(s);target=level==='hard'?impact:level==='medium'?(impact+s.ball[1])/2+Math.sin(now/480)*18:s.ball[1]+Math.sin(now/480)*48}let delta=target-s.y[1],speed=level==='easy'?2.8:level==='medium'?4.8:6.8;return {type:'paddle',y:Math.max(28,Math.min(272,s.y[1]+Math.max(-speed,Math.min(speed,delta))))}}
 const pictures={
 apple:[[[.5,.32],[.36,.24],[.24,.38],[.27,.66],[.42,.8],[.5,.73],[.58,.8],[.73,.66],[.76,.38],[.64,.24],[.5,.32]],[[.5,.32],[.52,.12],[.65,.09]]],
 rocket:[[[.5,.08],[.35,.35],[.35,.7],[.65,.7],[.65,.35],[.5,.08]],[[.35,.52],[.23,.76],[.35,.7]],[[.65,.52],[.77,.76],[.65,.7]],[[.43,.72],[.5,.94],[.57,.72]],[[.45,.35],[.55,.35],[.55,.46],[.45,.46],[.45,.35]]],
@@ -88,5 +89,5 @@ kite:[[[.5,.08],[.75,.4],[.5,.72],[.25,.4],[.5,.08]],[[.25,.4],[.75,.4]],[[.5,.0
 robot:[[[.31,.16],[.69,.16],[.69,.48],[.31,.48],[.31,.16]],[[.5,.16],[.5,.05]],[[.39,.27],[.43,.27]],[[.57,.27],[.61,.27]],[[.4,.39],[.6,.39]],[[.37,.48],[.3,.77],[.7,.77],[.63,.48]],[[.3,.55],[.16,.73]],[[.7,.55],[.84,.73]],[[.4,.77],[.37,.94]],[[.6,.77],[.63,.94]]]
 };
 function drawing(word){return (pictures[word]||pictures.house).flatMap(path=>path.slice(1).map((p,i)=>[...path[i],...p]))}
-return {turn,moves,snake,pong,drawing}
+return {turn,moves,snake,pong,predictPong,drawing}
 })(Arcade);

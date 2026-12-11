@@ -76,3 +76,5 @@ test('network snapshot shape accepts every initial main game and rejects invalid
  }
  assert.equal(A.validView({id:'__proto__',round:'x',rev:0}),false);
 });
+
+test('Pong hard opponent predicts wall bounce using public ball state',()=>{const s=A.fresh('pong');s.ball=[560,287,4,7];s.y[1]=270;assert.equal(B.predictPong(s),271);assert.equal(B.pong(s,'hard',0).y,271);assert.equal(B.predictPong({...s,ball:[300,100,-4,2]}),150)});
