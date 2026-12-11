@@ -514,3 +514,5 @@ body>header nav{gap:16px}
 /* Touch orbit is limited to the 3D canvas; normal page scrolling remains available outside it. */
 .arcade-three-canvas{touch-action:none;cursor:grab}
 .arcade-three-canvas:active{cursor:grabbing}
+
+#home .mode-chip.three-chip{color:var(--purple);border-color:var(--accent);font-weight:750;background:var(--s2)}
