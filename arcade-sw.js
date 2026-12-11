@@ -1,9 +1,9 @@
 /* Public application shell only. Never cache account, RPC, invitation or multiplayer responses. */
 'use strict';
 const VERSION='4.0-dev-1';
-const PREFIX='boer-arcade-public-';
-const CACHE=PREFIX+VERSION;
 const BASE=new URL('./',self.location.href);
+const PREFIX='boer-arcade-public-'+encodeURIComponent(BASE.pathname)+'-';
+const CACHE=PREFIX+VERSION;
 const HOME=new URL('index.html',BASE).href;
 const ROOT=BASE.href;
 const PUBLIC=new Set(['index.html','arcade.css','arcade-redesign.css','arcade-engine.js','arcade-bots.js','arcade-art-v2.js','arcade-visuals.js','arcade-profile.js','arcade-ui.js','party-lobby.js','party-games.js','arcade-party.js','arcade-3d.js','auth-config.js','arcade-social.js','arcade-auth.js','boer-logo.svg','arcade-app-icon.svg','manifest.webmanifest','arcade-pwa.js']);
@@ -24,7 +24,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
  urls.add(new URL('arcade-app-icon.svg',BASE).href);
  const cache=await caches.open(CACHE);
  try{
-  await cache.put(HOME,index);
+  await cache.put(new Request(HOME,{credentials:'omit'}),index);
   await Promise.all([...urls].filter(url=>url!==HOME).map(async url=>cache.put(url,await cleanFetch(url))))
  }catch(error){await caches.delete(CACHE);throw error}
  // Do not force activation during an active match.
