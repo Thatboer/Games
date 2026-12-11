@@ -11,7 +11,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1
 browser=await chromium.launch({headless:true,args:['--no-sandbox']});fs.mkdirSync(path.join(root,'browser-screenshots'),{recursive:true});
 const ids=['classic','ultimate','connect','gomoku','dots','reversi','checkers','chess','battleship','pong','snake','draw','golf','reaction','uno'];
 for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:320,height:740},{width:430,height:932},{width:844,height:390},{width:912,height:420},{width:1366,height:768},{width:1920,height:1080}]){
-const context=await browser.newContext({viewport,hasTouch:viewport.width<700,isMobile:viewport.width<700,deviceScaleFactor:1});const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+const context=await browser.newContext({serviceWorkers:'block',viewport,hasTouch:viewport.width<700,isMobile:viewport.width<700,deviceScaleFactor:1});const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.route('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js',r=>r.fulfill({path:path.join(path.dirname(require.resolve('chess.js')),'../esm/chess.js'),contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));
 await page.route('https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js',r=>r.abort());
 await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm',r=>r.abort());
