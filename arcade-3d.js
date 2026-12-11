@@ -83,7 +83,7 @@ function setup(id,round){
  if(!T){ensure();return null}
  if(!active||active.id!==id){dispose();active=makeActive(id)}
  const a=active;cancelAnimationFrame(a.frame);a.observer?.disconnect();clearWorld(a);
- if(a.round!==round){a.previous=null;a.round=round}
+ if(a.round!==round){a.previous=null;a.round=round;a.unoPresentation=null}
  a.world=new T.Group();a.scene.add(a.world);a.targets=[];a.animations=[];a.boxes=new Map();a.click=null;a.onResize=null;a.avatars=null;return a
 }
 function tuneShadows(a){
@@ -139,18 +139,26 @@ function attach(a,root,layout,stage){
  stage.append(a.canvas);root.replaceChildren(layout);a.observer=new ResizeObserver(()=>{if(active===a){if(a.onResize?.())return;fit(a)}});a.observer.observe(stage);fit(a);
  animatePieces(a)
 }
+function animationStatus(a){
+ a.canvas.dataset.animationCount=String(a.animations.length);
+ a.canvas.dataset.animationOffset=String(a.animations.reduce((n,m)=>Math.max(n,Math.abs(m.mesh.position.y-m.to)),0));
+ a.canvas.dataset.animationKinds=[...new Set(a.animations.map(m=>m.kind||'piece'))].join(',');
+}
 function animatePieces(a){
- if(!a.animations.length||reduced())return;
+ if(reduced()){for(const m of a.animations)m.mesh.position.y=m.to;a.animations=[]}
+ animationStatus(a);
+ if(!a.animations.length)return;
  const start=performance.now();
  const step=now=>{
   if(active!==a)return;
   let pending=false;
   for(const move of a.animations){
-   const t=Math.max(0,Math.min(1,(now-start-(move.delay||0))/380)),ease=t*t*(3-2*t);
+   const t=reduced()?1:Math.max(0,Math.min(1,(now-start-(move.delay||0))/380)),ease=t*t*(3-2*t);
    move.mesh.position.y=move.from+(move.to-move.from)*ease;
    if(t<1)pending=true;
   }
   a.renderer.render(a.scene,a.camera);
+  if(!pending){a.animations=[];a.frame=0}animationStatus(a);
   if(pending)a.frame=requestAnimationFrame(step)
  };
  a.frame=requestAnimationFrame(step)
@@ -344,11 +352,11 @@ function card(a,x,z,y,color,label,angle=0,back=false){
  const pivot=new T.Group();a.world.add(pivot);pivot.add(base,face);
  return base
 }
-function liftCard(a,card,delay=0){
+function liftCard(a,card,delay=0,kind='deal'){
  if(reduced())return;
  const pivot=card.parent;
  pivot.position.y=.66;
- a.animations.push({mesh:pivot,from:.66,to:0,delay})
+ a.animations.push({mesh:pivot,from:.66,to:0,delay,kind})
 }
 function inlineStage(a,stage){stage.append(a.canvas);a.observer=new ResizeObserver(()=>{if(active===a)fit(a)});a.observer.observe(stage);fit(a);animatePieces(a)}
 function uno(root,s){
@@ -362,7 +370,7 @@ function uno(root,s){
   card(a,-.85,.1,.14,0x382554,'BOER',.12,true);
   const token=card(a,.85,.1,.14,palette[discard.color]||palette[s.color]||0x352845,symbols[discard.value]??discard.value,-.12);
   const previous=a.unoPresentation;
-  if(previous?.round===s.round&&previous.discard!==s.discard[0])liftCard(a,token);
+  if(previous?.round===s.round&&previous.discard!==s.discard[0])liftCard(a,token,0,'discard');
   const counts=s.counts||[];for(let i=0;i<counts.length;i++){
    const t=i/counts.length*Math.PI*2,x=Math.sin(t)*3.1,z=Math.cos(t)*3.1;
    mesh(a,new T.CylinderGeometry(.55,.55,.16,24),material(s.turn===i+1?0x9b46f3:0x49516b),x,.12,z);
@@ -374,10 +382,10 @@ function uno(root,s){
   if(hand.length)box(a,Math.max(1.8,hand.length*1.25+.2),.16,1.95,0,.005,4.36,rim);
   hand.forEach((id,i)=>{const c=A.unoCard(id),x=(i-(hand.length-1)/2)*1.25,z=4.3+Math.abs(x)*.055;
    const token=card(a,x,z,.18,palette[c.color]||0x343044,symbols[c.value]??c.value,0);
-   if(previous?.round!==s.round)liftCard(a,token,i*45);
+   if(previous?.round!==s.round||previous?.visibleSeat!==p)liftCard(a,token,i*45);
    if(buttons[i]&&!buttons[i].disabled)pick(a,token,i+1)
   });
-  a.unoPresentation={round:s.round,discard:s.discard[0]};
+  a.unoPresentation={round:s.round,discard:s.discard[0],visibleSeat:hand.length?p:null};
   const draw=[...table.querySelectorAll('.uno-controls button')].find(b=>b.textContent==='Draw card');
   if(draw&&!draw.disabled)pick(a,box(a,1.3,.04,1.8,-.85,.3,.1,new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false})),0);
   a.click=i=>{const b=i===0?draw:buttons[i-1];if(b&&!b.disabled)b.click()};
