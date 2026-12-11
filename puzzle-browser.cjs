@@ -12,7 +12,9 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   const before=await p.locator('.puzzle-number').evaluateAll(els=>els.map(el=>el.dataset.value));
   // At least one direction changes a new board; use real keyboard and controls.
   await p.keyboard.press('ArrowLeft');await p.getByRole('button',{name:'Down',exact:true}).click();
-  const after=await p.locator('.puzzle-number').evaluateAll(els=>els.map(el=>el.dataset.value));assert.notDeepEqual(after,before);await check();
+  let after=await p.locator('.puzzle-number').evaluateAll(els=>els.map(el=>el.dataset.value));
+  if(JSON.stringify(after)===JSON.stringify(before)){await p.getByRole('button',{name:'Right',exact:true}).click();after=await p.locator('.puzzle-number').evaluateAll(els=>els.map(el=>el.dataset.value))}
+  assert.notDeepEqual(after,before);await check();
   await p.screenshot({path:path.join(__dirname,'browser-screenshots','puzzle-2048-'+viewport.width+'.png')});
   await p.locator('#puzzleSelect').selectOption('sudoku');assert.equal(await p.locator('.puzzle-sudoku-cell').count(),81);
   const editable=p.locator('.puzzle-sudoku-cell[data-given=false]').first();await editable.click();const idx=await editable.getAttribute('data-index');

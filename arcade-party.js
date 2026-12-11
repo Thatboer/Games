@@ -132,7 +132,7 @@ function retry(ticket){
  },Math.min(4000,guestRetry*900))
 }
 function bindHost(c,ticket){
- let assigned=0,lastSequence=0,lastPoseAt=0,windowStart=Date.now(),messages=0;
+ let assigned=0,lastSequence=0,lastPoseAt=0,lastDoorAt=0,windowStart=Date.now(),messages=0;
  const expire=setTimeout(()=>{if(!assigned&&ticket===epoch)try{c.close()}catch{}},10000);
  c.on('data',d=>{
   if(ticket!==epoch||!model||!d||typeof d!=='object')return;
@@ -144,9 +144,11 @@ function bindHost(c,ticket){
   }
   if(wires.get(assigned)!==c)return;
   if((d.type==='pose'||d.type==='door')&&info.phase==='lobby'){
-   if(Date.now()-lastPoseAt<50)return;
-   lastPoseAt=Date.now();
-   const ok=d.type==='door'?acceptDoor(assigned):acceptWalk(assigned,d.pose);
+   const now=Date.now(),door=d.type==='door';
+   // Door and movement controls are separate. Turning immediately before using a door is valid.
+   if(door){if(now-lastDoorAt<50)return;lastDoorAt=now}
+   else{if(now-lastPoseAt<50)return;lastPoseAt=now}
+   const ok=door?acceptDoor(assigned):acceptWalk(assigned,d.pose);
    if(!ok)safeSend(c,{type:'pose',seat:assigned,pose:poseOf(assigned)});
    return
   }

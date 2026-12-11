@@ -44,6 +44,7 @@ const server=http.createServer((req,res)=>{
  await p.locator('#playMode').selectOption('local');await p.locator('.tile-frame[data-game=classic] .tile').click();
  for(const i of [0,3,1,4,2])await p.locator('.classic .cell').nth(i).click();
  assert.equal(await p.evaluate(()=>state.winner),1);await p.locator('#back').click();
+ await p.locator('[data-open-puzzle=tiles]').click();assert.equal(await p.locator('.puzzle-number').count(),16);await p.locator('#puzzleBack').click();
  await p.locator('#playMode').selectOption('solo');await p.locator('.tile-frame[data-game=classic] .tile').click();await p.locator('.classic .cell').nth(4).click();await p.waitForFunction(()=>state.rev>=2);assert.equal(await p.evaluate(()=>state.boards[0][4]),1);await p.locator('#back').click();
  assert.equal(await p.evaluate(()=>fetch('api/private?test=1').then(()=>true,()=>false)),false,'Private API is never cached');
  await p.locator('.tile-frame[data-game=chess] .tile').click();
