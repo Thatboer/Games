@@ -1,0 +1,52 @@
+/* Public application shell only. Never cache account, RPC, invitation or multiplayer responses. */
+'use strict';
+const VERSION='4.0-dev-1';
+const PREFIX='boer-arcade-public-';
+const CACHE=PREFIX+VERSION;
+const BASE=new URL('./',self.location.href);
+const HOME=new URL('index.html',BASE).href;
+const ROOT=BASE.href;
+const PUBLIC=new Set(['index.html','arcade.css','arcade-redesign.css','arcade-engine.js','arcade-bots.js','arcade-art-v2.js','arcade-visuals.js','arcade-profile.js','arcade-ui.js','party-lobby.js','party-games.js','arcade-party.js','arcade-3d.js','auth-config.js','arcade-social.js','arcade-auth.js','boer-logo.svg','arcade-app-icon.svg','manifest.webmanifest','arcade-pwa.js']);
+function pathOf(url){return url.origin===BASE.origin&&url.pathname.startsWith(BASE.pathname)?url.pathname.slice(BASE.pathname.length):null}
+function publicURL(url){return PUBLIC.has(pathOf(url))&&(!url.search||/^\?v=[a-zA-Z0-9._-]{1,48}$/.test(url.search))}
+async function cleanFetch(url){
+ const response=await fetch(url,{cache:'reload',credentials:'omit',redirect:'error'});
+ if(!response.ok)throw Error('Public asset unavailable: '+new URL(url).pathname);
+ return response
+}
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ const index=await cleanFetch(HOME),html=await index.clone().text();
+ const urls=new Set([HOME]);
+ for(const match of html.matchAll(/\b(?:src|href)="([^"]+)"/g)){
+  const url=new URL(match[1],HOME);if(publicURL(url))urls.add(url.href)
+ }
+ // The icon is referenced by the manifest, not necessarily by the page.
+ urls.add(new URL('arcade-app-icon.svg',BASE).href);
+ const cache=await caches.open(CACHE);
+ try{
+  await cache.put(HOME,index);
+  await Promise.all([...urls].filter(url=>url!==HOME).map(async url=>cache.put(url,await cleanFetch(url))))
+ }catch(error){await caches.delete(CACHE);throw error}
+ // Do not force activation during an active match.
+})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+ for(const name of await caches.keys())if(name.startsWith(PREFIX)&&name!==CACHE)await caches.delete(name);
+ await self.clients.claim()
+})()));
+self.addEventListener('message',event=>{
+ if(event.data?.type==='BOER_ACTIVATE_UPDATE'&&event.source?.type==='window'){
+  const source=new URL(event.source.url);
+  if(source.origin===BASE.origin&&source.pathname.startsWith(BASE.pathname))self.skipWaiting()
+ }
+});
+self.addEventListener('fetch',event=>{
+ const request=event.request,url=new URL(request.url);
+ if(request.method!=='GET'||url.origin!==BASE.origin)return;
+ if(request.mode==='navigate'){
+  // Query strings may contain OAuth state, codes or invitations. Never cache them.
+  if(url.search||url.hash||!(url.href===ROOT||url.href===HOME))return;
+  event.respondWith(caches.open(CACHE).then(async cache=>await cache.match(HOME)||fetch(request)));return
+ }
+ if(!publicURL(url))return;
+ event.respondWith(caches.open(CACHE).then(async cache=>await cache.match(url.href)||fetch(request)))
+});
