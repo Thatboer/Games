@@ -68,9 +68,12 @@ Choose **3D view** in the game header. The preference is saved locally, so retur
 | Chess | Distinct procedural pieces, selected-piece and legal-square highlights, accessible move selection and pawn promotion. |
 | Checkers | Select a legal piece and destination; crowned pieces and mandatory captures follow the original engine. |
 | UNO | Three-dimensional deck, discard, seat markers, visible hand cards and the original card/color controls. Supports the same 2–6-player modes. Hidden hands are never sent to the renderer. |
+| Gomoku | Place polished stones on a 15×15 intersection grid. |
+| Reversi | Legal squares are marked and scores reflect the original flipping engine. |
+| Dots & Boxes | Select empty edges and see completed boxes in player colors. |
 | Party lobby | Live seat status, game cabinets and the original host/guest controls. Hosts can select supported games by clicking their labeled cabinet. Other participants cannot change the host's selection. |
 
-Choose Theme, Walnut or Slate for the table finish. These free, local-only finishes don't grant account items or affect competitive game rules. Theme uses the current arcade accent. Camera presets and quality settings work across the 3D scenes. Rendering is on demand, not a continuous animation loop. Reduced-motion preferences disable disc animations. Geometry is reused within each scene, pixel density is capped, and the renderer releases GPU resources on game changes. Module or WebGL failures leave the original controls available in 2D.
+Choose Theme, Walnut or Slate for the table finish. These free, local-only finishes don't grant account items or affect competitive game rules. Theme uses the current arcade accent. Camera presets and quality settings work across the 3D scenes. Drag the canvas to orbit within safe viewing limits; a drag never triggers a move. Tap or click to play. Rendering is on demand, not a continuous animation loop. Reduced-motion preferences disable disc animations. Geometry is reused within each scene, pixel density is capped, and the renderer releases GPU resources on game changes. Module or WebGL failures leave the original controls available in 2D.
 
 Three.js r180 is loaded only when needed (MIT license). All geometry and card illustrations are original procedural assets. Existing game engines, private views, room permissions, score logic, account storage, ranked validation and party networking remain authoritative; no new backend or paid service is required.
 
@@ -78,7 +81,7 @@ Three.js r180 is loaded only when needed (MIT license). All geometry and card il
 
 - `npm test` runs the existing engine, authentication, UNO and party regression suites.
 - `npm run test:browser` runs the standard UI suite, mock six-tab multiplayer suite and pinned real-WebGL suite.
-- WebGL tests exercise the seven game views at desktop, 390px, 320px and landscape sizes, including game actions, pointer picking, rematches, table finishes, private state and dependency failure fallback.
+- WebGL tests exercise the ten game views at desktop, 390px, 320px and landscape sizes, including game actions, pointer picking, camera orbit, rematches, table finishes, private state and dependency failure fallback.
 - The six-tab party browser test exercises 3D lobby and UNO across separate private player views using a mock transport.
 - The lobby is a selectable 3D arcade scene, not a shared free-roaming world. The tests use Chromium with software WebGL; physical-device Safari, GPU performance and real cross-network WebRTC still require separate verification.
 
