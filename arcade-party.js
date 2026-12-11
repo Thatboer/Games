@@ -196,9 +196,10 @@ function beforeRender(){
  if(!shown||!info||info.phase!=='game'||actor()===0){
   $p('game').dataset.game='party-lobby';
   $p('game').dataset.unoMulti='true';$p('gameName').textContent=info?.phase==='game'?'Party spectator':'Party lobby';$p('roundActions').hidden=true;$p('status').textContent=online()?'Invite-only party':'Connecting…';$p('gameRules').textContent='Share the room link only with people you know. The host controls game selection and active seats.';
-  renderLobby(root);return true
+  renderLobby(root);window.arcade3D?.lobby(root,info);return true
  }
  if(group.has(shown.id)){
+  window.arcade3D?.begin(shown);
   const s=shown;$p('game').dataset.unoMulti='true';$p('game').dataset.game=s.id;$p('gameName').textContent=choices[s.id];$p('gameRules').textContent='Play the group variant with the other active seats. The host validates moves and controls the round.';$p('status').textContent=paused()?'Waiting for reconnect':!online()?'Reconnecting':s.winner?'Round complete':'Player '+actor()+' · '+choices[s.id];
   $p('roundActions').hidden=!s.winner;$p('playAgain').disabled=!online()||paused();const draw=drawn(s),win=s.winners?.length?s.winners:[s.winner];$p('roundActions').dataset.outcome=draw?'draw':win.includes(actor())?'win':'lose';$p('roundResult').textContent=draw?'Draw':win.includes(actor())?'You win':'Player '+s.winner+' wins';$p('resultMark').textContent=draw?'＝':win.includes(actor())?'✓':'×';$p('resultSummary').textContent='Room rounds: '+partyRounds;renderGroup(root,s);return true
  }
