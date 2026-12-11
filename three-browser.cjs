@@ -6,7 +6,7 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  browser=await chromium.launch({headless:true,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  fs.mkdirSync(path.join(root,'browser-screenshots'),{recursive:true});
  for(const viewport of [{width:1440,height:900},{width:390,height:844},{width:320,height:740},{width:844,height:390}]){
- const c=await browser.newContext({viewport,deviceScaleFactor:1});const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
+ const c=await browser.newContext({serviceWorkers:'block',viewport,deviceScaleFactor:1});const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.route('https://cdn.jsdelivr.net/npm/three@0.180.0/build/**',r=>{const file=path.basename(new URL(r.request().url()).pathname);return r.fulfill({path:path.join(path.dirname(require.resolve('three')),file),contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'}})});
  await p.route('https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js',r=>r.abort());
  await p.route('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js',r=>r.fulfill({path:path.join(path.dirname(require.resolve('chess.js')),'../esm/chess.js'),contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));
@@ -148,7 +148,7 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  await p.locator('#view3D').click();assert.equal(await p.locator('.arcade-three-canvas').count(),0);
  assert.deepEqual(errors,[]);console.log('Real WebGL fifteen games, game actions, camera orbit, privacy and 2D fallback passed at '+viewport.width+'x'+viewport.height);await c.close();
  }
- const c=await browser.newContext({viewport:{width:390,height:844}});const p=await c.newPage();
+ const c=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});const p=await c.newPage();
  let release;
  const loadingGate=new Promise(resolve=>{release=resolve});
  await p.route('https://cdn.jsdelivr.net/npm/**',r=>r.abort());
