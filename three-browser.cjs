@@ -29,7 +29,8 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  const manifest=p.locator('.fleet-manifest-item').filter({hasText:target.name});
  await manifest.click();assert.equal(await manifest.getAttribute('aria-pressed'),'true','Fleet selection at '+viewport.width);
  const row=p.getByRole('combobox',{name:'Fleet row'}),col=p.getByRole('combobox',{name:'Fleet column'});
- await row.selectOption(String(target.row));await col.selectOption(String(target.col));
+ // Playwright string matching can select a label rather than a value (e.g. label 4 has value 3).
+ await row.selectOption({value:String(target.row)});await col.selectOption({value:String(target.col)});
  assert.equal(await row.inputValue(),String(target.row),'Fleet row selection');assert.equal(await col.inputValue(),String(target.col),'Fleet column selection');
  await p.evaluate(()=>render());
  assert.equal(await row.inputValue(),String(target.row),'Fleet row survives rerender');
@@ -44,8 +45,13 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  await p.locator('#view3D').click();await p.locator('.fleet-battle').waitFor();assert.equal(await p.locator('.arcade-three-canvas').count(),0);
  await p.locator('#back').click();
  const square=p.getByRole('combobox',{name:'3D board square'});
- const choose=async i=>{await square.selectOption(String(i));await p.getByRole('button',{name:'Select square',exact:true}).click()};
+ const choose=async i=>{await square.selectOption({value:String(i)});await p.getByRole('button',{name:'Select square',exact:true}).click()};
  await p.evaluate(()=>startLocal('classic','local'));await p.locator('#view3D').click();await p.locator('.arcade-three-canvas').waitFor();await fit('classic '+viewport.width);
+ // Verify a real raycast, not just the keyboard-accessible coordinate controls.
+ const boardCanvas=p.locator('.arcade-three-canvas');const bounds=await boardCanvas.boundingBox();
+ await boardCanvas.click({position:{x:bounds.width/2,y:bounds.height/2}});assert.equal(await p.evaluate(()=>state.boards[0][4]),1,'3D center tile pointer picking');
+ await p.locator('#newRound').click();assert.equal(await p.evaluate(()=>state.rev),0);
+
  for(const i of [0,3,1,4,2])await choose(i);
  assert.equal(await p.evaluate(()=>state.winner),1);await p.locator('#playAgain').click();assert.equal(await p.evaluate(()=>state.boards[0].every(x=>!x)),true);
  await p.getByRole('combobox',{name:'3D table finish'}).selectOption('walnut');assert.equal(await p.evaluate(()=>localStorage.getItem('boer.arcade.3d.finish')),'walnut');
