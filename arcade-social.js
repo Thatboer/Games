@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id),dialog=$('socialDialog'),body=$('socialBody'),notice=$('arcadeHubNotice');
-let account=false,generation=0,tab='profile',wallet=null,match=null,queued=false,game='classic',busy=false,poll=null;
+let account=false,generation=0,tab='profile',wallet=null,match=null,queued=false,game='classic',busy=false,poll=null,shopFilter='all';
 const labels={classic:'Tic-Tac-Toe',connect:'Connect Four'};
 const themes={violet:['#8f00ff','#110e18','#08070b'],ocean:['#2775de','#101c2a','#080d16'],forest:['#13864e','#10231b','#080f0c'],ember:['#bc4055','#27151b','#12090e'],gold:['#a67920','#262014','#121008'],midnight:['#586bc7','#161b30','#090c19']};
 const avatars={springbok:'S',crown:'♛',star:'★',bolt:'ϟ'};
@@ -24,32 +24,53 @@ async function run(fn){
 const live=g=>g===generation&&account;
 function guest(){body.replaceChildren();const p=panel('Your Arcade account','Sign in to save your profile, collect free coins, unlock themes and access ranked play. All casual games remain free.');p.append(btn('Sign in',()=>{dialog.close();$('accountButton').click()},true));body.append(p)}
 function previewAvatar(id){const n=el('div',undefined,'social-avatar');if(id==='springbok'){const img=document.createElement('img');img.src='boer-logo.svg?v=2';img.alt='Springbok';n.append(img)}else n.textContent=avatars[id]||'S';return n}
+function progressPanel(){
+ const p=panel('Solo progression','Casual results and achievements, separate from ranked ratings and Arcade Coins.');
+ const progress=window.arcadeLocalProgress?.();if(!progress)return p;
+ const meter=el('progress');meter.max=100;meter.value=progress.xp%100;meter.setAttribute('aria-label','Experience toward next level');
+ p.append(el('strong','Level '+progress.level+' · '+progress.xp+' XP'),meter,el('p',(100-progress.xp%100)+' XP to the next level'));
+ const list=el('div',undefined,'social-milestones');for(const m of progress.milestones){const item=el('div',undefined,'social-milestone');item.dataset.earned=String(m.earned);item.append(el('strong',m.name),el('small',m.earned?'Earned':m.current+' / '+m.target));list.append(item)}p.append(list);return p
+}
+function themePreview(id){
+ const preview=el('div',undefined,'social-theme-preview'),palette=themes[id]||themes.violet;
+ preview.style.setProperty('--sample-accent',palette[0]);preview.style.setProperty('--sample-surface',palette[1]);preview.style.setProperty('--sample-bg',palette[2]);
+ const header=el('span',undefined,'sample-header'),grid=el('div',undefined,'sample-board');for(let i=0;i<9;i++)grid.append(el('i',i===0||i===4?'×':i===2||i===6?'○':''));
+ preview.append(header,grid);preview.setAttribute('aria-label','Example game board in '+id+' theme');return preview
+}
 function shop(){
  body.replaceChildren();if(!wallet){body.append(el('p','Loading shop…'));return}
  const p=panel('Arcade Coins',wallet.coins+' available · cosmetic currency only');
  const claim=btn(wallet.dailyAvailable?'Claim 50 free coins':'Daily reward collected',()=>run(async g=>{const d=await req('daily');if(live(g)){setWallet(d);shop();message('Reward collected.')}}),true,!wallet.dailyAvailable);
  p.append(claim,el('p','One free claim per UTC day. No streak penalties. Coins have no cash value.'));body.append(p);
+ const filter=el('select');filter.setAttribute('aria-label','Shop inventory filter');for(const [id,name] of [['all','All cosmetics'],['owned','Owned inventory'],['locked','Not yet owned']]){const o=el('option',name);o.value=id;filter.append(o)}filter.value=shopFilter;filter.onchange=()=>{shopFilter=filter.value;shop()};
+ body.append(row(el('strong',wallet.items.filter(i=>i.owned).length+' / '+wallet.items.length+' owned'),filter));
  for(const kind of ['theme','avatar']){
   body.append(el('h3',kind==='theme'?'Themes':'Avatars'));const list=el('div',undefined,'social-items');
-  for(const item of wallet.items.filter(i=>i.kind===kind)){
+  for(const item of wallet.items.filter(i=>i.kind===kind&&(shopFilter==='all'||(shopFilter==='owned'?i.owned:!i.owned)))){
    const card=el('article',undefined,'social-item'),preview=el('div',undefined,'social-preview');
-   if(kind==='theme'){for(const color of (themes[item.id]||themes.violet)){const swatch=el('span');swatch.style.background=color;preview.append(swatch)}}else preview.append(previewAvatar(item.id));
+   if(kind==='theme')preview.append(themePreview(item.id));else preview.append(previewAvatar(item.id));
    const equipped=wallet[kind]===item.id,op=item.owned?'equip':'buy';
    card.append(preview,el('strong',item.name),el('small',equipped?'Equipped':item.owned?'Owned':item.price+' coins'));
    card.append(btn(equipped?'Equipped':item.owned?'Equip':'Unlock',()=>run(async g=>{const d=await req(op,{item:item.id});if(live(g)){setWallet(d);shop();message(op==='buy'?'Added to inventory.':'Cosmetic equipped.')}}),!equipped,equipped||(!item.owned&&wallet.coins<item.price)));
    list.append(card)
   }
-  body.append(list)
+  if(!list.children.length)list.append(el('p','No cosmetics in this filter.'));body.append(list)
  }
 }
 async function profile(g){
  const [p,h]=await Promise.all([req('profile'),req('history')]);if(!live(g))return;body.replaceChildren();
- const info=panel(p.alias,'Your private player profile');info.prepend(previewAvatar(p.avatar));info.append(row(el('strong',p.coins+' Arcade Coins'),btn('Customize',()=>open('shop'))));body.append(info);
+ const info=panel(p.alias,'Your private player profile');info.prepend(previewAvatar(p.avatar));info.append(row(el('strong',p.coins+' Arcade Coins'),btn('Customize',()=>open('shop'))));body.append(info,progressPanel());
  const scores=panel('Ranked ratings','Server-validated results, separate from casual room scores.');
  for(const k of Object.keys(labels)){const r=p.ratings.find(v=>v.game===k);scores.append(el('p',labels[k]+': '+(r?.rating??1000)+' · '+(r?.played??0)+' matches'))}
  scores.append(btn(p.leaderboard?'Hide from leaderboards':'Show my alias on leaderboards',()=>run(async gen=>{await req('privacy',{enabled:!p.leaderboard});await profile(gen)})),el('p','Private by default. Only your generated alias and ranked statistics appear when you opt in.'));body.append(scores);
  const history=panel('Recent ranked matches');if(!h.length)history.append(el('p','No completed ranked matches.'));
- for(const m of h)history.append(el('p',labels[m.game]+' · '+(m.winner===3?'Draw':m.winner===m.seat?'Win':'Loss')+' · '+(m.rated?(m.delta>=0?'+':'')+m.delta+' rating':'Unrated')));
+ for(const m of h){
+  const details=el('details',undefined,'social-history-entry');details.append(el('summary',labels[m.game]+' · '+(m.winner===3?'Draw':m.winner===m.seat?'Win':'Loss')+' · '+(m.rated?(m.delta>=0?'+':'')+m.delta+' rating':'Unrated')));
+  if(Array.isArray(m.board)&&m.board.length===(m.game==='classic'?9:42)){
+   const board=el('div',undefined,'social-rank-board history-board');board.style.setProperty('--cols',m.game==='classic'?3:7);board.dataset.game=m.game;board.setAttribute('aria-label','Final match board');
+   for(let i=0;i<m.board.length;i++){const value=m.board[i],square=el('span',m.game==='classic'?(value===1?'×':value===2?'○':''):'','rank-square');square.dataset.player=String(value);square.setAttribute('aria-label','Square '+(i+1)+', '+(value?'player '+value:'empty'));board.append(square)}details.append(board,el('small','Final board · '+m.rev+' moves'))
+  }history.append(details)
+ }
  body.append(history)
 }
 async function friends(g){
@@ -62,10 +83,11 @@ async function friends(g){
  const add=btn('Add friend',()=>run(async gen=>{const value=input.value.trim();if(!/^[0-9a-f-]{36}$/i.test(value))throw Error('Enter a valid friend invite.');await req('friend_accept',{code:value});await friends(gen)}),true);
  p.append(row(input,add));body.append(p);
  const f=panel('Your friends');if(!list.length)f.append(el('p','No friends added yet.'));
+ const search=el('input');search.placeholder='Filter your friends';search.setAttribute('aria-label','Filter your friends');if(list.length)f.append(search);const entries=el('div',undefined,'social-friend-entries');
  for(const v of list){
   const remove=btn('Remove',()=>run(async gen=>{await req('friend_remove',{id:v.id});await friends(gen)}));
-  const block=btn('Block',()=>run(async gen=>{await req('friend_block',{id:v.id});await friends(gen)}));f.append(row(el('strong',v.alias),remove,block))
- }body.append(f)
+  const block=btn('Block',()=>run(async gen=>{await req('friend_block',{id:v.id});await friends(gen)}));const item=row(el('strong',v.alias),remove,block);item.dataset.alias=v.alias;entries.append(item)
+ }search.oninput=()=>{const q=search.value.trim().toLowerCase();for(const item of entries.children)item.hidden=!item.dataset.alias.toLowerCase().includes(q)};f.append(entries);body.append(f)
 }
 function applyMatch(r){if(r?.match){match=r.match;game=match.game;queued=false}else if(r?.waiting)queued=true}
 function ranked(){
@@ -115,7 +137,7 @@ function open(next='profile'){
  if(!dialog.open)dialog.showModal();run(content)
 }
 window.arcadeSocialAccount=signed=>{
- generation++;account=!!signed;wallet=match=null;queued=busy=false;stopPoll();setWallet(null);
+ generation++;account=!!signed;wallet=match=null;shopFilter='all';queued=busy=false;stopPoll();setWallet(null);
  if(dialog.open)dialog.close();if(account){const g=generation;req('shop').then(d=>{if(live(g))setWallet(d)}).catch(()=>{})}
 };
 for(const b of document.querySelectorAll('[data-open-social]'))b.onclick=()=>open(b.dataset.openSocial);

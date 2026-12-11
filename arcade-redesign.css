@@ -637,3 +637,18 @@ body>header nav{gap:16px}
 #game .result-particles span:nth-child(4n){background:#e4bc79;border-radius:50%}
 @keyframes boer-result-particle{0%{opacity:0;transform:translate(0,0) scale(.5)}20%{opacity:.85}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(90deg) scale(.2)}}
 @media(prefers-reduced-motion:reduce){#game .result-particles{display:none!important}#game .result-particles span{animation:none!important}}
+
+/* Account and local progression, without currency or leaderboard coupling. */
+#careerLevelMeter,#socialBody progress{width:min(100%,260px);height:8px;accent-color:#8f00ff}
+#careerNextLevel{font-size:11px;color:var(--muted)}
+.career-achievements{width:100%;margin-top:12px;border-top:1px solid var(--line2);padding-top:9px}.career-achievements summary{cursor:pointer;font-weight:650;font-size:13px}.career-achievements summary span{color:var(--muted);margin-left:6px;font-weight:500}
+#achievementList,.social-milestones{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:9px 0 0}
+#achievementList li,.social-milestone{display:flex;flex-direction:column;gap:3px;padding:8px;border:1px solid var(--line2);border-radius:6px;background:var(--s2);font-size:11px}
+#achievementList li[data-earned=true],.social-milestone[data-earned=true]{border-color:var(--accent)}#achievementList li span,.social-milestone small{color:var(--muted);font-size:10px}
+.social-theme-preview{width:100%;max-width:128px;padding:7px;border-radius:7px;background:var(--sample-bg);display:grid;gap:5px;justify-items:center}
+.social-theme-preview .sample-header{width:90%;height:5px;background:var(--sample-accent);border-radius:3px}
+.social-theme-preview .sample-board{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:54px;height:54px}
+.social-theme-preview .sample-board i{display:grid;place-items:center;background:var(--sample-surface);color:var(--sample-accent);font-weight:800;font-style:normal;font-size:12px;border:1px solid var(--sample-accent);border-radius:2px}
+.social-history-entry{border-bottom:1px solid var(--line2);padding:8px 0}.social-history-entry summary{cursor:pointer;font-size:12px}.social-history-entry .history-board{max-width:190px;margin:8px auto}.history-board .rank-square{display:grid;place-items:center}
+.social-friend-entries{display:grid;gap:5px}.social-friend-entries [hidden]{display:none!important}
+@media(max-width:450px){#achievementList,.social-milestones{grid-template-columns:repeat(2,minmax(0,1fr))}}

@@ -79,6 +79,9 @@ if([320,390,844,1440].includes(viewport.width)){
  await page.getByRole('button',{name:'Daily reward collected',exact:true}).waitFor();
  assert.ok(await page.getByRole('button',{name:'Daily reward collected',exact:true}).isDisabled());
  const ocean=page.locator('.social-item').filter({hasText:'Ocean Blue'});
+ await page.getByRole('combobox',{name:'Shop inventory filter'}).selectOption('locked');assert.ok(await ocean.isVisible());
+ await page.getByRole('combobox',{name:'Shop inventory filter'}).selectOption('owned');assert.equal(await ocean.count(),0);
+ await page.getByRole('combobox',{name:'Shop inventory filter'}).selectOption('all');assert.equal(await ocean.locator('.social-theme-preview .sample-board i').count(),9);
  await ocean.getByRole('button',{name:'Unlock',exact:true}).click();
  await ocean.getByRole('button',{name:'Equip',exact:true}).click();
  await page.waitForFunction(()=>document.documentElement.dataset.arcadeTheme==='ocean');

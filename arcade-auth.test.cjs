@@ -61,3 +61,10 @@ test('malformed or cross-account pending data cannot prevent recording a new rou
   assert.deepEqual(JSON.parse(storage.get(key)).map(x=>x.user_id),['current-user']);
  }
 });
+
+test('expanded casual milestones are derived from recorded rounds without changing XP or duplicating rewards',()=>{
+ const p=profile(null,['classic','chess','connect','uno','reversi']);
+ for(let i=0;i<25;i++)assert.ok(p.record(['classic','chess','connect','uno','reversi'][i%5],'wins','test-'+i));
+ assert.equal(p.record('classic','wins','test-0'),false);assert.equal(p.progression().xp,625);assert.equal(p.progression().level,7);
+ const m=p.milestones();assert.equal(m.length,12);assert.ok(m.find(x=>x.name==='Versatile player').earned);assert.ok(m.find(x=>x.name==='Twenty-five wins').earned);assert.equal(m.find(x=>x.name==='Fifty wins').current,25);assert.equal(m.find(x=>x.name==='Fifty wins').earned,false)
+});

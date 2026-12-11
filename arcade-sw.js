@@ -1,6 +1,6 @@
 /* Public application shell only. Never cache account, RPC, invitation or multiplayer responses. */
 'use strict';
-const VERSION='4.0-dev-5';
+const VERSION='4.0-dev-6';
 const BASE=new URL('./',self.location.href);
 const PREFIX='boer-arcade-public-'+encodeURIComponent(BASE.pathname)+'-';
 const CACHE=PREFIX+VERSION;

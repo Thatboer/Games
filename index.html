@@ -14,21 +14,21 @@
 <meta property="og:description" content="15 free games. Play solo or invite a friend.">
 <meta property="og:image" content="https://thatboer.github.io/Games/boer-logo.svg?v=2">
 <link rel="stylesheet" href="arcade.css?v=fit-1">
-<link rel="stylesheet" href="arcade-redesign.css?v=4.0-rc7">
+<link rel="stylesheet" href="arcade-redesign.css?v=4.0-rc8">
 <script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <script>window.chessReady=import("https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js").then(m=>{window.Chess=m.Chess;return true},()=>false)</script>
 <script defer src="arcade-engine.js?v=4.0-rc1"></script>
 <script defer src="arcade-bots.js?v=4.0-rc1"></script>
 <script defer src="arcade-art-v2.js"></script>
 <script defer src="arcade-visuals.js?v=2.1-rc1"></script>
-<script defer src="arcade-profile.js?v=3.1"></script>
-<script defer src="arcade-ui.js?v=4.0-rc4"></script>
+<script defer src="arcade-profile.js?v=4.0"></script>
+<script defer src="arcade-ui.js?v=4.0-rc5"></script>
 <script defer src="party-lobby.js?v=4"></script>
 <script defer src="party-games.js?v=1"></script>
 <script defer src="arcade-party.js?v=11"></script>
 <script defer src="arcade-3d.js?v=14"></script>
 <script defer src="auth-config.js"></script>
-<script defer src="arcade-social.js?v=1"></script>
+<script defer src="arcade-social.js?v=2"></script>
 <script defer src="arcade-auth.js?v=boer-4"></script>
 <script defer src="arcade-puzzles.js?v=1"></script>
 <script defer src="arcade-pwa.js"></script>
@@ -60,7 +60,7 @@
  </div>
 </section>
 <section class="social-entry" aria-label="Arcade account and shop"><div><h2>Arcade account</h2><p id="socialBalance">Profile</p></div><div class="social-entry-actions"><button class="btn" data-open-social="profile">Profile</button><button class="btn" data-open-social="shop">Item shop</button><button class="btn" data-open-social="ranked">Ranked</button></div></section>
-<section class="dashboard" aria-label="Personal arcade record"><div class="dashboard-heading"><h2>Your solo record</h2><p id="profileNotice">Guest results saved on this device.</p><p id="careerProgress">Level 1 · 0 XP</p></div><div class="career"><div><span>Rounds played</span><strong id="careerPlayed">0</strong></div><div><span>Wins</span><strong id="careerWins">0</strong></div><div><span>Losses</span><strong id="careerLosses">0</strong></div><div><span>Draws</span><strong id="careerDraws">0</strong></div><div><span>Win rate</span><strong id="careerWinRate">N/A</strong><div class="win-meter" aria-hidden="true"><span id="winMeter"></span></div></div></div></section><section id="recentSection" class="recent" hidden><h2>Recently played</h2><div id="recentList"></div></section>
+<section class="dashboard" aria-label="Personal arcade record"><div class="dashboard-heading"><h2>Your solo record</h2><p id="profileNotice">Guest results saved on this device.</p><p id="careerProgress">Level 1 · 0 XP</p><progress id="careerLevelMeter" max="100" value="0" aria-label="Experience toward level 2"></progress><p id="careerNextLevel">100 XP to level 2</p></div><div class="career"><div><span>Rounds played</span><strong id="careerPlayed">0</strong></div><div><span>Wins</span><strong id="careerWins">0</strong></div><div><span>Losses</span><strong id="careerLosses">0</strong></div><div><span>Draws</span><strong id="careerDraws">0</strong></div><div><span>Win rate</span><strong id="careerWinRate">N/A</strong><div class="win-meter" aria-hidden="true"><span id="winMeter"></span></div></div></div><details class="career-achievements"><summary>Achievements <span id="achievementCount">0 / 12</span></summary><ul id="achievementList"></ul></details></section><section id="recentSection" class="recent" hidden><h2>Recently played</h2><div id="recentList"></div></section>
 </section>
 <section id="game" class="gamebox" hidden>
 <div class="toolbar"><button id="back" class="btn secondary">All games</button><select id="gameSelect" aria-label="Select game"></select><button id="newRound" class="btn primary">New round</button></div>
