@@ -10,6 +10,22 @@ const canPlay=()=>online()&&!paused()&&actor()>0;
 const safeSend=(c,d)=>{try{if(c?.open)c.send(d)}catch{}};
 const storage={get(k){try{return sessionStorage.getItem(k)||''}catch{return ''}},set(k,v){try{sessionStorage.setItem(k,v)}catch{}}};
 const poses=new Map(),seenCards=new Map();
+const cosmeticStorage={
+ get(key,clean,fallback){try{return clean(JSON.parse(localStorage.getItem(key)))||fallback()}catch{return fallback()}},
+ set(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
+};
+const savedAppearance=()=>cosmeticStorage.get('boer.arcade.avatar.v1',PartyLobby.cleanAppearance,PartyLobby.defaultAppearance);
+const savedRoomStyle=()=>cosmeticStorage.get('boer.arcade.roomstyle.v1',PartyLobby.cleanRoomStyle,PartyLobby.defaultRoomStyle);
+function updateAppearance(value){
+ const clean=PartyLobby.cleanAppearance(value);if(!clean||info?.phase!=='lobby'||!online())return false;
+ cosmeticStorage.set('boer.arcade.avatar.v1',clean);
+ if(role==='host'){if(model.setAppearance(1,clean))publish()}
+ else safeSend(guestWire,{type:'appearance',appearance:clean});return true
+}
+function updateRoomStyle(value){
+ const clean=PartyLobby.cleanRoomStyle(value);if(role!=='host'||!model||!clean||!model.setRoomStyle(1,clean))return false;
+ cosmeticStorage.set('boer.arcade.roomstyle.v1',clean);publish();return true
+}
 const lobbyPose=n=>({x:(n-3.5)*.68,z:2.55,heading:0,outfit:'seat'});
 const poseValid=p=>p&&Number.isFinite(p.x)&&Math.abs(p.x)<=4.55&&Number.isFinite(p.z)&&Math.abs(p.z)<=2.65&&Number.isInteger(p.heading)&&p.heading>=0&&p.heading<4&&(p.outfit===undefined||['seat','violet','slate','teal'].includes(p.outfit));
 function usePose(n,p){
@@ -47,7 +63,7 @@ function launch(asHost,roomCode,attempt=0){
  const ticket=epoch;
  try{
   net=asHost?new Peer('thatboer-party-v1-'+code.toLowerCase()):new Peer();
-  if(asHost){model=PartyLobby.create();info=model.snapshot()}
+  if(asHost){model=PartyLobby.create();model.setAppearance(1,savedAppearance());model.setRoomStyle(1,savedRoomStyle());info=model.snapshot()}
   net.on('open',()=>{if(ticket!==epoch)return;if(asHost){connected=true;publish();setMessage('Party created. Invite up to five friends.')}else joinHost(ticket)});
   net.on('connection',c=>{if(ticket!==epoch||!asHost){c.close();return}bindHost(c,ticket)});
   net.on('disconnected',()=>{if(ticket===epoch&&!net.destroyed)try{net.reconnect()}catch{}});
@@ -62,7 +78,7 @@ function joinHost(ticket){
  c.on('data',d=>{
   if(ticket!==epoch||guestWire!==c||!d||typeof d!=='object')return;
   if(d.type==='denied'){setMessage('Party is full, already playing, or your seat is in use.');secret='';guestRetry=4;return}
-  if(d.type==='welcome'&&Number.isInteger(d.seat)&&d.seat>=2&&d.seat<=6&&typeof d.secret==='string'){seat=d.seat;secret=d.secret;storage.set(roomKey(),secret);connected=true;guestRetry=0;setMessage('Connected to party')}
+  if(d.type==='welcome'&&Number.isInteger(d.seat)&&d.seat>=2&&d.seat<=6&&typeof d.secret==='string'){seat=d.seat;secret=d.secret;storage.set(roomKey(),secret);connected=true;guestRetry=0;setMessage('Connected to party');safeSend(c,{type:'appearance',appearance:savedAppearance()})}
   if(d.type==='snapshot'&&connected&&d.info&&Array.isArray(d.info.seats)&&Array.isArray(d.info.active)){
    const prev=shown;info=d.info;
    if(d.poses&&typeof d.poses==='object')for(const n of info.seats.map(s=>s.seat)){
@@ -107,6 +123,7 @@ function bindHost(c,ticket){
    for(const [n,wire] of wires)if(n!==assigned)safeSend(wire,{type:'pose',seat:assigned,pose});
    return
   }
+  if(d.type==='appearance'){if(model.setAppearance(assigned,d.appearance))publish();return}
   if(d.type==='ready'){if(model.setReady(assigned,d.value))publish();return}
   if(d.type==='name'){if(model.rename(assigned,d.name))publish();return}
   if(d.type==='action'&&state&&model.actor(assigned)>0&&!model.paused()&&d.round===state.round&&d.id===state.id){
@@ -189,6 +206,20 @@ function tick(){
  if(changed||dirty)sync()
 }
 function uiText(t,cls){const e=document.createElement('p');e.textContent=t;if(cls)e.className=cls;return e}
+function cosmeticPanel(title,schema,value,save,label){
+ const panel=document.createElement('details');panel.className='party-customize';
+ const summary=document.createElement('summary');summary.textContent=title;panel.append(summary);
+ const fields=document.createElement('div');fields.className='party-customize-fields';const inputs={};
+ const name=k=>({shirtColor:'Shirt color',trousers:'Trousers',lounge:'Lounge furniture'}[k]||k[0].toUpperCase()+k.slice(1));
+ for(const [k,values] of Object.entries(schema)){
+  const field=document.createElement('label');field.textContent=name(k);
+  const select=document.createElement('select');select.setAttribute('aria-label',title+' '+name(k));
+  for(const v of values){const o=document.createElement('option');o.value=v;o.textContent=v[0].toUpperCase()+v.slice(1);select.append(o)}
+  select.value=value[k];inputs[k]=select;field.append(select);fields.append(field)
+ }
+ panel.append(fields,button(label,()=>save(Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value]))),'btn primary'));
+ return panel
+}
 function renderLobby(root){
  root.replaceChildren();root.dataset.game='party-lobby';root.className='surface';
  const box=document.createElement('div');box.className='party-lobby';
@@ -203,6 +234,10 @@ function renderLobby(root){
    const selectEl=document.createElement('select');selectEl.setAttribute('aria-label','Party game');for(const [k,v] of Object.entries(choices)){const o=document.createElement('option');o.value=k;o.textContent=v+' · '+(required(k)===capacity(k)?capacity(k):required(k)+'–'+capacity(k))+' players';selectEl.append(o)}selectEl.value=info.game;selectEl.onchange=()=>select(selectEl.value);box.append(selectEl);
    const actions=document.createElement('div');actions.className='party-row';const add=button('Add computer',()=>{model.bot();publish()});add.disabled=info.seats.length>=6;const begin=button('Start game',start,'btn primary');actions.append(add,begin);box.append(actions)
   }else{box.append(uiText('Selected: '+choices[info.game]));const s=info.seats.find(s=>s.seat===seat);box.append(button(s?.ready?'Not ready':'Ready up',toggleTableSeat,'btn primary'))}
+  box.append(cosmeticPanel('Avatar wardrobe',PartyLobby.APPEARANCE,savedAppearance(),updateAppearance,'Save outfit'));
+  const style=PartyLobby.cleanRoomStyle(info.roomStyle)||PartyLobby.defaultRoomStyle();
+  if(role==='host')box.append(cosmeticPanel('Private room style',PartyLobby.ROOM_STYLE,style,updateRoomStyle,'Save room style'));
+  else box.append(uiText('Room style: '+style.walls+' walls · '+style.floor+' floor · '+style.lighting+' lighting','party-room-style'));
   box.append(uiText('Invite-only · '+info.seats.length+'/6 seats · Additional seats spectate two-player games.'))
  }else{box.append(uiText('You are not in the active seats. The host can return to the lobby after the round.'));box.append(uiText('Room wins: '+info.seats.map(s=>s.name+' '+(partyWins[s.seat-1]||0)).join(' · ')))}
  root.append(box)
