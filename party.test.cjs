@@ -45,3 +45,21 @@ test('hard Memory bot recalls a previously revealed match without the hidden boa
  move(s,1,{i:j});
  assert.equal(s.score[0],1);
 });
+
+test('avatar cosmetics are bounded, copied and scoped to the member and lobby',()=>{
+ const l=make(),guest=l.join('','Guest'),appearance={...L.defaultAppearance(),hair:'crest',hat:'cap',shirt:'hoodie',shirtColor:'teal',trousers:'denim',shoes:'white',accessory:'headphones'};
+ assert.equal(l.setAppearance(guest.seat,appearance),true);appearance.hat='none';assert.equal(l.snapshot().seats[1].appearance.hat,'cap');
+ const snap=l.snapshot();snap.seats[1].appearance.hat='none';assert.equal(l.snapshot().seats[1].appearance.hat,'cap');
+ assert.equal(l.setAppearance(guest.seat,{...L.defaultAppearance(),hat:'<script>'}),false);
+ assert.equal(l.setAppearance(guest.seat,{...L.defaultAppearance(),seat:1}),false);
+ assert.equal(l.setAppearance(99,L.defaultAppearance()),false);
+ l.bot();assert.equal(l.setAppearance(3,L.defaultAppearance()),false);
+ l.setReady(guest.seat,true);l.start(2);assert.equal(l.setAppearance(guest.seat,L.defaultAppearance()),false);
+});
+test('private room styles are host-only, enum validated and isolated from snapshot mutation',()=>{
+ const l=make(),guest=l.join('','Guest'),style={...L.defaultRoomStyle(),walls:'midnight',floor:'walnut',lighting:'warm',table:'brass',lounge:'sofa'};
+ assert.equal(l.setRoomStyle(guest.seat,style),false);assert.equal(l.setRoomStyle(1,{...style,lighting:'javascript:'}),false);
+ assert.equal(l.setRoomStyle(1,style),true);style.walls='onyx';
+ const snap=l.snapshot();assert.equal(snap.roomStyle.walls,'midnight');snap.roomStyle.walls='onyx';assert.equal(l.snapshot().roomStyle.walls,'midnight');
+ l.setReady(guest.seat,true);l.start(2);assert.equal(l.setRoomStyle(1,L.defaultRoomStyle()),false);
+});
