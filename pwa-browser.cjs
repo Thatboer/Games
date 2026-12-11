@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const root=__dirname,types={'.html':'text/html','.css':'text/css','.js':'application/javascript','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.png':'image/png'};
-let build='4.0-dev-1';
+let build='pwa-test-initial';
 const server=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://localhost');
  // Use a subdirectory just like GitHub Pages; simulate a non-cacheable private endpoint.
@@ -10,7 +10,7 @@ const server=http.createServer((req,res)=>{
  if(!p.startsWith(root+path.sep)){res.writeHead(403);return res.end()}
  fs.readFile(p,(err,data)=>{if(err){res.writeHead(404);return res.end()}
   res.setHeader('Content-Type',types[path.extname(p)]||'text/plain');
-  if(path.basename(p)==='arcade-sw.js'){res.setHeader('Cache-Control','no-store');data=Buffer.from(data.toString().replace("const VERSION='4.0-dev-1'","const VERSION='"+build+"'"))}
+  if(path.basename(p)==='arcade-sw.js'){res.setHeader('Cache-Control','no-store');data=Buffer.from(data.toString().replace(/const VERSION='[^']+'/,"const VERSION='"+build+"'"))}
   res.end(data)
  })
 });
@@ -51,13 +51,13 @@ const server=http.createServer((req,res)=>{
  await p.locator('#back').click();await c.setOffline(false);await p.waitForFunction(()=>navigator.onLine&&!document.getElementById('partyHost').disabled);
  // Updates must never force an active second tab to reload.
  const other=await c.newPage();await other.goto(url);await other.waitForFunction(()=>!!navigator.serviceWorker.controller);
- build='4.0-dev-2';await p.evaluate(async()=>{const reg=await navigator.serviceWorker.ready;await reg.update()});
+ build='pwa-test-updated';await p.evaluate(async()=>{const reg=await navigator.serviceWorker.ready;await reg.update()});
  await p.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration()).waiting);
  if(!(await p.locator('#playSettings').getAttribute('open')!==null))await p.locator('#playSettings summary').first().click();
  const update=p.locator('#updateArcade');await update.waitFor();await update.click();
  await p.getByText('Close other arcade tabs before updating.',{exact:true}).waitFor();
  await other.close();await Promise.all([p.waitForNavigation(),update.click()]);
  await p.locator('#catalog .tile').first().waitFor();
- await p.waitForFunction(async()=>{const k=await caches.keys();return k.some(n=>n.startsWith('boer-arcade-public-')&&n.endsWith('4.0-dev-2'))&&!k.some(n=>n.startsWith('boer-arcade-public-')&&n.endsWith('4.0-dev-1'))});
+ await p.waitForFunction(async()=>{const k=await caches.keys();return k.some(n=>n.startsWith('boer-arcade-public-')&&n.endsWith('pwa-test-updated'))&&!k.some(n=>n.startsWith('boer-arcade-public-')&&n.endsWith('pwa-test-initial'))});
  assert.deepEqual(errors,[]);console.log('PWA: scoped public shell, offline local game, private API exclusion, saved graphics settings and safe multi-tab update passed');await c.close()
  }finally{if(browser)await browser.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});

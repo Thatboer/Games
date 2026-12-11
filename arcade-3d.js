@@ -29,7 +29,7 @@ function label(){
 function begin(s){if(active?.id==='battleship'&&active.coordInputs?.every(e=>e.isConnected)){const [r,c]=active.coordInputs;active.coordIndex=Number(r.value)*10+Number(c.value)}toggle.hidden=!s||!supported.has(s.id);label();if(!s||!supported.has(s.id)||!preferred||failed||active&&active.id!==s.id)dispose()}
 function dispose(){
  const a=active;active=null;if(!a)return;
- cancelAnimationFrame(a.frame);a.observer?.disconnect();clearWorld(a);
+ cancelAnimationFrame(a.frame);cancelCamera(a);a.observer?.disconnect();clearWorld(a);
  if(a.arena){a.arena.layout.remove();if(a.arena.source)a.arena.source.hidden=false}
  a.key.shadow.dispose();a.renderer.dispose();a.renderer.forceContextLoss();a.canvas.remove();
 }
@@ -65,6 +65,7 @@ function makeActive(id){
  let drag=null;
  canvas.addEventListener('pointerdown',e=>{
   if(active!==a||!e.isPrimary||e.button!==0)return;
+  if(a.cameraTheta!==undefined){a.yaw=a.cameraTheta-presetTheta(a);a.pitch=a.cameraPitch||0;cancelCamera(a)}
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:a.yaw||0,pitch:a.pitch||0,moved:false};
   canvas.setPointerCapture?.(e.pointerId)
  });
@@ -92,7 +93,7 @@ function pick(a,m,value){m.userData.pick=value;a.targets.push(m);return m}
 function setup(id,round){
  if(!T){ensure();return null}
  if(!active||active.id!==id){dispose();active=makeActive(id)}
- const a=active;cancelAnimationFrame(a.frame);a.observer?.disconnect();clearWorld(a);
+ const a=active;cancelAnimationFrame(a.frame);cancelCamera(a);a.observer?.disconnect();clearWorld(a);
  if(a.round!==round){a.previous=null;a.round=round;a.unoPresentation=null}
  a.world=new T.Group();a.scene.add(a.world);a.targets=[];a.animations=[];a.boxes=new Map();a.click=null;a.onResize=null;a.avatars=null;return a
 }
@@ -113,6 +114,25 @@ function tuneShadows(a){
  }
  // Existing meshes must pick up the new lighting program when the preset changes.
  a.world.traverse(o=>{if(o.material)o.material.needsUpdate=true})
+}
+function presetTheta(a){return (a.id==='connect'?[.16,-.28,.45]:[0,-.32,.32])[angle%3]}
+function cancelCamera(a){
+ cancelAnimationFrame(a.cameraFrame||0);a.cameraFrame=0;a.cameraTheta=undefined;a.cameraPitch=undefined;
+ a.canvas.dataset.cameraMoving='false'
+}
+function changeCamera(a){
+ const from=a.cameraTheta??(presetTheta(a)+(a.yaw||0)),fromPitch=a.cameraPitch??(a.pitch||0);
+ cancelCamera(a);angle=(angle+1)%3;a.yaw=0;a.pitch=0;
+ if(reduced()||a.walkMode){fit(a);return}
+ const to=presetTheta(a),start=performance.now();a.cameraTheta=from;a.cameraPitch=fromPitch;a.canvas.dataset.cameraMoving='true';
+ const step=now=>{
+  if(active!==a)return;
+  const t=reduced()?1:Math.min(1,(now-start)/280),ease=t*t*(3-2*t);
+  a.cameraTheta=from+(to-from)*ease;a.cameraPitch=fromPitch*(1-ease);
+  if(t>=1){cancelCamera(a);fit(a);return}
+  fit(a);a.cameraFrame=requestAnimationFrame(step)
+ };
+ a.cameraFrame=requestAnimationFrame(step)
 }
 function fit(a){
  if(!a.world||!a.canvas.parentElement)return;
@@ -138,8 +158,8 @@ function fit(a){
  }
  a.viewCamera=null;
  const bounds=a.arena?.bounds||new T.Box3().setFromObject(a.world),center=bounds.getCenter(new T.Vector3());
- const theta=(a.id==='connect'?[.16,-.28,.45]:[0,-.32,.32])[angle%3]+(a.yaw||0),dist=32;
- const tilt=Math.max(.08,Math.min(1.43,(a.id==='connect'?.18:a.id==='ultimate'?1.23:1.04)+(a.pitch||0)));
+ const theta=a.cameraTheta??(presetTheta(a)+(a.yaw||0)),dist=32;
+ const tilt=Math.max(.08,Math.min(1.43,(a.id==='connect'?.18:a.id==='ultimate'?1.23:1.04)+(a.cameraPitch??a.pitch??0)));
  a.camera.position.copy(center).add(new T.Vector3(Math.sin(theta)*dist,Math.tan(tilt)*dist,Math.cos(theta)*dist));a.camera.lookAt(center);a.camera.updateMatrixWorld(true);
  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
  for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z]){
@@ -155,11 +175,18 @@ function attach(a,root,layout,stage){
 }
 function animationStatus(a){
  a.canvas.dataset.animationCount=String(a.animations.length);
- a.canvas.dataset.animationOffset=String(a.animations.reduce((n,m)=>Math.max(n,Math.abs(m.mesh.position.y-m.to)),0));
+ a.canvas.dataset.animationOffset=String(a.animations.reduce((n,m)=>Math.max(n,m.end?m.mesh.position.distanceTo(m.end):Math.abs(m.mesh.position.y-m.to)),0));
  a.canvas.dataset.animationKinds=[...new Set(a.animations.map(m=>m.kind||'piece'))].join(',');
 }
+function animateParts(a,parts,dx=0,dz=0,height=.46,kind='piece'){
+ if(!parts.length||reduced())return;
+ const pivot=new T.Group();a.world.add(pivot);for(const part of parts)pivot.add(part);
+ const end=new T.Vector3(),start=new T.Vector3(dx,height,dz);pivot.position.copy(start);
+ a.animations.push({mesh:pivot,start,end,arc:(dx||dz)?.12:0,kind})
+}
+function settleMove(m){if(m.end)m.mesh.position.copy(m.end);else m.mesh.position.y=m.to}
 function animatePieces(a){
- if(reduced()){for(const m of a.animations)m.mesh.position.y=m.to;a.animations=[]}
+ if(reduced()){for(const m of a.animations)settleMove(m);a.animations=[]}
  animationStatus(a);
  if(!a.animations.length)return;
  const start=performance.now();
@@ -168,7 +195,7 @@ function animatePieces(a){
   let pending=false;
   for(const move of a.animations){
    const t=reduced()?1:Math.max(0,Math.min(1,(now-start-(move.delay||0))/380)),ease=t*t*(3-2*t);
-   move.mesh.position.y=move.from+(move.to-move.from)*ease;
+   if(move.end){move.mesh.position.lerpVectors(move.start,move.end,ease);move.mesh.position.y+=Math.sin(Math.PI*t)*(move.arc||0)}else move.mesh.position.y=move.from+(move.to-move.from)*ease;
    if(t<1)pending=true;
   }
   a.renderer.render(a.scene,a.camera);
@@ -181,7 +208,7 @@ const tableFinishes={walnut:0x634331,slate:0x465368,onyx:0x242334,brass:0x865839
 function tableColor(){if(Object.hasOwn(tableFinishes,finish))return tableFinishes[finish];const c=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();return /^#[0-9a-f]{6}$/i.test(c)?new T.Color(c).multiplyScalar(.35):0x403174}
 function shell(a,help){
  const layout=element('div','arcade-three-layout'),stage=element('div','arcade-three-stage'),controls=element('div','arcade-three-tools');
- const camera=button('Camera',()=>{angle=(angle+1)%3;a.yaw=0;a.pitch=0;fit(a)});camera.setAttribute('aria-label','Change 3D camera angle');camera.title='Drag the board to orbit; use Camera to reset and change the preset';
+ const camera=button('Camera',()=>changeCamera(a));camera.setAttribute('aria-label','Change 3D camera angle');camera.title='Drag the board to orbit; use Camera to reset and change the preset';
  const q=element('select');q.setAttribute('aria-label','3D graphics quality');
  for(const name of ['low','medium','high','ultra']){const o=element('option','',name[0].toUpperCase()+name.slice(1));o.value=name;if(name==='high'||name==='ultra')o.textContent+=' + shadows';q.append(o)}q.value=quality;q.onchange=()=>{quality=q.value;save();fit(a)};
  const f=element('select');f.setAttribute('aria-label','3D table finish');for(const [v,n] of [['theme','Theme'],['walnut','Walnut'],['slate','Slate'],['onyx','Onyx'],['brass','Brass']]){const o=element('option','',n);o.value=v;f.append(o)}f.value=finish;f.onchange=()=>{finish=f.value;save();render()};
@@ -304,11 +331,12 @@ function tic(root,s){
    for(let i=0;i<9;i++){
     const x=bx+i%3-1,z=bz+Math.floor(i/3)-1,v=s.boards[b][i],index=b*9+i;
     box(a,.91,.13,.91,x,.105,z,open?(source[index].disabled?dark:allowed):light);
-    if(v)marker(a,v,x,z,.28,.9,palette);
+    if(v){const start=a.world.children.length;marker(a,v,x,z,.28,.9,palette);if(a.previous&&a.previous[index]===0)animateParts(a,a.world.children.slice(start))}
     if(!source[index].disabled)pick(a,box(a,.93,.03,.93,x,.49,z,new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false})),index)
    }
    if(ultimate&&s.claims[b]&&s.claims[b]!==3)marker(a,s.claims[b],bx,bz,.54,3.0,palette);
   }
+  a.previous=s.boards.flat();
   a.click=i=>{const b=source[i];if(b&&!b.disabled)b.click()};
   const {layout,stage}=shell(a,ultimate?(s.target<0?'Choose an open board.':'Play in board '+(s.target+1)):'Choose an empty square.');
   controlsForCells(a,layout,source,labels);attach(a,root,layout,stage)
@@ -336,6 +364,8 @@ function strategy(root,s,flat){
   const a=setup(s.id,s.round),source=[...root.querySelectorAll('.checker .cell')];
   if(source.length!==64)return;
   const light=material(0xc1b4d2,.6,0),dark=material(0x36304d,.5,.1),legal=material(0x27786f),chosen=material(0x8f00ff),rim=material(tableColor());
+  const codes=flat?flat.map(p=>p?p.color+p.type:''):s.a.map(v=>v?String(v):''),previous=a.previous,used=new Set();
+  const sideOf=v=>s.id==='chess'?v[0]:Math.sign(Number(v));
   const sides=s.id==='chess'?[material(0xf1e9d8,.4,.12),material(0x303445,.35,.3)]:[material(0x9b46f3),material(0x42c8d1)];
   box(a,8.6,.4,8.6,0,-.2,0,rim);
   for(let i=0;i<64;i++){
@@ -344,9 +374,17 @@ function strategy(root,s,flat){
    const start=a.world.children.length;
    if(flat?.[i])chessToken(a,flat[i],x,z,sides[flat[i].color==='w'?0:1]);
    else if(v){const mat=sides[Math.abs(v)-1];mesh(a,new T.CylinderGeometry(.36,.38,.22,24),mat,x,.28,z);if(v<0)mesh(a,new T.CylinderGeometry(.28,.3,.13,24),mat,x,.45,z)}
-   if(!b.disabled){for(const m of a.world.children.slice(start))if(m.isMesh)pick(a,m,i);pick(a,box(a,.97,.03,.97,x,.18,z,new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false})),i)}
+   const parts=a.world.children.slice(start);
+   if(!b.disabled){for(const m of parts)if(m.isMesh)pick(a,m,i);pick(a,box(a,.97,.03,.97,x,.18,z,new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false})),i)}
+   if(previous&&codes[i]&&previous[i]!==codes[i]&&parts.length){
+    let from=previous.findIndex((p,j)=>j!==i&&!used.has(j)&&p===codes[i]&&!codes[j]);
+    if(from<0)from=previous.findIndex((p,j)=>j!==i&&!used.has(j)&&p&&sideOf(p)===sideOf(codes[i])&&!codes[j]);
+    if(from>=0){used.add(from);animateParts(a,parts,from%8-i%8,Math.floor(from/8)-Math.floor(i/8),.12,'slide')}
+    else animateParts(a,parts)
+   }
   }
   a.click=i=>{const b=source[i];if(b&&!b.disabled)b.click()};
+  a.previous=codes.slice();
   const {layout,stage}=shell(a,'Choose a piece, then a legal square.');
   controlsForCells(a,layout,source,source.map(b=>b.getAttribute('aria-label')));
   const promotion=root.querySelector('.promotion-control');if(promotion)layout.append(promotion);
@@ -616,13 +654,14 @@ function discs(root,s){
   for(let i=0;i<(go?n:n+1);i++){const q=i-(go?(n-1)/2:n/2);box(a,.023,.018,go?n-1:n,q,.12,0,line);box(a,go?n-1:n,.018,.023,0,.12,q,line)}
   for(let i=0;i<n*n;i++){
    const x=i%n-(n-1)/2,z=Math.floor(i/n)-(n-1)/2,v=s.a[i],b=source[i];
-   if(v){const m=mesh(a,go?stone:disc,pieces[v-1],x,.24,z);if(go)m.scale.y=.45}
+   if(v){const m=mesh(a,go?stone:disc,pieces[v-1],x,.24,z);if(go)m.scale.y=.45;if(a.previous&&a.previous[i]!==v)animateParts(a,[m],0,0,a.previous[i]? .17:.42)}
    if(!b.disabled){
     if(!go)mesh(a,new T.CylinderGeometry(.10,.10,.025,12),hint,x,.14,z);
     pick(a,box(a,.96,.025,.96,x,.30,z,new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false})),i)
    }
   }
   a.click=i=>{const b=source[i];if(b&&!b.disabled)b.click()};
+  a.previous=s.a.slice();
   const {layout,stage}=shell(a,go?'Place five stones in a row.':'Purple '+s.a.filter(v=>v===1).length+' · Cyan '+s.a.filter(v=>v===2).length);
   controlsForCells(a,layout,source,source.map((_,i)=>String.fromCharCode(65+i%n)+(Math.floor(i/n)+1)));attach(a,root,layout,stage)
  }catch(e){console.warn('3D disc board unavailable',e);fallback()}

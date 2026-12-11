@@ -21,7 +21,14 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  await p.locator('#roundActions:not([hidden])').waitFor();assert.equal(await p.evaluate(()=>state.winner),1);
  await p.locator('#playAgain').click();await p.locator('.arcade-three-canvas').waitFor();assert.equal(await p.evaluate(()=>state.a.every(x=>x===0)),true);
  await p.getByRole('button',{name:'Drop in column 4',exact:true}).click();await p.getByRole('button',{name:'Drop in column 5',exact:true}).click();
- await p.getByRole('button',{name:'Change 3D camera angle'}).click();const quality=p.getByRole('combobox',{name:'3D graphics quality'});
+ if(viewport.width===1440){
+  const started=await p.evaluate(()=>{document.querySelector('[aria-label="Change 3D camera angle"]').click();return document.querySelector('.arcade-three-canvas').dataset.cameraMoving});
+  assert.equal(started,'true');await p.waitForFunction(()=>document.querySelector('.arcade-three-canvas')?.dataset.cameraMoving==='false');
+  await p.emulateMedia({reducedMotion:'reduce'});
+  const quiet=await p.evaluate(()=>{document.querySelector('[aria-label="Change 3D camera angle"]').click();return document.querySelector('.arcade-three-canvas').dataset.cameraMoving});
+  assert.equal(quiet,'false');await p.emulateMedia({reducedMotion:'no-preference'});
+ }else await p.getByRole('button',{name:'Change 3D camera angle'}).click();
+ const quality=p.getByRole('combobox',{name:'3D graphics quality'});
  if(viewport.width===1440){
   for(const [preset,shadows] of [['high','512'],['ultra','1024']]){
    await quality.selectOption(preset);
@@ -60,7 +67,15 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  const boardCanvas=p.locator('.arcade-three-canvas');const bounds=await boardCanvas.boundingBox();
  await boardCanvas.click({position:{x:bounds.width/2,y:bounds.height/2}});assert.equal(await p.evaluate(()=>state.boards[0][4]),1,'3D center tile pointer picking');
  await p.locator('#newRound').click();assert.equal(await p.evaluate(()=>state.rev),0);
-
+ if(viewport.width===1440){
+  const begin=await p.evaluate(()=>{action({b:0,i:0});const d=document.querySelector('.arcade-three-canvas').dataset;return {count:Number(d.animationCount),offset:Number(d.animationOffset),kinds:d.animationKinds}});
+  assert.equal(begin.count,1);assert.ok(begin.offset>.4);assert.equal(begin.kinds,'piece');
+  await p.waitForFunction(()=>document.querySelector('.arcade-three-canvas')?.dataset.animationCount==='0');
+  await p.emulateMedia({reducedMotion:'reduce'});
+  const quiet=await p.evaluate(()=>{action({b:0,i:1});return document.querySelector('.arcade-three-canvas').dataset.animationCount});
+  assert.equal(quiet,'0');await p.emulateMedia({reducedMotion:'no-preference'});
+  await p.locator('#newRound').click();
+ }
  for(const i of [0,3,1,4,2])await choose(i);
  assert.equal(await p.evaluate(()=>state.winner),1);await p.locator('#playAgain').click();assert.equal(await p.evaluate(()=>state.boards[0].every(x=>!x)),true);
  await p.getByRole('combobox',{name:'3D table finish'}).selectOption('walnut');assert.equal(await p.evaluate(()=>localStorage.getItem('boer.arcade.3d.finish')),'walnut');
@@ -72,7 +87,9 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  const move=await p.evaluate(()=>A.checkMoves(state.a,1,state.chain)[0]);await choose(move[0]);await choose(move[1]);assert.equal(await p.evaluate(()=>state.rev),1);
  await p.screenshot({path:path.join(root,'browser-screenshots','3d-checkers-'+viewport.width+'.png')});
  await p.evaluate(()=>startLocal('chess','local'));await p.locator('.arcade-three-canvas').waitFor();await fit('chess '+viewport.width);
- await choose(52);await choose(36);assert.equal(await p.evaluate(()=>state.history[0]),'e4');await p.screenshot({path:path.join(root,'browser-screenshots','3d-chess-'+viewport.width+'.png')});
+ await choose(52);
+ if(viewport.width===1440){const moving=await p.evaluate(()=>{const select=document.querySelector('[aria-label="3D board square"]');select.value='36';const go=[...document.querySelectorAll('.three-coords button')].find(b=>b.textContent==='Select square');go.click();const d=document.querySelector('.arcade-three-canvas').dataset;return {count:Number(d.animationCount),kinds:d.animationKinds,offset:Number(d.animationOffset)}});assert.equal(moving.kinds,'slide');assert.equal(moving.count,1);assert.ok(moving.offset>1);await p.waitForFunction(()=>document.querySelector('.arcade-three-canvas')?.dataset.animationCount==='0')}
+ else await choose(36);assert.equal(await p.evaluate(()=>state.history[0]),'e4');await p.screenshot({path:path.join(root,'browser-screenshots','3d-chess-'+viewport.width+'.png')});
  await p.evaluate(()=>startLocal('gomoku','local'));await p.locator('.arcade-three-canvas').waitFor();await fit('gomoku '+viewport.width);
  for(const i of [0,15,1,16,2,17,3,18,4])await choose(i);
  assert.equal(await p.evaluate(()=>state.winner),1);await p.screenshot({path:path.join(root,'browser-screenshots','3d-gomoku-'+viewport.width+'.png')});
