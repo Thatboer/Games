@@ -2,7 +2,7 @@
    Three.js r180 (MIT), loaded only when requested. No external artwork. */
 (function(){
 'use strict';
-const supported=new Set(['connect','battleship','classic','ultimate','chess','checkers','uno','party-lobby']);
+const supported=new Set(['connect','battleship','classic','ultimate','chess','checkers','uno','party-lobby','gomoku','reversi','dots']);
 const toggle=document.getElementById('view3D');
 let T=null,load=null,failed=false,active=null,quality='medium',angle=0,preferred=false,finish='theme';
 try{preferred=localStorage.getItem('boer.arcade.3d')==='on';quality=localStorage.getItem('boer.arcade.3d.quality')||'medium';finish=localStorage.getItem('boer.arcade.3d.finish')||'theme'}catch{}
@@ -35,12 +35,27 @@ function makeActive(id){
  scene.add(new T.HemisphereLight(0xe5e8ff,0x383142,2.5));
  const key=new T.DirectionalLight(0xffffff,2.7);key.position.set(-6,13,9);scene.add(key);
  const fill=new T.DirectionalLight(0x99b5ff,1.2);fill.position.set(9,6,-10);scene.add(fill);
- const canvas=renderer.domElement;canvas.className='arcade-three-canvas';canvas.setAttribute('aria-label','3D '+({'connect':'Connect Four','battleship':'Battleship','classic':'Tic-Tac-Toe','ultimate':'Ultimate Tic-Tac-Toe','chess':'Chess','checkers':'Checkers','uno':'UNO table','party-lobby':'party arcade lobby'}[id]||id));
+ const canvas=renderer.domElement;canvas.className='arcade-three-canvas';canvas.setAttribute('aria-label','3D '+({'connect':'Connect Four','battleship':'Battleship','classic':'Tic-Tac-Toe','ultimate':'Ultimate Tic-Tac-Toe','chess':'Chess','checkers':'Checkers','uno':'UNO table','party-lobby':'party arcade lobby','gomoku':'Gomoku','reversi':'Reversi','dots':'Dots & Boxes'}[id]||id));
  const a={id,renderer,scene,camera,canvas,world:null,targets:[],frame:0,observer:null,previous:null,round:null,animations:[],stacked:false,resize:null,click:null};
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(active===a)fallback()});
  const ray=new T.Raycaster(),pos=new T.Vector2();
+ let drag=null;
+ canvas.addEventListener('pointerdown',e=>{
+  if(active!==a||!e.isPrimary||e.button!==0)return;
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:a.yaw||0,pitch:a.pitch||0,moved:false};
+  canvas.setPointerCapture?.(e.pointerId)
+ });
+ canvas.addEventListener('pointermove',e=>{
+  if(active!==a||!drag||drag.id!==e.pointerId)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(Math.hypot(dx,dy)>8)drag.moved=true;
+  if(drag.moved){a.yaw=Math.max(-.65,Math.min(.65,drag.yaw-dx*.005));a.pitch=Math.max(-.25,Math.min(.25,drag.pitch+dy*.003));fit(a)}
+ });
+ canvas.addEventListener('pointercancel',()=>{drag=null});
+ canvas.addEventListener('lostpointercapture',()=>{drag=null});
  canvas.addEventListener('pointerup',e=>{
-  if(active!==a||!a.click||!a.targets.length)return;
+  const moved=drag?.moved;drag=null;
+  if(moved||active!==a||!a.click||!a.targets.length)return;
   const b=canvas.getBoundingClientRect();if(!b.width||!b.height)return;
   pos.set((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height*2-1));
   ray.setFromCamera(pos,a.camera);const hit=ray.intersectObjects(a.targets,false)[0];if(hit)a.click(hit.object.userData.pick)
@@ -67,8 +82,8 @@ function fit(a){
  if(a.pixelRatio!==pixels){a.pixelRatio=pixels;a.renderer.setPixelRatio(pixels)}
  if(a.width!==w||a.height!==h){a.width=w;a.height=h;a.renderer.setSize(w,h,false)}
  const bounds=new T.Box3().setFromObject(a.world),center=bounds.getCenter(new T.Vector3());
- const theta=(a.id==='connect'?[.16,-.28,.45]:[0,-.32,.32])[angle%3],dist=32;
- const tilt=a.id==='connect'?.18:a.id==='ultimate'?1.23:1.04;
+ const theta=(a.id==='connect'?[.16,-.28,.45]:[0,-.32,.32])[angle%3]+(a.yaw||0),dist=32;
+ const tilt=Math.max(.08,Math.min(1.43,(a.id==='connect'?.18:a.id==='ultimate'?1.23:1.04)+(a.pitch||0)));
  a.camera.position.copy(center).add(new T.Vector3(Math.sin(theta)*dist,Math.tan(tilt)*dist,Math.cos(theta)*dist));a.camera.lookAt(center);a.camera.updateMatrixWorld(true);
  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
  for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z]){
@@ -91,7 +106,7 @@ function attach(a,root,layout,stage){
 function tableColor(){if(finish==='walnut')return 0x634331;if(finish==='slate')return 0x465368;const c=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();return /^#[0-9a-f]{6}$/i.test(c)?new T.Color(c).multiplyScalar(.35):0x403174}
 function shell(a,help){
  const layout=element('div','arcade-three-layout'),stage=element('div','arcade-three-stage'),controls=element('div','arcade-three-tools');
- const camera=button('Camera',()=>{angle=(angle+1)%3;fit(a)});camera.setAttribute('aria-label','Change 3D camera angle');
+ const camera=button('Camera',()=>{angle=(angle+1)%3;a.yaw=0;a.pitch=0;fit(a)});camera.setAttribute('aria-label','Change 3D camera angle');camera.title='Drag the board to orbit; use Camera to reset and change the preset';
  const q=element('select');q.setAttribute('aria-label','3D graphics quality');
  for(const name of ['low','medium','high','ultra']){const o=element('option','',name[0].toUpperCase()+name.slice(1));o.value=name;q.append(o)}q.value=quality;q.onchange=()=>{quality=q.value;save();fit(a)};
  const f=element('select');f.setAttribute('aria-label','3D table finish');for(const [v,n] of [['theme','Theme'],['walnut','Walnut'],['slate','Slate']]){const o=element('option','',n);o.value=v;f.append(o)}f.value=finish;f.onchange=()=>{finish=f.value;save();render()};
@@ -332,6 +347,52 @@ function lobby(root,info){
   panel.prepend(layout);inlineStage(a,stage)
  }catch(e){console.warn('3D lobby unavailable',e);fallback()}
 }
-window.arcade3D={begin,connect,battle,tic,strategy,uno,lobby,dispose};
+
+function discs(root,s){
+ if(!preferred||failed)return;if(!T){ensure();return}
+ try{
+  const a=setup(s.id,s.round),go=s.id==='gomoku',n=go?15:8;
+  const source=[...root.querySelectorAll(go?'.gomoku .cell':'.reversi-board .cell')];if(source.length!==n*n)return;
+  const rim=material(tableColor()),board=material(go?0x504067:0x234d4b,.75,0),line=material(0x1a1827,.85,0),hint=material(0x50c8aa,.6,0);
+  const pieces=[material(0xa05aff,.35,.2),material(0x55d8d7,.35,.2)];
+  const stone=new T.SphereGeometry(.39,16,12),disc=new T.CylinderGeometry(.37,.37,.20,24);
+  box(a,n+.7,.32,n+.7,0,-.25,0,rim);box(a,n+.1,.16,n+.1,0,.02,0,board);
+  for(let i=0;i<(go?n:n+1);i++){const q=i-(go?(n-1)/2:n/2);box(a,.023,.018,go?n-1:n,q,.12,0,line);box(a,go?n-1:n,.018,.023,0,.12,q,line)}
+  for(let i=0;i<n*n;i++){
+   const x=i%n-(n-1)/2,z=Math.floor(i/n)-(n-1)/2,v=s.a[i],b=source[i];
+   if(v){const m=mesh(a,go?stone:disc,pieces[v-1],x,.24,z);if(go)m.scale.y=.45}
+   if(!b.disabled){
+    if(!go)mesh(a,new T.CylinderGeometry(.10,.10,.025,12),hint,x,.14,z);
+    pick(a,box(a,.96,.025,.96,x,.30,z,new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false})),i)
+   }
+  }
+  a.click=i=>{const b=source[i];if(b&&!b.disabled)b.click()};
+  const {layout,stage}=shell(a,go?'Place five stones in a row.':'Purple '+s.a.filter(v=>v===1).length+' · Cyan '+s.a.filter(v=>v===2).length);
+  controlsForCells(a,layout,source,source.map((_,i)=>String.fromCharCode(65+i%n)+(Math.floor(i/n)+1)));attach(a,root,layout,stage)
+ }catch(e){console.warn('3D disc board unavailable',e);fallback()}
+}
+function dots(root,s){
+ if(!preferred||failed)return;if(!T){ensure();return}
+ try{
+  const a=setup(s.id,s.round),source=[...root.querySelectorAll('.dots .edge')];if(source.length!==40)return;
+  const rim=material(tableColor()),surface=material(0x211c34),neutral=material(0x55516c),pin=material(0xc1b7dc);
+  const sides=[material(0xa05aff),material(0x55d8d7)],fill=[material(0x543278),material(0x285b63)],labels=[];
+  box(a,8.8,.36,8.8,0,-.23,0,rim);box(a,8.35,.10,8.35,0,.02,0,surface);
+  for(let r=0;r<4;r++)for(let c=0;c<4;c++){const v=s.box[r*4+c];if(v)box(a,1.79,.06,1.79,c*2-3,.12,r*2-3,fill[v-1])}
+  let k=0;
+  for(let r=0;r<9;r++)for(let c=0;c<9;c++){
+   const x=c-4,z=r-4;
+   if(r%2===0&&c%2===0){mesh(a,new T.SphereGeometry(.17,16,12),pin,x,.22,z);continue}
+   if(r%2===1&&c%2===1)continue;
+   const horizontal=r%2===0,i=horizontal?(r/2)*4+Math.floor(c/2):Math.floor(r/2)*5+c/2,v=(horizontal?s.h:s.v)[i],b=source[k];
+   box(a,horizontal?1.72:.13,.12,horizontal?.13:1.72,x,.17,z,v?sides[v-1]:neutral);
+   if(!b.disabled)pick(a,box(a,horizontal?1.65:.65,.025,horizontal?.65:1.65,x,.32,z,new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false})),k);
+   labels.push((horizontal?'Horizontal':'Vertical')+' · row '+(Math.floor(r/2)+1)+', col '+(Math.floor(c/2)+1));k++
+  }
+  a.click=i=>{const b=source[i];if(b&&!b.disabled)b.click()};
+  const {layout,stage}=shell(a,'Boxes: '+s.score[0]+' / '+s.score[1]);controlsForCells(a,layout,source,labels);attach(a,root,layout,stage)
+ }catch(e){console.warn('3D Dots & Boxes unavailable',e);fallback()}
+}
+window.arcade3D={begin,connect,battle,tic,strategy,uno,lobby,discs,dots,dispose};
 label();
 })();
