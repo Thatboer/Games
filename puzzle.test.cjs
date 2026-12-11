@@ -32,3 +32,35 @@ test('Word Guess counts duplicate letters correctly and accepts only five letter
  const win=P.wordGuess(state,' apple ');assert.equal(win.won,true);assert.equal(win.over,true);assert.equal(win.guesses.length,1);
  let loss=state;for(let i=0;i<6;i++)loss=P.wordGuess(loss,'CRANE');assert.equal(loss.over,true);assert.equal(loss.won,false);assert.equal(P.wordGuess(loss,'APPLE'),loss);
 });
+
+test('layered Mahjong has 68 tiles, four per face, legal pairs and a solvable construction',()=>{
+ for(let seed=1;seed<=8;seed++){
+  const s=P.mahjongNew(rng(seed));assert.equal(s.tiles.length,68);
+  const counts={};for(const t of s.tiles)counts[t.face]=(counts[t.face]||0)+1;
+  assert.equal(Object.keys(counts).length,17);assert.ok(Object.values(counts).every(n=>n===4));
+  const blocked=s.tiles.find(t=>!P.mahjongOpen(s.tiles,t));assert.ok(blocked);assert.equal(P.mahjongMatch(s,blocked.id,blocked.id),s);
+  // At least one legal solution exists; the generated assignment can be
+  // recovered with a bounded, memoized search through matching open pairs.
+  const seen=new Set();
+  function solve(t){
+   if(t.won)return true;if(t.over)return false;
+   const key=t.tiles.map(v=>v.removed?'1':'0').join('');if(seen.has(key))return false;seen.add(key);
+   for(const [a,b] of P.mahjongPairs(t)){if(solve(P.mahjongMatch(t,a,b)))return true}
+   return false
+  }
+  assert.ok(solve(s),'seed '+seed)
+ }
+});
+test('draw dominoes conserves all 28 tiles and enforces matching ends, draws and passes',()=>{
+ assert.equal(P.dominoSet().length,28);
+ let s=P.dominoNew(rng(10));assert.equal(s.hands[0].length,7);assert.equal(s.stock.length,14);
+ const initial=s;assert.equal(P.dominoPlay(s,{i:99,end:'right'}),s);assert.equal(P.dominoDraw(s),s);
+ let steps=0;
+ while(s.winner===null&&steps++<100){const moves=P.dominoMoves(s);s=s.turn===1?P.dominoBot(s):moves.length?P.dominoPlay(s,moves[0]):P.dominoDraw(s);
+  assert.equal(s.hands.flat().length+s.stock.length+s.chain.length,28);
+  for(let i=1;i<s.chain.length;i++)assert.equal(s.chain[i-1][1],s.chain[i][0])
+ }
+ assert.notEqual(s.winner,null);assert.equal(initial.chain.length,0);
+ const blocked={hands:[[[1,1]],[[2,2]]],stock:[],chain:[[6,6]],turn:0,passes:0,winner:null,moves:0};
+ assert.equal(P.dominoBot(P.dominoDraw(blocked)).winner,0)
+});

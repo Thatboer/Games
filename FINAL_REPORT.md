@@ -54,3 +54,6 @@ Boer Arcade 4.0 development checkpoint. 78/236 verified checklist items (33.1%),
 - AI worker checklist item is now verified: 78/236 (33.1%). Worker scope is medium/hard public-board solo AI; other modes remain subject to the open AI checklist.
 - Verified run: https://github.com/Thatboer/Games/actions/runs/48725255446
 - Next batch: additional games (Dominoes, Mahjong Solitaire, Ludo, Backgammon and the remaining sports/table games), then remaining graphics, social, competitive, security and QA items. Run tests and mark only verified work complete. Continue independent items when external verification is blocked. Never modify production or merge main.
+
+## Pending implementation batch
+- Added layered Mahjong Solitaire and draw dominoes against a computer, with offline integration and rule/browser tests. These two checklist items remain open until full CI passes.

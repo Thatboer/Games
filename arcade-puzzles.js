@@ -69,19 +69,98 @@ function wordGuess(state,value){
  const guesses=[...state.guesses,{word:guess,marks:scoreWord(state.answer,guess)}],won=guess===state.answer;
  return {...state,guesses,won,over:won||guesses.length===6}
 }
-return {mergeLine,canMove,tileNew,tileMove,countSolutions,sudokuNew,sudokuSet,sudokuConflicts,scoreWord,wordNew,wordGuess}
+
+// Original layered solitaire. A tile is open if nothing covers it and at least
+// one horizontal side is clear. Assign pairs along a known legal removal order.
+const MAHJONG_FACES=['Bamboo 1','Bamboo 2','Bamboo 3','Bamboo 4','Bamboo 5','Circle 1','Circle 2','Circle 3','Circle 4','Circle 5','Character 1','Character 2','Character 3','Character 4','Character 5','East','West'];
+function mahjongOpen(tiles,t){
+ if(!t||t.removed)return false;
+ const active=tiles.filter(v=>!v.removed);
+ if(active.some(v=>v.x===t.x&&v.y===t.y&&v.z>t.z))return false;
+ return !active.some(v=>v.z===t.z&&v.y===t.y&&v.x===t.x-1)||!active.some(v=>v.z===t.z&&v.y===t.y&&v.x===t.x+1)
+}
+function mahjongNew(rng=Math.random){
+ const tiles=[];
+ for(const [z,x0,y0,w,h] of [[0,0,0,8,6],[1,2,1,4,4],[2,3,2,2,2]])
+  for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++)tiles.push({id:tiles.length,x,y,z,face:null,removed:false});
+ const work=tiles.map(t=>({...t})),faces=shuffle(MAHJONG_FACES.flatMap(f=>[f,f]),rng);
+ for(const face of faces){
+  const open=shuffle(work.filter(t=>mahjongOpen(work,t)),rng);
+  if(open.length<2)throw Error('Layer layout cannot be paired');
+  // Remove two tiles from the highest available layer first, preserving
+  // even row lengths and guaranteeing a legal pair sequence.
+  const top=Math.max(...work.filter(t=>!t.removed).map(t=>t.z));
+  const choices=open.filter(t=>t.z===top);
+  if(choices.length<2)throw Error('Unpaired top layer');
+  for(const t of choices.slice(0,2)){t.removed=true;tiles[t.id].face=face}
+ }
+ return {tiles,moves:0,won:false,over:false}
+}
+function mahjongPairs(s){
+ const open=s.tiles.filter(t=>mahjongOpen(s.tiles,t)),pairs=[];
+ for(let i=0;i<open.length;i++)for(let j=i+1;j<open.length;j++)if(open[i].face===open[j].face)pairs.push([open[i].id,open[j].id]);
+ return pairs
+}
+function mahjongMatch(s,a,b){
+ if(s.over||a===b||!Number.isInteger(a)||!Number.isInteger(b))return s;
+ const x=s.tiles[a],y=s.tiles[b];
+ if(!x||!y||x.face!==y.face||!mahjongOpen(s.tiles,x)||!mahjongOpen(s.tiles,y))return s;
+ const tiles=s.tiles.map(t=>t.id===a||t.id===b?{...t,removed:true}:t),won=tiles.every(t=>t.removed);
+ const next={tiles,moves:s.moves+1,won,over:won};next.over=won||mahjongPairs(next).length===0;return next
+}
+function dominoSet(){const a=[];for(let x=0;x<=6;x++)for(let y=x;y<=6;y++)a.push([x,y]);return a}
+function dominoNew(rng=Math.random){
+ const deck=shuffle(dominoSet(),rng);
+ return {hands:[deck.slice(0,7),deck.slice(7,14)],stock:deck.slice(14),chain:[],turn:0,passes:0,winner:null,moves:0,last:'Your turn'}
+}
+function dominoMoves(s,p=s.turn){
+ if(s.winner!==null||p!==s.turn)return [];
+ const out=[],left=s.chain[0]?.[0],right=s.chain.at(-1)?.[1];
+ s.hands[p].forEach(([a,b],i)=>{
+  if(!s.chain.length){out.push({i,end:'right'});return}
+  if(a===left||b===left)out.push({i,end:'left'});
+  if(a===right||b===right)out.push({i,end:'right'})
+ });return out
+}
+function dominoPips(hand){return hand.reduce((sum,[a,b])=>sum+a+b,0)}
+function dominoPlay(s,m){
+ if(s.winner!==null||!m||!dominoMoves(s).some(v=>v.i===m.i&&v.end===m.end))return s;
+ const hands=s.hands.map(h=>h.slice()),chain=s.chain.slice(),tile=hands[s.turn].splice(m.i,1)[0], [a,b]=tile;
+ if(!chain.length)chain.push([a,b]);else if(m.end==='left')chain.unshift(b===chain[0][0]?[a,b]:[b,a]);else chain.push(a===chain.at(-1)[1]?[a,b]:[b,a]);
+ return {...s,hands,chain,turn:1-s.turn,passes:0,moves:s.moves+1,winner:hands[s.turn].length?null:s.turn,last:(s.turn?'Computer':'You')+' played '+a+'–'+b}
+}
+function dominoDraw(s){
+ if(s.winner!==null||dominoMoves(s).length)return s;
+ if(s.stock.length){const hands=s.hands.map(h=>h.slice());hands[s.turn].push(s.stock[0]);return {...s,hands,stock:s.stock.slice(1),last:(s.turn?'Computer':'You')+' drew a tile'}}
+ const passes=s.passes+1,a=dominoPips(s.hands[0]),b=dominoPips(s.hands[1]);
+ return {...s,turn:1-s.turn,passes,winner:passes>=2?(a===b?2:a<b?0:1):null,last:(s.turn?'Computer':'You')+' passed'}
+}
+function dominoBot(s){
+ // Move choice uses only the acting hand and visible chain, not other hand
+ // or stock contents. Drawing is handled by the rules engine.
+ if(s.turn!==1||s.winner!==null)return s;
+ let t=s;
+ while(t.turn===1&&t.winner===null){
+  const moves=dominoMoves(t);
+  if(moves.length){const best=moves.reduce((a,b)=>dominoPips([t.hands[1][b.i]])>dominoPips([t.hands[1][a.i]])?b:a);return dominoPlay(t,best)}
+  const next=dominoDraw(t);if(next===t)return t;t=next
+ }
+ return t
+}
+
+return {mahjongOpen,mahjongNew,mahjongPairs,mahjongMatch,dominoSet,dominoNew,dominoMoves,dominoPlay,dominoDraw,dominoBot,mergeLine,canMove,tileNew,tileMove,countSolutions,sudokuNew,sudokuSet,sudokuConflicts,scoreWord,wordNew,wordGuess}
 })();
 if(typeof module!=='undefined')module.exports=ArcadePuzzles;
 if(typeof document!=='undefined')(()=>{
 'use strict';
 const panel=document.getElementById('puzzleGame');if(!panel)return;
 const $p=id=>document.getElementById(id),E=ArcadePuzzles,root=$p('puzzleSurface'),status=$p('puzzleStatus');
-const names={tiles:'2048',sudoku:'Sudoku',word:'Word Guess'},rules={tiles:'Slide all tiles. Equal numbers merge once per move. Reach 2048, then keep playing if you like.',sudoku:'Fill the grid with 1–9. Every row, column and outlined 3×3 box must contain each number once.',word:'Find the five-letter word in six guesses. Green means correct position; amber means a different position. Any five letters are accepted.'};
-let kind=null,state=null,selected=0,level='medium',draft='',best=0;
+const names={tiles:'2048',sudoku:'Sudoku',word:'Word Guess',mahjong:'Mahjong Solitaire',domino:'Draw Dominoes'},rules={mahjong:'Match identical open tiles. A tile must have nothing above it and at least one free horizontal side. Clear all 68 tiles.',domino:'Match a tile to either open end of the chain. Draw if no tile fits; pass if the stock is empty. Empty your hand to win. If both pass, the lower pip total wins.',tiles:'Slide all tiles. Equal numbers merge once per move. Reach 2048, then keep playing if you like.',sudoku:'Fill the grid with 1–9. Every row, column and outlined 3×3 box must contain each number once.',word:'Find the five-letter word in six guesses. Green means correct position; amber means a different position. Any five letters are accepted.'};
+let kind=null,state=null,selected=0,matchTile=null,level='medium',draft='',best=0;
 const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
 const btn=(label,fn,cls='btn')=>{const b=make('button',cls,label);b.type='button';b.onclick=fn;return b};
 const getBest=()=>{try{const n=Number(localStorage.getItem('boer.arcade.puzzle.2048.best'));return Number.isSafeInteger(n)&&n>=0?n:0}catch{return 0}};
-function newPuzzle(){selected=0;draft='';state=kind==='tiles'?E.tileNew():kind==='sudoku'?E.sudokuNew(level):E.wordNew();best=getBest();render()}
+function newPuzzle(){selected=0;matchTile=null;draft='';state=kind==='tiles'?E.tileNew():kind==='sudoku'?E.sudokuNew(level):kind==='mahjong'?E.mahjongNew():kind==='domino'?E.dominoNew():E.wordNew();best=getBest();render()}
 function open(id){
  if(!Object.hasOwn(names,id))return;
  home();screen='puzzle';$p('home').hidden=true;$p('game').hidden=true;panel.hidden=false;kind=id;
@@ -115,6 +194,22 @@ function render(){
   state.board.forEach((v,i)=>{const c=btn(v?String(v):'',()=>selectCell(i,true),'puzzle-sudoku-cell');c.dataset.index=String(i);c.dataset.given=String(!!state.given[i]);c.dataset.selected=String(i===selected);c.dataset.conflict=String(conflicts.has(i));c.setAttribute('aria-label','Row '+(Math.floor(i/9)+1)+', column '+(i%9+1)+': '+(v||'empty')+(state.given[i]?', fixed':''));c.setAttribute('aria-pressed',String(i===selected));c.tabIndex=i===selected?0:-1;grid.append(c)});
   const numbers=make('div','puzzle-numberpad');for(let n=1;n<=9;n++)numbers.append(btn(String(n),()=>sudokuNumber(n)));numbers.append(btn('Erase',()=>sudokuNumber(0)));
   root.append(grid,numbers)
+ }else if(kind==='mahjong'){
+  const remaining=state.tiles.filter(t=>!t.removed).length,pairs=E.mahjongPairs(state);
+  status.textContent=state.won?'Board cleared!':state.over?'No matching open pairs. Start a new board.':remaining+' tiles · '+pairs.length+' available pairs';
+  const grid=make('div','mahjong-board');grid.setAttribute('role','group');grid.setAttribute('aria-label','Layered Mahjong board');
+  for(const t of state.tiles){if(t.removed)continue;const open=E.mahjongOpen(state.tiles,t),tile=btn(t.face,()=>{if(matchTile===null){matchTile=t.id;render();return}if(matchTile===t.id){matchTile=null;render();return}const next=E.mahjongMatch(state,matchTile,t.id);if(next===state){matchTile=t.id}else{state=next;matchTile=null}render()},'mahjong-tile');tile.disabled=!open||state.over;tile.dataset.tile=String(t.id);tile.dataset.layer=String(t.z);tile.dataset.selected=String(matchTile===t.id);tile.setAttribute('aria-pressed',String(matchTile===t.id));tile.setAttribute('aria-label',t.face+', layer '+(t.z+1)+(open?', open':', blocked'));tile.style.setProperty('--x',t.x);tile.style.setProperty('--y',t.y);tile.style.setProperty('--z',t.z);grid.append(tile)}
+  const hint=btn('Show available pair',()=>{const pair=E.mahjongPairs(state)[0];if(pair){matchTile=pair[0];render();for(const id of pair)root.querySelector('[data-tile="'+id+'"]')?.classList.add('hint-pair')}});hint.disabled=state.over;root.append(grid,hint);
+ }else if(kind==='domino'){
+  const moves=E.dominoMoves(state),finished=state.winner!==null;
+  status.textContent=finished?(state.winner===2?'Draw':state.winner===0?'You win!':'Computer wins.'):state.last+' · Your turn';
+  const meta=make('p','domino-meta','Computer: '+state.hands[1].length+' tiles · Stock: '+state.stock.length);
+  const chain=make('div','domino-chain');chain.setAttribute('role','group');chain.setAttribute('aria-label','Played domino chain');
+  const tileView=(tile)=>{const el=make('span','domino-piece');for(const pip of tile){const half=make('span','domino-half',String(pip));el.append(half)}return el};
+  for(const t of state.chain)chain.append(tileView(t));if(!state.chain.length)chain.append(make('span','domino-meta','Play any tile to start'));
+  const hand=make('div','domino-hand');hand.setAttribute('role','group');hand.setAttribute('aria-label','Your dominoes');
+  state.hands[0].forEach((t,i)=>{const wrap=make('div','domino-hand-item');wrap.append(tileView(t));for(const end of ['left','right']){const play=btn(end==='left'?'Left':'Right',()=>{state=E.dominoBot(E.dominoPlay(state,{i,end}));render()});play.setAttribute('aria-label','Play '+t.join('–')+' on '+end);play.disabled=finished||!moves.some(m=>m.i===i&&m.end===end);wrap.append(play)}hand.append(wrap)});
+  const draw=btn(state.stock.length?'Draw tile':'Pass',()=>{state=E.dominoBot(E.dominoDraw(state));render()},'btn primary');draw.disabled=finished||moves.length>0;root.append(meta,chain,hand,draw);
  }else{
   status.textContent=state.won?'Correct! '+state.answer:state.over?'The word was '+state.answer:'Guess '+(state.guesses.length+1)+' of 6';
   const grid=make('div','puzzle-word-grid');grid.setAttribute('role','group');grid.setAttribute('aria-label','Word guesses');

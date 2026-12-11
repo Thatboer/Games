@@ -116,3 +116,6 @@ The development branch includes configurable 3D avatars and host-owned room styl
 ### Connected world and puzzle collection
 
 The development branch now has a connected arcade and lounge, host-validated movement, interactive cabinets, saved wardrobe and room slots, accessible previews, room presets and fixed furniture positions. Three original 2D solo puzzles (2048, Sudoku and Word Guess) are available from the library and public offline shell. Board and camera animations, walking/sitting motion and optional victory particles respect reduced-motion settings. Inventory filters, achievements and final-board history extend existing account UI. Medium/Hard public-board solo AI has a cancellable worker with a synchronous fallback; see FINAL_REPORT.md for verification status. Production remains unchanged.
+
+### Additional local games (development)
+Layered Mahjong Solitaire and draw dominoes versus a computer have been added to the offline collection. New rule and browser tests cover their gameplay; see CI and FINAL_REPORT.md for verification status.
