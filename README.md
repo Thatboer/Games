@@ -87,7 +87,7 @@ Three.js r180 is loaded only when needed (MIT license). All geometry and card il
 - `npm test` runs the existing engine, authentication, UNO and party regression suites.
 - `npm run test:browser` runs the standard UI suite, mock six-tab multiplayer suite and pinned real-WebGL suite.
 - WebGL tests exercise all fifteen game views at desktop, 390px, 320px and landscape sizes, including game actions, pointer picking, camera orbit, rematches, table finishes, private state and dependency failure fallback.
-- The six-tab party browser test exercises movement in both directions, reconnect, spectator state, duplicate drawing actions, CPU guesses and private UNO and Draw & Guess views using a mock transport.
+- The six-tab party browser test exercises movement in both directions, keyboard Pong, reconnect, spectator state, duplicate drawing actions, CPU guesses and private UNO and Draw & Guess views using a mock transport.
 - The tests use Chromium with software WebGL. Physical-device Safari, GPU performance and cross-network WebRTC require separate verification.
 
 ### Boer Arcade 3.1 roadmap

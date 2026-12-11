@@ -13,15 +13,17 @@ const poses=new Map();
 const lobbyPose=n=>({x:(n-3.5)*.68,z:2.55,heading:0,outfit:'seat'});
 const poseValid=p=>p&&Number.isFinite(p.x)&&Math.abs(p.x)<=4.55&&Number.isFinite(p.z)&&Math.abs(p.z)<=2.65&&Number.isInteger(p.heading)&&p.heading>=0&&p.heading<4&&(p.outfit===undefined||['seat','violet','slate','teal'].includes(p.outfit));
 function usePose(n,p){
- poses.set(n,{x:p.x,z:p.z,heading:p.heading,outfit:p.outfit||'seat'});
- window.arcade3D?.lobbyMotion()
+ const clean={x:p.x,z:p.z,heading:p.heading,outfit:p.outfit||'seat'};
+ poses.set(n,clean);
+ window.arcade3D?.lobbyMotion();
+ return clean
 }
 function moveLobby(p){
  if(!poseValid(p)||!online()||!info||info.phase!=='lobby')return;
- usePose(seat,p);
+ const pose=usePose(seat,p);
  if(role==='host'){
-  for(const [,wire] of wires)safeSend(wire,{type:'pose',seat,pose:p})
- }else safeSend(guestWire,{type:'pose',pose:p})
+  for(const [,wire] of wires)safeSend(wire,{type:'pose',seat,pose})
+ }else safeSend(guestWire,{type:'pose',pose})
 }
 const roomKey=()=> 'boer.party.resume.'+code;
 const capacity=id=>id==='uno'?6:group.has(id)?group.limit(id):2;
@@ -96,8 +98,8 @@ function bindHost(c,ticket){
   }
   if(wires.get(assigned)!==c)return;
   if(d.type==='pose'&&info.phase==='lobby'&&poseValid(d.pose)&&Date.now()-lastPoseAt>=50){
-   lastPoseAt=Date.now();usePose(assigned,d.pose);
-   for(const [n,wire] of wires)if(n!==assigned)safeSend(wire,{type:'pose',seat:assigned,pose:d.pose});
+   lastPoseAt=Date.now();const pose=usePose(assigned,d.pose);
+   for(const [n,wire] of wires)if(n!==assigned)safeSend(wire,{type:'pose',seat:assigned,pose});
    return
   }
   if(d.type==='ready'){if(model.setReady(assigned,d.value))publish();return}

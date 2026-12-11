@@ -60,6 +60,16 @@ await host.locator('#back').click();await host.getByRole('combobox',{name:'Party
 await host.waitForFunction(()=>document.querySelectorAll('.party-ready[data-ready=true]').length===6);await host.getByRole('button',{name:'Start game',exact:true}).click();await guests[4].waitForFunction(()=>document.getElementById('gameName').textContent==='Party spectator');assert.equal(await guests[4].evaluate(()=>shown),null);
 await host.locator('.classic .cell').nth(0).click();await guests[0].waitForFunction(()=>shown?.boards[0][0]===1);await guests[0].locator('.classic .cell').nth(4).click();await host.waitForFunction(()=>shown?.boards[0][4]===2);
 await host.locator('#back').click();
+await host.getByRole('combobox',{name:'Party game'}).selectOption('pong');
+for(const p of guests)await p.getByRole('button',{name:'Ready up',exact:true}).click();
+await host.waitForFunction(()=>document.querySelectorAll('.party-ready[data-ready=true]').length===6);
+await host.getByRole('button',{name:'Start game',exact:true}).click();
+await host.getByRole('button',{name:'Start',exact:true}).click();
+await guests[0].waitForFunction(()=>shown?.id==='pong'&&shown.running);
+const paddleBefore=await host.evaluate(()=>state.y[1]);
+await guests[0].keyboard.down('ArrowUp');
+try{await host.waitForFunction(y=>state.y[1]<y,paddleBefore)}finally{await guests[0].keyboard.up('ArrowUp')}
+await host.locator('#back').click();
 await host.getByRole('combobox',{name:'Party game'}).selectOption('draw');
 for(const p of guests)await p.getByRole('button',{name:'Ready up',exact:true}).click();
 await host.waitForFunction(()=>document.querySelectorAll('.party-ready[data-ready=true]').length===6);
