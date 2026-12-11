@@ -107,3 +107,7 @@ Three.js r180 is loaded only when needed (MIT license). All geometry and card il
 - [ ] Verify the authentication and cosmetic economy against a staging Supabase project. Run real cross-network sessions, including reconnects and latency checks, and test physical iPhone and Android devices.
 
 Keep changes on the development branch until its checks pass. No production publish is implied by a development commit.
+
+## 4.0 development checkpoint
+
+The development branch includes configurable 3D avatars and host-owned room styles, tested UNO animations, and persistent graphics settings. The PWA caches a public static application shell and supports compatible offline games. Online services and uncached external dependencies still need a connection. Install via the supported browser controls; physical-device installation is not yet verified. Bump the service-worker version whenever releasing changed public assets. Update installation waits for other arcade tabs to close. CI also runs disposable PostgreSQL security and transaction regressions. See [ROADMAP.md](ROADMAP.md) and [FINAL_REPORT.md](FINAL_REPORT.md) for verified scope and outstanding work. This is not a production release.
