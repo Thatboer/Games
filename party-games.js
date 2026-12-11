@@ -77,15 +77,66 @@ function view(s,p){const t=copy(s);
  if(s.id==='rps'&&s.phase==='choose')t.picks=t.picks.map((v,i)=>i===p-1?v:v===null?null:'chosen');
  return t
 }
-function bot(s,p,now=Date.now()){
+function bot(s,p,now=Date.now(),level='medium',seen=new Map()){
  const k=p-1;
- if(s.id==='groupReaction')return s.phase==='go'&&s.results[k]===null&&now>s.goAt+450+k*40?{type:'hit'}:null;
- if(s.id==='groupGolf'&&s.turn===p){const [x,y]=s.balls[k];let best=null,v=Infinity;for(let power=5;power<=250;power+=5){const m={angle:Math.atan2(150-y,545-x),power},t=copy(s);apply(t,p,m,now);const score=t.holed[k]?-1:Math.hypot(t.balls[k][0]-545,t.balls[k][1]-150);if(score<v){v=score;best=m}}return best}
- if(s.id==='memory'&&s.turn===p&&s.open.length<2){const available=range(16).filter(i=>!s.matched[i]&&!s.open.includes(i));return {i:available[Math.floor(Math.random()*available.length)]}}
+ if(s.id==='groupReaction'){
+  const delay={easy:680,medium:450,hard:260}[level]||450;
+  return s.phase==='go'&&s.results[k]===null&&now>s.goAt+delay+k*40?{type:'hit'}:null
+ }
+ if(s.id==='groupGolf'&&s.turn===p){
+  const [x,y]=s.balls[k],aim=Math.atan2(s.hole[1]-y,s.hole[0]-x);
+  const stride={easy:35,medium:10,hard:2}[level]||10;
+  const offset=level==='easy'?(k%2===0?.035:-.035):0;
+  let best=null,nearest=Infinity;
+  for(let power=5;power<=250;power+=stride){
+   const move={angle:aim+offset,power},trial=copy(s);
+   apply(trial,p,move,now);
+   const distance=trial.holed[k]?-1:Math.hypot(trial.balls[k][0]-s.hole[0],trial.balls[k][1]-s.hole[1]);
+   if(distance<nearest){nearest=distance;best=move}
+  }
+  return best
+ }
+ if(s.id==='memory'&&s.turn===p&&s.open.length<2){
+  const available=range(16).filter(i=>!s.matched[i]&&!s.open.includes(i));
+  const recent=[...seen.entries()].slice(level==='hard'?0:-4);
+  const remembers=new Map(level==='easy'?[]:recent);
+  const open=s.open[0];
+  const known=available.find(i=>remembers.has(i)&&(open!==undefined
+   ? remembers.get(i)===s.cards[open]
+   : available.some(j=>i!==j&&remembers.get(j)===remembers.get(i))));
+  if(known!==undefined)return {i:known};
+  const unseen=available.filter(i=>!remembers.has(i));
+  const choices=unseen.length?unseen:available;
+  return {i:choices[Math.floor(Math.random()*choices.length)]}
+ }
  if(s.id==='quiz'&&s.phase==='question'&&s.answers[k]===null)return {i:Math.floor(Math.random()*4)};
  if(s.id==='rps'&&s.phase==='choose'&&s.picks[k]===null)return {i:Math.floor(Math.random()*3)};
- if(s.id==='groupPong')return {type:'paddle',y:s.y[k]+Math.max(-7,Math.min(7,s.ball[1]-s.y[k]))};
- if(s.id==='groupSnake'&&s.alive[k]){const [x,y]=s.snakes[k][0],d=s.dirs[k],choices=[[0,-1],[1,0],[0,1],[-1,0]].map(([dx,dy],i)=>({i,x:x+dx,y:y+dy,ok:!(dx===-d[0]&&dy===-d[1])})).filter(q=>q.ok&&q.x>=0&&q.x<24&&q.y>=0&&q.y<16&&!s.snakes.some(a=>a.some(([x,y])=>x===q.x&&y===q.y)));choices.sort((a,b)=>Math.hypot(a.x-s.food[0],a.y-s.food[1])-Math.hypot(b.x-s.food[0],b.y-s.food[1]));return choices.length?{type:'dir',i:choices[0].i}:null}
+ if(s.id==='groupPong'){
+  const speed={easy:3.5,medium:7,hard:9}[level]||7;
+  const [x,y,vx,vy]=s.ball,edge=[24,576,64,536][k];
+  let target=y;
+  if(level==='hard'&&(edge-x)/vx>0){
+   const period=568,projected=((y-8+vy*(edge-x)/vx)%period+period)%period;
+   target=8+Math.min(projected,period-projected)
+  }
+  return {type:'paddle',y:s.y[k]+Math.max(-speed,Math.min(speed,target-s.y[k]))}
+ }
+ if(s.id==='groupSnake'&&s.alive[k]){
+  const [x,y]=s.snakes[k][0],d=s.dirs[k],directions=[[0,-1],[1,0],[0,1],[-1,0]];
+  const occupied=new Set(s.snakes.flat().map(([x,y])=>y*24+x));
+  const safe=(x,y)=>x>=0&&x<24&&y>=0&&y<16&&!occupied.has(y*24+x);
+  const choices=directions.map(([dx,dy],i)=>({i,x:x+dx,y:y+dy,ok:!(dx===-d[0]&&dy===-d[1])})).filter(q=>q.ok&&safe(q.x,q.y));
+  if(!choices.length)return null;
+  if(level==='easy')return {type:'dir',i:choices[(s.rev+k)%choices.length].i};
+  const score=q=>{
+   const distance=Math.abs(q.x-s.food[0])+Math.abs(q.y-s.food[1]);
+   const exits=directions.filter(([dx,dy])=>safe(q.x+dx,q.y+dy)).length;
+   return distance-(level==='hard'?exits*3:0)
+  };
+  choices.sort((a,b)=>score(a)-score(b));
+  return {type:'dir',i:choices[0].i}
+ }
+
  return null
 }
 return {names,has,limit,min,fresh,apply,tick,view,bot};

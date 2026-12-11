@@ -8,50 +8,74 @@
 <title>Boer Arcade</title>
 <script>if(new URLSearchParams(location.search).has('room'))location.replace('tictactoe.html'+location.search)</script>
 <link rel="icon" type="image/svg+xml" href="boer-logo.svg?v=2">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="arcade-icon-192.png">
 <meta property="og:title" content="Boer Arcade">
 <meta property="og:description" content="15 free games. Play solo or invite a friend.">
 <meta property="og:image" content="https://thatboer.github.io/Games/boer-logo.svg?v=2">
 <link rel="stylesheet" href="arcade.css?v=fit-1">
-<link rel="stylesheet" href="arcade-redesign.css?v=2.5-rc1">
+<link rel="stylesheet" href="arcade-redesign.css?v=4.0-rc9">
 <script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <script>window.chessReady=import("https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js").then(m=>{window.Chess=m.Chess;return true},()=>false)</script>
-<script defer src="arcade-engine.js?v=2.5-rc1"></script>
-<script defer src="arcade-bots.js?v=2.1-rc1"></script>
+<script defer src="arcade-engine.js?v=4.0-rc2"></script>
+<script defer src="arcade-bots.js?v=4.0-rc2"></script>
 <script defer src="arcade-art-v2.js"></script>
 <script defer src="arcade-visuals.js?v=2.1-rc1"></script>
-<script defer src="arcade-profile.js"></script>
-<script defer src="arcade-ui.js?v=2.5-rc1"></script>
-<script defer src="party-lobby.js?v=1"></script>
+<script defer src="arcade-profile.js?v=4.0"></script>
+<script defer src="arcade-ui.js?v=4.0-rc7"></script>
+<script defer src="party-lobby.js?v=4"></script>
 <script defer src="party-games.js?v=1"></script>
-<script defer src="arcade-party.js?v=1"></script>
+<script defer src="arcade-party.js?v=12"></script>
+<script defer src="arcade-3d.js?v=14"></script>
 <script defer src="auth-config.js"></script>
-<script defer src="arcade-social.js?v=1"></script>
-<script defer src="arcade-auth.js?v=boer-3"></script>
+<script defer src="arcade-social.js?v=2"></script>
+<script defer src="arcade-auth.js?v=boer-4"></script>
+<script defer src="arcade-puzzles.js?v=2"></script>
+<script defer src="arcade-pwa.js"></script>
 </head>
 <body>
+<a href="#arcadeMain" class="arcade-skip">Skip to arcade content</a>
 <header><nav class="wrap"><a href="./" class="brand"><img class="boer-mark" src="boer-logo.svg?v=2" alt="" width="38" height="38"><span class="wordmark">Boer<span class="boer-accent"> Arcade</span></span></a><div class="home-nav"><a href="#home">Home</a><a href="#libraryHeading">Games</a><button type="button" id="navFavorites">Favorites</button></div><div class="nav-actions"><label class="sound-toggle"><input id="soundEnabled" type="checkbox"> Sound</label><button id="accountButton" type="button" class="btn account-button">Sign in</button></div></nav></header>
-<main class="wrap">
+<main class="wrap" id="arcadeMain" tabindex="-1">
 <section id="home">
-<div class="intro boer-intro"><img src="boer-logo.svg?v=2" class="boer-hero-mark" alt="" width="84" height="84"><div><h1>Boer<span class="boer-accent"> Arcade</span></h1><p>15 free games. Play solo, share a screen, or invite a friend.</p></div></div>
+<p id="offlineNotice" class="offline-notice" role="status" hidden>Offline mode. Installed solo and local games work without internet. Online rooms and account services need a connection.</p>
+<div class="intro boer-intro"><img src="boer-logo.svg?v=2" class="boer-hero-mark" alt="" width="84" height="84"><div><h1>Boer<span class="boer-accent"> Arcade</span></h1><p>15 free games. Play solo, share a screen, or invite a friend.</p><a class="btn primary browse-games" href="#libraryHeading">Browse games</a></div></div>
 <div class="home-top"><section class="featured" aria-label="Featured game"><div class="featured-copy"><div class="featured-meta"><span>Featured</span><span>Solo</span><span>2 players</span></div><h2>Connect Four</h2><p>Drop discs, build four in a row, and block your opponent.</p><button class="btn primary" id="featuredPlay">Play now</button></div><div id="featuredArt" class="featured-art"></div></section>
 <div class="lobby">
 <div><h2>Play online</h2><p>Private parties for 2–6 players. No account needed.</p></div>
 <div class="lobby-actions"><button id="partyHost" class="btn primary">Create party (2–6)</button><div class="mp-separator">or join with a code</div><div class="join"><input id="code" placeholder="6-character code" maxlength="16" spellcheck="false" autocapitalize="characters" autocomplete="off" aria-label="Room code"><button id="partyJoin" class="btn">Join party</button></div><div class="duel-actions"><button id="host" class="btn secondary">Create duel</button><button id="join" class="btn secondary">Join duel</button></div></div>
 <div id="homeMessage" role="status"></div>
 </div></div>
-<section class="social-entry" aria-label="Arcade account and shop"><div><h2>Arcade account</h2><p id="socialBalance">Profile</p></div><div class="social-entry-actions"><button class="btn" data-open-social="profile">Profile</button><button class="btn" data-open-social="shop">Item shop</button><button class="btn" data-open-social="ranked">Ranked</button></div></section>
-<section class="dashboard" aria-label="Personal arcade record"><div class="dashboard-heading"><h2>Your solo record</h2><p id="profileNotice">Guest results saved on this device.</p></div><div class="career"><div><span>Rounds played</span><strong id="careerPlayed">0</strong></div><div><span>Wins</span><strong id="careerWins">0</strong></div><div><span>Losses</span><strong id="careerLosses">0</strong></div><div><span>Draws</span><strong id="careerDraws">0</strong></div><div><span>Win rate</span><strong id="careerWinRate">N/A</strong><div class="win-meter" aria-hidden="true"><span id="winMeter"></span></div></div></div></section><section id="recentSection" class="recent" hidden><h2>Recently played</h2><div id="recentList"></div></section>
 <div class="sectionhead" id="libraryHeading"><h2>Game library <span class="count" id="libraryCount">15</span></h2><input id="search" placeholder="Search games" aria-label="Search games" type="search"></div>
 <div class="preferences"><label>Play mode<select id="playMode"><option value="solo">Against computer</option><option value="local">Local multiplayer</option></select></label><label>Difficulty<select id="homeDifficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label></div>
-<div class="filters" id="filters" aria-label="Game categories"><button data-category="all" aria-pressed="true">All games</button><button data-category="strategy" aria-pressed="false">Strategy</button><button data-category="arcade" aria-pressed="false">Arcade</button><button data-category="casual" aria-pressed="false">Casual</button><button data-category="favorites" aria-pressed="false">Saved games</button></div><div id="catalog" class="catalog"></div><p id="emptyLibrary" hidden>No games match your search.</p>
+<details class="play-settings" id="playSettings"><summary>Graphics settings</summary><div class="play-settings-grid"><label>Default view<select id="preferredView"><option value="2d">2D</option><option value="3d">3D</option></select></label><label>Graphics quality<select id="preferredQuality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High + shadows</option><option value="ultra">Ultra + shadows</option></select></label><label>Table finish<select id="preferredFinish"><option value="theme">Theme</option><option value="walnut">Walnut</option><option value="slate">Slate</option><option value="onyx">Onyx</option><option value="brass">Brass</option></select></label><label>Match result effects<select id="resultEffects"><option value="on">On</option><option value="off">Off</option></select></label></div><p>Saved on this device. 2D stays available if 3D cannot load.</p><div class="app-actions"><button type="button" class="btn" id="installArcade" hidden>Install arcade</button><button type="button" class="btn" id="updateArcade" hidden>Install update</button><span id="arcadeUpdateStatus" role="status"></span></div><details class="install-help"><summary>Install on your device</summary><p>Use your browser’s install option, or on iPhone use Safari’s Share menu and Add to Home Screen. Online features require internet.</p></details></details>
+<div class="filters" id="filters" aria-label="Game categories"><button data-category="all" aria-pressed="true">All games</button><button data-category="3d" aria-pressed="false">3D games</button><button data-category="strategy" aria-pressed="false">Strategy</button><button data-category="arcade" aria-pressed="false">Arcade</button><button data-category="casual" aria-pressed="false">Casual</button><button data-category="favorites" aria-pressed="false">Saved games</button></div><div id="catalog" class="catalog"></div><p id="emptyLibrary" hidden>No games match your search.</p>
+<section class="puzzle-collection" aria-labelledby="puzzleCollectionTitle">
+ <div class="sectionhead"><h2 id="puzzleCollectionTitle">Solo puzzle collection <span class="count">5</span></h2></div>
+ <p>Five original local games. No account, opponent or internet required after installation.</p>
+ <div class="puzzle-catalog">
+  <button type="button" data-open-puzzle="tiles" class="puzzle-card"><span class="puzzle-card-art tile-art-small" aria-hidden="true"><b>2</b><b>4</b><b>8</b><b>16</b></span><span><strong>2048</strong><small>Slide and merge numbered tiles.</small><span class="mode-chip">Solo</span></span></button>
+  <button type="button" data-open-puzzle="sudoku" class="puzzle-card"><span class="puzzle-card-art sudoku-art-small" aria-hidden="true"><b>3</b><b></b><b>7</b><b></b><b>9</b><b></b><b>5</b><b></b><b>2</b></span><span><strong>Sudoku</strong><small>Unique puzzles at three difficulties.</small><span class="mode-chip">Solo</span></span></button>
+  <button type="button" data-open-puzzle="word" class="puzzle-card"><span class="puzzle-card-art word-art-small" aria-hidden="true"><b>B</b><b>O</b><b>E</b><b>R</b></span><span><strong>Word Guess</strong><small>Discover the five-letter word.</small><span class="mode-chip">Solo</span></span></button>
+  <button type="button" data-open-puzzle="mahjong" class="puzzle-card"><span class="puzzle-card-art" aria-hidden="true"><b>I</b><b>II</b><b>I</b><b>II</b></span><span><strong>Mahjong Solitaire</strong><small>Match open tiles in a layered board.</small><span class="mode-chip">Solo</span></span></button>
+  <button type="button" data-open-puzzle="domino" class="puzzle-card"><span class="puzzle-card-art" aria-hidden="true"><b>6</b><b>3</b><b>3</b><b>1</b></span><span><strong>Draw Dominoes</strong><small>Play against a computer opponent.</small><span class="mode-chip">Solo</span></span></button>
+ </div>
+</section>
+<section class="social-entry" aria-label="Arcade account and shop"><div><h2>Arcade account</h2><p id="socialBalance">Profile</p></div><div class="social-entry-actions"><button class="btn" data-open-social="profile">Profile</button><button class="btn" data-open-social="shop">Item shop</button><button class="btn" data-open-social="ranked">Ranked</button></div></section>
+<section class="dashboard" aria-label="Personal arcade record"><div class="dashboard-heading"><h2>Your solo record</h2><p id="profileNotice">Guest results saved on this device.</p><p id="careerProgress">Level 1 · 0 XP</p><progress id="careerLevelMeter" max="100" value="0" aria-label="Experience toward level 2"></progress><p id="careerNextLevel">100 XP to level 2</p></div><div class="career"><div><span>Rounds played</span><strong id="careerPlayed">0</strong></div><div><span>Wins</span><strong id="careerWins">0</strong></div><div><span>Losses</span><strong id="careerLosses">0</strong></div><div><span>Draws</span><strong id="careerDraws">0</strong></div><div><span>Win rate</span><strong id="careerWinRate">N/A</strong><div class="win-meter" aria-hidden="true"><span id="winMeter"></span></div></div></div><details class="career-achievements"><summary>Achievements <span id="achievementCount">0 / 12</span></summary><ul id="achievementList"></ul></details></section><section id="recentSection" class="recent" hidden><h2>Recently played</h2><div id="recentList"></div></section>
 </section>
 <section id="game" class="gamebox" hidden>
 <div class="toolbar"><button id="back" class="btn secondary">All games</button><select id="gameSelect" aria-label="Select game"></select><button id="newRound" class="btn primary">New round</button></div>
-<div class="gameheading"><h1 id="gameName">Tic-Tac-Toe</h1><label id="unoSeatWrap" hidden>Seats<select id="unoSeats" aria-label="Number of card players"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></label><label id="difficultyWrap" hidden>Difficulty<select id="difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label></div>
+<div class="gameheading"><h1 id="gameName">Tic-Tac-Toe</h1><button type="button" id="view3D" class="btn" aria-pressed="false" hidden>3D view</button><label id="unoSeatWrap" hidden>Seats<select id="unoSeats" aria-label="Number of card players"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></label><label id="difficultyWrap" hidden>Difficulty<select id="difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label></div>
 <div id="roomTools" class="roomtools" hidden><div><small id="roomRole">Room code</small><code id="roomText"></code></div><button id="invite" class="btn">Copy invite</button><button id="partyExit" class="btn" hidden>Leave</button></div>
 <div id="message" role="status"></div>
 <div class="scores"><div><span id="playerOneLabel">Player 1</span><b id="session1">0</b></div><div>Draws<b id="sessionD">0</b></div><div><span id="playerTwoLabel">Player 2</span><b id="session2">0</b></div></div>
-<div id="status" role="status"></div><div class="game-stage"><div id="surface" class="surface"></div><div id="roundActions" class="round-actions" hidden><div class="round-result"><div class="result-mark" id="resultMark" aria-hidden="true"></div><p id="roundResult"></p><p id="resultSummary" class="result-summary"></p><button type="button" id="playAgain" class="btn primary">New Game</button></div></div></div><details class="game-help"><summary>How to play</summary><p id="gameRules"></p></details>
+<div id="status" role="status"></div><div class="game-stage"><div id="surface" class="surface"></div><div id="roundActions" class="round-actions" hidden><div class="round-result"><div id="resultParticles" class="result-particles" aria-hidden="true"></div><div class="result-mark" id="resultMark" aria-hidden="true"></div><p id="roundResult"></p><p id="resultSummary" class="result-summary"></p><button type="button" id="playAgain" class="btn primary">New Game</button></div></div></div><details class="game-help"><summary>How to play</summary><p id="gameRules"></p><button type="button" class="btn" id="arcadeFullscreen" hidden>Fullscreen</button></details>
+</section>
+<section id="puzzleGame" class="puzzle-game" hidden>
+ <div class="puzzle-toolbar"><button type="button" id="puzzleBack" class="btn">All games</button><select id="puzzleSelect" aria-label="Select puzzle"><option value="tiles">2048</option><option value="sudoku">Sudoku</option><option value="word">Word Guess</option><option value="mahjong">Mahjong Solitaire</option><option value="domino">Draw Dominoes</option></select><button type="button" id="puzzleReset" class="btn primary">New game</button></div>
+ <div class="puzzle-heading"><h1 id="puzzleName" tabindex="-1">2048</h1><label id="puzzleDifficultyWrap" hidden>Difficulty <select id="puzzleDifficulty"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label></div>
+ <p id="puzzleStatus" role="status"></p><div id="puzzleSurface"></div><details class="puzzle-help"><summary>How to play</summary><p id="puzzleRules"></p></details>
 </section>
 <footer><span>Boer Arcade</span><span>Free to play</span></footer>
 </main>

@@ -8,6 +8,21 @@ function favorite(id){if(!allowed.has(id))return false;const i=data.favorites.in
 function visit(id){if(!allowed.has(id))return;data.recent=[id,...data.recent.filter(x=>x!==id)].slice(0,5);save();onEvent?.({type:'visit',id})}
 function record(id,outcome,round){if(!allowed.has(id)||!['wins','losses','draws'].includes(outcome)||typeof round!=='string'||data.seen.includes(round))return false;const r=data.records[id]||(data.records[id]={wins:0,losses:0,draws:0});r[outcome]++;data.seen.push(round);data.seen=data.seen.slice(-100);save();onEvent?.({type:'record',id,outcome,round});return true}
 function totals(){return Object.values(data.records).reduce((a,r)=>({wins:a.wins+r.wins,losses:a.losses+r.losses,draws:a.draws+r.draws}),{wins:0,losses:0,draws:0})}
+// Derive casual progress from existing records so old saves and cloud restores agree.
+function milestones(){
+ const {wins,losses,draws}=totals(),rounds=wins+losses+draws;
+ const games=Object.values(data.records).filter(r=>r.wins+r.losses+r.draws>0).length,winningGames=Object.values(data.records).filter(r=>r.wins>0).length;
+ return [
+  ['First round',rounds,1],['First win',wins,1],['Five games played',games,5],['Ten wins',wins,10],
+  ['Ten rounds',rounds,10],['Twenty-five rounds',rounds,25],['Fifty rounds',rounds,50],
+  ['Versatile player',winningGames,5],['Ten games played',games,10],['Twenty-five wins',wins,25],
+  ['Fifty wins',wins,50],['Hundred rounds',rounds,100]
+ ].map(([name,current,target])=>({name,current:Math.min(current,target),target,earned:current>=target}))
+}
+function progression(){
+ const {wins,losses,draws}=totals(),xp=wins*25+draws*15+losses*10;
+ return {xp,level:Math.floor(xp/100)+1,achievements:milestones().filter(m=>m.earned).map(m=>m.name)}
+}
 function setting(k,v){if(k==='sound'&&typeof v==='boolean'||k==='difficulty'&&['easy','medium','hard'].includes(v)||k==='mode'&&['solo','local'].includes(v)){data.settings[k]=v;save();onEvent?.({type:'setting',key:k,value:v})}}
-return {data,favorite,visit,record,totals,setting}
+return {data,favorite,visit,record,totals,progression,milestones,setting}
 };

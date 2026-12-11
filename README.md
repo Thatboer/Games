@@ -1,6 +1,6 @@
 # Boer Arcade
 
-A free, static browser arcade with 14 games. Play against a computer, play locally with a friend, or use a private online room.
+A free, static browser arcade with 15 games. Play against a computer, play locally with a friend, or use a private online room.
 
 ## Play
 - Select Against computer (default) or Local two-player, choose a difficulty, and open any game.
@@ -23,7 +23,7 @@ PeerJS and chess.js are loaded from external CDNs. Online rooms require PeerJS c
 - tictactoe.html, engine.js: original Tic-Tac-Toe preserved for existing invites
 
 ## Verification
-Run `npm install --ignore-scripts`, `npm test`, and `npx playwright install chromium && npm run test:browser`. CI runs both suites. The reference suite checks every legal Tic-Tac-Toe outcome, standard opening move-tree counts for chess, English checkers and Reversi, and completed game simulations.
+Run `npm ci --ignore-scripts`, `npm test`, and `npx playwright install chromium && npm run test:browser`. CI runs both suites. The reference suite checks every legal Tic-Tac-Toe outcome, standard opening move-tree counts for chess, English checkers and Reversi, and completed game simulations.
 
 ### Rule references and dependencies
 - Chess rules: [chess.js 1.4.0](https://github.com/jhlywa/chess.js), BSD-2-Clause. The arcade automatically declares claimable threefold and fifty-move draws; its computer search is not Stockfish.
@@ -54,3 +54,68 @@ The `frontend-redesign` branch ports the supplied self-contained design prototyp
 
 ## Arcade account and cosmetics
 The account hub offers generated private aliases, inventory, six website themes, four avatars, and a free 50-coin daily claim (UTC, no streaks). New accounts start at 100 cosmetic coins. No cash purchases, wagers, loot boxes, trading or gameplay advantages. `arcade-social.sql` defines the additive private database schema and authenticated RPC. Coin prices and ownership are server-validated. Friends use expiring single-use invites, with blocking and no messaging or public user search. Ranked Tic-Tac-Toe and Connect Four validate turns and results in the database; repeated pairings within 15 minutes are unrated. Leaderboards are opt-in. `arcade-social-test.sql` is for rollback-only test transactions. Casual peer-hosted rounds are not ranked. UNO is the classic four-color 108-card game with automatic UNO calls, direct Wild Draw Four legality enforcement, and no stacking; Foono code and assets are not used.
+
+## 3D arcade (3.2 development branch)
+
+Choose **3D view** in the game header. The preference is saved locally, so returning players keep their selected view. The original 2D games remain available and are the first-visit default.
+
+| 3D view | Interaction |
+| --- | --- |
+| Connect Four | Select a column using the model or numbered controls; falling discs animate. |
+| Battleship | Move and rotate game tokens, select grid coordinates, lock your fleet and choose targets; only visible fleet state is rendered. |
+| Classic Tic-Tac-Toe | Select an empty square on the model or with the accessible square selector. |
+| Ultimate Tic-Tac-Toe | Active board and legal squares are highlighted; claimed boards display their winning mark. |
+| Chess | Distinct procedural pieces, selected-piece and legal-square highlights, accessible move selection and pawn promotion. |
+| Checkers | Select a legal piece and destination; crowned pieces and mandatory captures follow the original engine. |
+| UNO | Three-dimensional deck, discard, seat markers, visible hand cards and the original card/color controls. Supports the same 2–6-player modes. Hidden hands are never sent to the renderer. |
+| Gomoku | Place polished stones on a 15×15 intersection grid. |
+| Reversi | Legal squares are marked and scores reflect the original flipping engine. |
+| Dots & Boxes | Select empty edges and see completed boxes in player colors. |
+| Mini Golf | Tap the projected course to aim and putt. The table shows each ball and the cup. |
+| Pong | Move the paddle over the court or use the existing keyboard controls. |
+| Snake Duel | Steer with the direction buttons or keyboard. The board shows each snake, food and the current score. |
+| Draw & Guess | Sketch directly on the projected board. Guessing and turn privacy use the existing controls. |
+| Reaction Duel | The table signal changes with the round. Use the labeled controls to start and react. |
+| Party lobby | Use Walk for third-person view, First person for a closer view, and Overview to return. Move with arrows, WASD or the direction buttons. The host can select games from cabinets or the menu. |
+
+Choose Theme, Walnut, Slate, Onyx or Brass for the table finish. These free, local-only finishes don't grant account items or affect competitive game rules. Theme uses the current arcade accent. Camera presets and quality settings work across the 3D scenes. Drag board games to orbit within safe viewing limits. Pong, Draw & Guess and Mini Golf reserve pointer input for play. Tap or click to play. Rendering is on demand, not a continuous animation loop. Reduced-motion preferences disable disc animations. The real-time tables reuse their scene meshes between moves. Snake segments use instanced rendering. Pixel density is capped, and the renderer releases GPU resources on game changes. Module or WebGL failures leave the original controls available in 2D.
+
+Three.js r180 is loaded only when needed (MIT license). All geometry and card illustrations are original procedural assets. Existing game engines, private views, room permissions, score logic, account storage, ranked validation and party networking remain authoritative; no new backend or paid service is required.
+
+### Development checks
+
+- `npm test` runs the existing engine, authentication, UNO and party regression suites.
+- `npm run test:browser` runs the standard UI suite, mock six-tab multiplayer suite and pinned real-WebGL suite.
+- WebGL tests exercise all fifteen game views at desktop, 390px, 320px and landscape sizes, including game actions, pointer picking, camera orbit, rematches, table finishes, private state and dependency failure fallback.
+- The six-tab party browser test exercises movement in both directions, keyboard Pong, reconnect, spectator state, duplicate drawing actions, CPU guesses and private UNO and Draw & Guess views using a mock transport.
+- The tests use Chromium with software WebGL. Physical-device Safari, GPU performance and cross-network WebRTC require separate verification.
+
+### Boer Arcade roadmap
+
+- [x] All 15 library games have switchable 3D and 2D views, with desktop and mobile viewport regression coverage.
+- [x] Private parties have an overview and step-based third-person and first-person movement. Guests receive the other players' positions and chosen outfit colors. The existing menu remains available.
+- [x] Party host rejects replayed sequenced actions and binds lobby updates to the sender's assigned seat. Older clients can still send actions without sequence numbers.
+- [x] Show solo XP, levels and twelve milestones from existing records. XP is 25 per win, 15 per draw and 10 per loss. Each 100 XP advances one level. Existing guest and signed-in records supply progress without a database migration. XP has no effect on ranked ratings or cosmetic coins.
+- [x] Guests can sit at the central table to ready up, then stand up to cancel. The host starts the round through the existing ready gate. Remote avatar movement interpolates when reduced motion is off.
+- [x] All eight party variants have optional 3D views. Draw & Guess, UNO and Memory continue to render only visible player state.
+- [ ] Add more cabinet interactions, seating across multiple tables and lobby-to-game camera transitions.
+- [ ] Improve original models, lighting and shadows, card and victory animations, audio and slow-device performance. Measure performance on physical devices.
+- [ ] Expand cosmetics, including card designs, board skins, titles and room themes. Extend profiles, ranked coverage, achievements and match history.
+- [x] Party computer difficulty changes Reaction Rush timing, Mini Golf Party search, Snake Arena steering and Pong Doubles tracking.
+- [x] Medium and Hard Memory opponents use observed, publicly revealed tiles.
+- [ ] Improve computer trivia and drawing guesses.
+- [ ] Verify the authentication and cosmetic economy against a staging Supabase project. Run real cross-network sessions, including reconnects and latency checks, and test physical iPhone and Android devices.
+
+Keep changes on the development branch until its checks pass. No production publish is implied by a development commit.
+
+## 4.0 development checkpoint
+
+The development branch includes configurable 3D avatars and host-owned room styles, tested UNO animations, and persistent graphics settings. The PWA caches a public static application shell and supports compatible offline games. Online services and uncached external dependencies still need a connection. Install via the supported browser controls; physical-device installation is not yet verified. Bump the service-worker version whenever releasing changed public assets. Update installation waits for other arcade tabs to close. CI also runs disposable PostgreSQL security and transaction regressions. See [ROADMAP.md](ROADMAP.md) and [FINAL_REPORT.md](FINAL_REPORT.md) for verified scope and outstanding work. This is not a production release.
+
+
+### Connected world and puzzle collection
+
+The development branch now has a connected arcade and lounge, host-validated movement, interactive cabinets, saved wardrobe and room slots, accessible previews, room presets and fixed furniture positions. Three original 2D solo puzzles (2048, Sudoku and Word Guess) are available from the library and public offline shell. Board and camera animations, walking/sitting motion and optional victory particles respect reduced-motion settings. Inventory filters, achievements and final-board history extend existing account UI. Medium/Hard public-board solo AI has a cancellable worker with a synchronous fallback; see FINAL_REPORT.md for verification status. Production remains unchanged.
+
+### Additional local games (development)
+Layered Mahjong Solitaire and draw dominoes versus a computer have been added to the offline collection. New rule and browser tests cover their gameplay; see CI and FINAL_REPORT.md for verification status.

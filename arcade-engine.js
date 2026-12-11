@@ -132,6 +132,30 @@ if(s.id==='pong'&&s.running){let [x,y,vx,vy]=s.ball;const oldX=x;x+=vx;y+=vy;if(
 if(s.id==='snake'&&s.running){s.dir=s.next.map(d=>d.slice());let heads=s.snakes.map((a,p)=>[a[0][0]+s.dir[p][0],a[0][1]+s.dir[p][1]]);const eq=(a,b)=>a[0]===b[0]&&a[1]===b[1];let eats=heads.map(h=>eq(h,s.food)),dead=heads.map((h,p)=>h[0]<0||h[0]>=20||h[1]<0||h[1]>=16||eq(heads[0],heads[1])||s.snakes.some((a,q)=>a.slice(0,eats[q]?a.length:-1).some(b=>eq(h,b))));if(dead.some(Boolean)){s.winner=dead.every(Boolean)?3:dead[0]?2:1;s.running=false}else{for(let p=0;p<2;p++){s.snakes[p].unshift(heads[p]);if(!eats[p])s.snakes[p].pop();else s.score[p]++}if(eats.some(Boolean)){let choices=range(320).map(i=>[i%20,Math.floor(i/20)]).filter(h=>!s.snakes.some(a=>a.some(b=>eq(h,b))));if(!choices.length){s.winner=3;s.running=false}else s.food=choices[Math.floor(Math.random()*choices.length)]}}s.rev++;return true}
 return false}
 function view(s,p){let t=JSON.parse(JSON.stringify(s));if(s.id==='battleship'&&!s.winner){t.fleets[other(p)-1]=null;t.placements[other(p)-1]=null;}if(s.id==='draw'&&p!==s.drawer&&!s.winner)t.word=null;if(s.id==='reaction'&&s.phase==='wait')t.goAt=0;if(s.id==='uno'){t.counts=s.hands.map(h=>h.length);t.deckCount=s.deck.length;t.deck=null;t.hands=t.hands.map((h,i)=>i===p-1?h:null);t.discard=[s.discard[s.discard.length-1]];if(s.turn!==p)t.drawn=null;}return t}
-return {names,fresh,apply,tick,view,flips,checkMoves,chessGame,shipCells,fleetGrid,randomFleet,FLEET_SIZE,SHIP_COUNT:shipSpecs.length,unoColors,unoCard,unoCanPlay,unoMoves}
+// Networked views are host-owned, but malformed snapshots must never reach the renderer.
+function validView(s){
+ if(!s||typeof s!=='object'||Array.isArray(s)||!Object.hasOwn(names,s.id)||typeof s.round!=='string'||!s.round.length||s.round.length>100||!Number.isSafeInteger(s.rev)||s.rev<0)return false;
+ const limit=s.id==='uno'?s.players:2;
+ if(!Number.isInteger(limit)||limit<2||limit>6||!Number.isInteger(s.turn)||s.turn<1||s.turn>limit||!Number.isInteger(s.winner)||s.winner< -1||s.winner>Math.max(3,limit)||!Array.isArray(s.score)||s.score.length!==limit||s.score.some(n=>!Number.isFinite(n)||n<0))return false;
+ const array=(v,n,check=()=>true)=>Array.isArray(v)&&v.length===n&&v.every(check),digit=v=>Number.isInteger(v)&&v>=0&&v<=2,finite=v=>Number.isFinite(v),pair=v=>array(v,2,finite);
+ switch(s.id){
+  case 'classic':case 'ultimate':{const n=s.id==='classic'?1:9;return array(s.boards,n,b=>array(b,9,digit))&&array(s.claims,n,v=>Number.isInteger(v)&&v>=0&&v<=3)&&Number.isInteger(s.target)&&s.target>=-1&&s.target<n}
+  case 'connect':return array(s.a,42,digit);
+  case 'gomoku':return array(s.a,225,digit);
+  case 'reversi':return array(s.a,64,digit);
+  case 'checkers':return array(s.a,64,v=>Number.isInteger(v)&&Math.abs(v)<=2)&&Number.isInteger(s.chain)&&s.chain>=-1&&s.chain<64;
+  case 'chess':return Array.isArray(s.history)&&s.history.length<=2000&&s.history.every(v=>typeof v==='string'&&v.length<=16);
+  case 'dots':return array(s.h,20,digit)&&array(s.v,20,digit)&&array(s.box,16,digit);
+  case 'battleship':return ['placement','battle','done'].includes(s.phase)&&array(s.ready,2,v=>typeof v==='boolean')&&array(s.fleets,2,v=>v===null||array(v,100,n=>Number.isInteger(n)&&n>=0&&n<=5))&&array(s.placements,2,v=>v===null||Array.isArray(v)&&v.length===5&&!!fleetGrid(v))&&array(s.shots,2,v=>array(v,100,digit))&&array(s.sunk,2,v=>Array.isArray(v)&&v.length<=5);
+  case 'pong':return pair(s.y)&&array(s.ball,4,finite)&&typeof s.running==='boolean';
+  case 'snake':return array(s.snakes,2,v=>Array.isArray(v)&&v.length<=320&&v.every(pair))&&array(s.dir,2,pair)&&array(s.next,2,pair)&&pair(s.food)&&typeof s.running==='boolean';
+  case 'draw':return (s.word===null||typeof s.word==='string'&&s.word.length<=32)&&Array.isArray(s.strokes)&&s.strokes.length<=3500&&s.strokes.every(v=>array(v,4,finite))&&Number.isInteger(s.drawer)&&[1,2].includes(s.drawer);
+  case 'golf':return array(s.balls,2,pair)&&pair(s.hole)&&pair(s.strokes)&&array(s.done,2,v=>typeof v==='boolean');
+  case 'reaction':return ['idle','wait','go','done'].includes(s.phase)&&finite(s.goAt)&&finite(s.started);
+  case 'uno':return s.deck===null&&array(s.hands,limit,v=>v===null||Array.isArray(v)&&v.length<=108&&v.every(id=>!!unoCard(id)))&&array(s.counts,limit,v=>Number.isInteger(v)&&v>=0&&v<=108)&&array(s.discard,1,id=>!!unoCard(id))&&unoColors.includes(s.color)&&Number.isInteger(s.deckCount)&&s.deckCount>=0&&s.deckCount<=108;
+ }
+ return false
+}
+return {names,fresh,apply,tick,view,validView,ticWin,flips,checkMoves,chessGame,shipCells,fleetGrid,randomFleet,FLEET_SIZE,SHIP_COUNT:shipSpecs.length,unoColors,unoCard,unoCanPlay,unoMoves}
 })();
 if(typeof module!=='undefined')module.exports=Arcade;

@@ -3,11 +3,13 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "test": "node --test arcade.test.cjs arcade-ui.test.cjs test.js engine-reference.test.cjs arcade-auth.test.cjs uno.test.cjs party.test.cjs",
-    "test:browser": "node browser-check.cjs && node party-browser.cjs"
+    "test": "node --test arcade.test.cjs arcade-ui.test.cjs test.js engine-reference.test.cjs arcade-auth.test.cjs uno.test.cjs party.test.cjs puzzle.test.cjs",
+    "test:browser": "node browser-check.cjs && node party-browser.cjs && node three-browser.cjs && node pwa-browser.cjs && node puzzle-browser.cjs",
+    "benchmark": "node benchmark.cjs"
   },
   "devDependencies": {
     "chess.js": "1.4.0",
-    "playwright": "1.51.1"
+    "playwright": "1.55.1",
+    "three": "0.180.0"
   }
 }

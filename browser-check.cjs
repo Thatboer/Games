@@ -11,13 +11,26 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1
 browser=await chromium.launch({headless:true,args:['--no-sandbox']});fs.mkdirSync(path.join(root,'browser-screenshots'),{recursive:true});
 const ids=['classic','ultimate','connect','gomoku','dots','reversi','checkers','chess','battleship','pong','snake','draw','golf','reaction','uno'];
 for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:320,height:740},{width:430,height:932},{width:844,height:390},{width:912,height:420},{width:1366,height:768},{width:1920,height:1080}]){
-const context=await browser.newContext({viewport,hasTouch:viewport.width<700,isMobile:viewport.width<700,deviceScaleFactor:1});const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+const context=await browser.newContext({serviceWorkers:'block',viewport,hasTouch:viewport.width<700,isMobile:viewport.width<700,deviceScaleFactor:1});const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.route('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js',r=>r.fulfill({path:path.join(path.dirname(require.resolve('chess.js')),'../esm/chess.js'),contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));
 await page.route('https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js',r=>r.abort());
 await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm',r=>r.abort());
 await page.goto(url,{waitUntil:'load'});await page.locator('#catalog .tile').first().waitFor();assert.equal(await page.locator('#catalog .tile').count(),15);
 const noOverflow=async label=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),label+' horizontal overflow '+viewport.width);
 const fitsGame=async label=>{const violations=await page.evaluate(()=>{const errors=[];const game=document.getElementById('game'),surface=document.getElementById('surface');const r=surface.getBoundingClientRect();if(document.documentElement.scrollHeight>innerHeight+1)errors.push('document scroll');if(game.getBoundingClientRect().bottom>innerHeight+1)errors.push('game outside screen');if(surface.scrollHeight>surface.clientHeight+2)errors.push('surface overflow '+surface.scrollHeight+'/'+surface.clientHeight);for(const e of surface.querySelectorAll('button:not([hidden]),canvas,select,input,.fleet-grid,.promotion-control')){if(!e.getClientRects().length)continue;const b=e.getBoundingClientRect();if(b.height&&b.width&&(b.top<r.top-2||b.bottom>r.bottom+2||b.left<r.left-2||b.right>r.right+2))errors.push((e.id||e.className||e.tagName)+' outside stage');}return errors.slice(0,6)});assert.deepEqual(violations,[],label+' '+viewport.width+'x'+viewport.height)};
+if(viewport.width===390){
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.keyboard.press('Tab');
+ assert.equal(await page.evaluate(()=>document.activeElement?.className),'arcade-skip');
+ await page.keyboard.press('Enter');
+ assert.equal(await page.evaluate(()=>document.activeElement?.id),'arcadeMain');
+ await page.locator('#mobileGames').click();
+ assert.equal(await page.evaluate(()=>navScrollBehavior()),'instant');
+ assert.equal(await page.locator('#filters [data-category=all]').getAttribute('aria-pressed'),'true');
+ await page.locator('#mobileHome').click();
+ assert.equal(await page.evaluate(()=>scrollY),0);
+ await page.emulateMedia({reducedMotion:'no-preference'});
+}
 await noOverflow('home');assert.ok(await page.evaluate(()=>{const a=document.querySelector('.featured-copy').getBoundingClientRect(),b=document.querySelector('#featuredArt').getBoundingClientRect();return a.right<=b.left+2||a.bottom<=b.top+2||b.bottom<=a.top+2}),'featured art does not overlap its copy');assert.ok(await page.evaluate(()=>{const f=document.getElementById('filters').getBoundingClientRect();return [...document.querySelectorAll('#filters button')].every(e=>{const b=e.getBoundingClientRect();return b.left>=f.left-1&&b.right<=f.right+1&&b.bottom<=f.bottom+1})}),'all filter buttons fit');assert.equal(await page.locator('#catalog .tile-art svg').count(),15);assert.ok(await page.evaluate(()=>{const ids=[...document.querySelectorAll('svg [id]')].map(e=>e.id);return ids.length>=15&&new Set(ids).size===ids.length}),'unique SVG gradient/pattern IDs');assert.equal(await page.locator('#catalog .tile-modes').count(),15);assert.equal(await page.locator('#careerPlayed').textContent(),'0');assert.equal(await page.locator('#careerWinRate').textContent(),'N/A');assert.equal(await page.title(),'Boer Arcade');assert.equal(await page.locator('.boer-intro h1').textContent(),'Boer Arcade');await page.waitForFunction(()=>{const img=document.querySelector('.boer-hero-mark');return img.complete&&img.naturalWidth>0});assert.equal(await page.locator('.brand .boer-mark').count(),1);await page.waitForFunction(()=>{const img=document.querySelector('.brand .boer-mark');return img.complete&&img.naturalWidth>0});assert.equal(await page.locator('link[rel=icon]').getAttribute('href'),'boer-logo.svg?v=2');await page.locator('#code').fill('BAD');await page.locator('#join').click();assert.match(await page.locator('#homeMessage').textContent(),/6-character/);await page.locator('#code').fill('');await page.locator('#accountButton').click();await page.locator('#accountDialog[open]').waitFor();assert.ok(await page.locator('#emailLogin').isDisabled());await page.waitForFunction(()=>document.getElementById('accountNotice').textContent.includes('unavailable'));assert.equal(await page.locator('#accountForm').isVisible(),false);assert.ok(await page.locator('#googleLogin').isDisabled());await page.getByRole('button',{name:'Continue as guest',exact:true}).click();assert.equal(await page.locator('#accountDialog[open]').count(),0);
 await page.unroute('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm');
 await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm',r=>r.fulfill({contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:"export function createClient(){return {auth:{onAuthStateChange(){},getSession:async()=>({data:{session:null}}),signInWithOAuth:async options=>{window.testOAuth=options;return {error:null}}}}}"}));
@@ -66,6 +79,9 @@ if([320,390,844,1440].includes(viewport.width)){
  await page.getByRole('button',{name:'Daily reward collected',exact:true}).waitFor();
  assert.ok(await page.getByRole('button',{name:'Daily reward collected',exact:true}).isDisabled());
  const ocean=page.locator('.social-item').filter({hasText:'Ocean Blue'});
+ await page.getByRole('combobox',{name:'Shop inventory filter'}).selectOption('locked');assert.ok(await ocean.isVisible());
+ await page.getByRole('combobox',{name:'Shop inventory filter'}).selectOption('owned');assert.equal(await ocean.count(),0);
+ await page.getByRole('combobox',{name:'Shop inventory filter'}).selectOption('all');assert.equal(await ocean.locator('.social-theme-preview .sample-board i').count(),9);
  await ocean.getByRole('button',{name:'Unlock',exact:true}).click();
  await ocean.getByRole('button',{name:'Equip',exact:true}).click();
  await page.waitForFunction(()=>document.documentElement.dataset.arcadeTheme==='ocean');

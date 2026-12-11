@@ -34,3 +34,17 @@ for(const k of Object.keys(names)){startLocal(k,'local');verify(nodes.get('round
 startLocal('classic','local');role='host';ready=true;const events={};const wire={open:true,on(event,fn){events[event]=fn},send(){}};bind(wire,gen);state.winner=3;sync();const completed=state.round;events.data({type:'rematch',id:'classic',round:'stale'});verify(state.round===completed,'ignore stale');events.data({type:'rematch',id:'classic',round:completed});verify(state.round!==completed&&session[2]===1&&!state.winner,'remote rematch');const active=state.round;events.data({type:'rematch',id:'classic',round:completed});verify(state.round===active,'duplicate ignored');
 role='guest';ready=true;shown={...A.view(state,2),winner:1};let sent=null;conn={open:true,send(d){sent=d}};render();nodes.get('playAgain').onclick();verify(sent?.type==='rematch'&&sent.round===shown.round&&sent.id==='classic','guest requests rematch');ready=false;render();verify(nodes.get('playAgain').disabled,'disconnected guest disabled');
 `)(ids,Chess));
+
+test('legacy duel accepts valid actor-bound moves once and rejects malformed or stale guest state',()=>new Function('ids','Chess',harness+source+`
+const verify=(v,m)=>{if(!v)throw Error(m)};
+startLocal('draw','local');role='host';ready=true;state.drawer=2;sync();
+const events={},sent=[];const wire={open:true,on(event,fn){events[event]=fn},send(d){sent.push(d)}};bind(wire,gen);events.open();
+const move={type:'action',id:'draw',round:state.round,rev:state.rev,sequence:1,m:{type:'stroke',points:[0,0,1,1]}};
+events.data(move);verify(state.strokes.length===1,'valid stroke');events.data(move);verify(state.strokes.length===1,'duplicate rejected');
+events.data({...move,sequence:2,round:'stale'});verify(state.strokes.length===1,'stale round rejected');
+events.data({...move,sequence:2,m:{type:'stroke',points:[0,0,1,1],junk:'x'.repeat(5000)}});verify(state.strokes.length===1,'oversized message rejected');
+events.data({...move,sequence:2});verify(state.strokes.length===2,'valid second stroke');
+role='guest';shown=null;events.data({type:'state',s:{id:'classic',round:'x',rev:1},session:[0,0,0]});verify(shown===null,'malformed state rejected');
+const valid=A.fresh('classic');valid.round='ok';events.data({type:'state',s:A.view(valid,2),session:[0,0,0]});verify(shown?.id==='classic','valid snapshot accepted');
+events.data({type:'state',s:{...shown,rev:-1},session:[0,0,0]});verify(shown.rev===0,'invalid revision ignored');
+`)(ids,Chess));

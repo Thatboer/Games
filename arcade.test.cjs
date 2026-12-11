@@ -47,7 +47,34 @@ test('golf completed hole beats capped-out player',()=>{let s=A.fresh('golf');s.
 test('reaction protects scheduled time, false starts lose',()=>{let s=A.fresh('reaction');ok(A.apply(s,1,{type:'start'},0));eq(A.view(s,2).goAt,0);ok(A.apply(s,2,{type:'hit'},100));eq(s.winner,1);eq(s.ms,null)});
 test('reaction uses scheduled time even if tick is late',()=>{let s=A.fresh('reaction');ok(A.apply(s,1,{type:'start'},0));let at=s.goAt;ok(A.tick(s,at+75));ok(A.apply(s,2,{type:'hit'},at+200));eq(s.winner,2);eq(s.ms,200);s=A.fresh('reaction');ok(A.apply(s,1,{type:'start'},0));ok(A.apply(s,2,{type:'hit'},s.goAt+12));eq(s.ms,12);eq(s.winner,2)});
 for(const id of ['classic','ultimate','connect','gomoku','dots','reversi','checkers','battleship','golf'])test(id+' bot chooses legal moves at all difficulty levels',()=>{for(const level of ['easy','medium','hard']){let s=id==='battleship'?fleet():A.fresh(id);for(let i=0;i<4&&!s.winner;i++){let m=B.turn(s,level);ok(m);move(s,s.turn,m)}}});
+test('classic hard bot cannot lose from either seat',()=>{
+ for(const bot of [1,2]){
+  const seen=new Set();
+  function visit(state){
+   if(state.winner){assert.notEqual(state.winner,3-bot);return}
+   const key=state.boards[0].join('');
+   if(seen.has(key))return;
+   seen.add(key);
+   const actions=state.turn===bot?[B.turn(state,'hard')]:B.moves(state);
+   for(const action of actions){
+    const next=structuredClone(state);
+    assert.ok(A.apply(next,next.turn,action));
+    visit(next);
+   }
+  }
+  visit(A.fresh('classic'));
+ }
+});
 test('classic hard bot blocks immediate win',()=>{let s=A.fresh('classic');for(const [p,i] of [[1,0],[2,4],[1,1]])move(s,p,{b:0,i});eq(B.turn(s,'hard').i,2)});
 test('realtime bots generate legal paddle and direction actions',()=>{for(const level of ['easy','medium','hard']){let s=A.fresh('pong');move(s,1,{type:'start'});move(s,2,B.pong(s,level,100));s=A.fresh('snake');move(s,1,{type:'start'});move(s,2,B.snake(s,level))}});
 test('computer can draw every built-in word with valid coordinates',()=>{for(const word of ['apple','rocket','tree','cat','house','boat','moon','guitar','flower','pizza','kite','robot']){let s=A.fresh('draw');s.drawer=2;for(const points of B.drawing(word))move(s,2,{type:'stroke',points});ok(s.strokes.length)}});
 })(A,B,test,assert);
+
+test('network snapshot shape accepts every initial main game and rejects invalid core fields',()=>{
+ for(const id of Object.keys(A.names)){
+  const s=A.fresh(id);s.round='test-round';for(const seat of [1,2]){const v=A.view(s,seat);assert.ok(A.validView(v),id+' view '+seat);assert.equal(A.validView({...v,rev:-1}),false);assert.equal(A.validView({...v,round:123}),false)}
+ }
+ assert.equal(A.validView({id:'__proto__',round:'x',rev:0}),false);
+});
+
+test('Pong hard opponent predicts wall bounce using public ball state',()=>{const s=A.fresh('pong');s.ball=[560,287,4,7];s.y[1]=270;assert.equal(B.predictPong(s),271);assert.equal(B.pong(s,'hard',0).y,271);assert.equal(B.predictPong({...s,ball:[300,100,-4,2]}),150)});
