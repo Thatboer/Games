@@ -12,7 +12,7 @@
 <meta property="og:description" content="15 free games. Play solo or invite a friend.">
 <meta property="og:image" content="https://thatboer.github.io/Games/boer-logo.svg?v=2">
 <link rel="stylesheet" href="arcade.css?v=fit-1">
-<link rel="stylesheet" href="arcade-redesign.css?v=3.1-rc1">
+<link rel="stylesheet" href="arcade-redesign.css?v=3.1-rc2">
 <script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <script>window.chessReady=import("https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js").then(m=>{window.Chess=m.Chess;return true},()=>false)</script>
 <script defer src="arcade-engine.js?v=2.5-rc1"></script>
@@ -20,11 +20,11 @@
 <script defer src="arcade-art-v2.js"></script>
 <script defer src="arcade-visuals.js?v=2.1-rc1"></script>
 <script defer src="arcade-profile.js"></script>
-<script defer src="arcade-ui.js?v=3.1-rc1"></script>
+<script defer src="arcade-ui.js?v=3.1-rc2"></script>
 <script defer src="party-lobby.js?v=1"></script>
 <script defer src="party-games.js?v=1"></script>
 <script defer src="arcade-party.js?v=2"></script>
-<script defer src="arcade-3d.js?v=3"></script>
+<script defer src="arcade-3d.js?v=4"></script>
 <script defer src="auth-config.js"></script>
 <script defer src="arcade-social.js?v=1"></script>
 <script defer src="arcade-auth.js?v=boer-3"></script>
@@ -44,7 +44,7 @@
 <section class="dashboard" aria-label="Personal arcade record"><div class="dashboard-heading"><h2>Your solo record</h2><p id="profileNotice">Guest results saved on this device.</p></div><div class="career"><div><span>Rounds played</span><strong id="careerPlayed">0</strong></div><div><span>Wins</span><strong id="careerWins">0</strong></div><div><span>Losses</span><strong id="careerLosses">0</strong></div><div><span>Draws</span><strong id="careerDraws">0</strong></div><div><span>Win rate</span><strong id="careerWinRate">N/A</strong><div class="win-meter" aria-hidden="true"><span id="winMeter"></span></div></div></div></section><section id="recentSection" class="recent" hidden><h2>Recently played</h2><div id="recentList"></div></section>
 <div class="sectionhead" id="libraryHeading"><h2>Game library <span class="count" id="libraryCount">15</span></h2><input id="search" placeholder="Search games" aria-label="Search games" type="search"></div>
 <div class="preferences"><label>Play mode<select id="playMode"><option value="solo">Against computer</option><option value="local">Local multiplayer</option></select></label><label>Difficulty<select id="homeDifficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label></div>
-<div class="filters" id="filters" aria-label="Game categories"><button data-category="all" aria-pressed="true">All games</button><button data-category="strategy" aria-pressed="false">Strategy</button><button data-category="arcade" aria-pressed="false">Arcade</button><button data-category="casual" aria-pressed="false">Casual</button><button data-category="favorites" aria-pressed="false">Saved games</button></div><div id="catalog" class="catalog"></div><p id="emptyLibrary" hidden>No games match your search.</p>
+<div class="filters" id="filters" aria-label="Game categories"><button data-category="all" aria-pressed="true">All games</button><button data-category="3d" aria-pressed="false">3D games</button><button data-category="strategy" aria-pressed="false">Strategy</button><button data-category="arcade" aria-pressed="false">Arcade</button><button data-category="casual" aria-pressed="false">Casual</button><button data-category="favorites" aria-pressed="false">Saved games</button></div><div id="catalog" class="catalog"></div><p id="emptyLibrary" hidden>No games match your search.</p>
 </section>
 <section id="game" class="gamebox" hidden>
 <div class="toolbar"><button id="back" class="btn secondary">All games</button><select id="gameSelect" aria-label="Select game"></select><button id="newRound" class="btn primary">New round</button></div>
