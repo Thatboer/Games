@@ -1,6 +1,6 @@
 # Boer Arcade
 
-A free, static browser arcade with 14 games. Play against a computer, play locally with a friend, or use a private online room.
+A free, static browser arcade with 15 games. Play against a computer, play locally with a friend, or use a private online room.
 
 ## Play
 - Select Against computer (default) or Local two-player, choose a difficulty, and open any game.
@@ -55,5 +55,31 @@ The `frontend-redesign` branch ports the supplied self-contained design prototyp
 ## Arcade account and cosmetics
 The account hub offers generated private aliases, inventory, six website themes, four avatars, and a free 50-coin daily claim (UTC, no streaks). New accounts start at 100 cosmetic coins. No cash purchases, wagers, loot boxes, trading or gameplay advantages. `arcade-social.sql` defines the additive private database schema and authenticated RPC. Coin prices and ownership are server-validated. Friends use expiring single-use invites, with blocking and no messaging or public user search. Ranked Tic-Tac-Toe and Connect Four validate turns and results in the database; repeated pairings within 15 minutes are unrated. Leaderboards are opt-in. `arcade-social-test.sql` is for rollback-only test transactions. Casual peer-hosted rounds are not ranked. UNO is the classic four-color 108-card game with automatic UNO calls, direct Wild Draw Four legality enforcement, and no stacking; Foono code and assets are not used.
 
-## 3D boards
-Connect Four and Battleship have optional Three.js r180 views. Choose **3D view** in the game header. Column targets, fleet coordinate controls and pointer picking dispatch the same existing validated moves; no rule, room, profile or ranking changes. The renderer only receives the already-redacted visible state, never an opponent's hidden fleet. Quality and 2D/3D preferences are stored on-device. The 3D library loads only when needed; a failed module or WebGL context falls back to the original board. Assets are original procedural geometry. Three.js is MIT-licensed. See `three-browser.cjs` for real WebGL browser checks using a pinned npm copy of the renderer.
+## 3D arcade (3.0 development branch)
+
+Choose **3D view** in the game header. The preference is saved locally, so returning players keep their selected view. The original 2D games remain available and are the first-visit default.
+
+| 3D view | Interaction |
+| --- | --- |
+| Connect Four | Select a column using the model or numbered controls; falling discs animate. |
+| Battleship | Move and rotate game tokens, select grid coordinates, lock your fleet and choose targets; only visible fleet state is rendered. |
+| Classic Tic-Tac-Toe | Select an empty square on the model or with the accessible square selector. |
+| Ultimate Tic-Tac-Toe | Active board and legal squares are highlighted; claimed boards display their winning mark. |
+| Chess | Distinct procedural pieces, selected-piece and legal-square highlights, accessible move selection and pawn promotion. |
+| Checkers | Select a legal piece and destination; crowned pieces and mandatory captures follow the original engine. |
+| UNO | Three-dimensional deck, discard, seat markers, visible hand cards and the original card/color controls. Supports the same 2–6-player modes. Hidden hands are never sent to the renderer. |
+| Party lobby | Live seat status, game cabinets and the original host/guest controls. Hosts can select supported games by clicking their labeled cabinet. Other participants cannot change the host's selection. |
+
+Choose Theme, Walnut or Slate for the table finish. These free, local-only finishes don't grant account items or affect competitive game rules. Theme uses the current arcade accent. Camera presets and quality settings work across the 3D scenes. Rendering is on demand, not a continuous animation loop. Reduced-motion preferences disable disc animations. Geometry is reused within each scene, pixel density is capped, and the renderer releases GPU resources on game changes. Module or WebGL failures leave the original controls available in 2D.
+
+Three.js r180 is loaded only when needed (MIT license). All geometry and card illustrations are original procedural assets. Existing game engines, private views, room permissions, score logic, account storage, ranked validation and party networking remain authoritative; no new backend or paid service is required.
+
+### Development checks
+
+- `npm test` runs the existing engine, authentication, UNO and party regression suites.
+- `npm run test:browser` runs the standard UI suite, mock six-tab multiplayer suite and pinned real-WebGL suite.
+- WebGL tests exercise the seven game views at desktop, 390px, 320px and landscape sizes, including game actions, pointer picking, rematches, table finishes, private state and dependency failure fallback.
+- The six-tab party browser test exercises 3D lobby and UNO across separate private player views using a mock transport.
+- The lobby is a selectable 3D arcade scene, not a shared free-roaming world. The tests use Chromium with software WebGL; physical-device Safari, GPU performance and real cross-network WebRTC still require separate verification.
+
+Keep changes on the development branch until its checks pass. No production publish is implied by a development commit.
