@@ -95,7 +95,7 @@ Three.js r180 is loaded only when needed (MIT license). All geometry and card il
 - [x] All 15 library games have switchable 3D and 2D views, with desktop and mobile viewport regression coverage.
 - [x] Private parties have an overview and step-based third-person and first-person movement. Guests receive the other players' positions and chosen outfit colors. The existing menu remains available.
 - [x] Party host rejects replayed sequenced actions and binds lobby updates to the sender's assigned seat. Older clients can still send actions without sequence numbers.
-- [x] Show solo XP, levels and four milestones from existing records. XP is 25 per win, 15 per draw and 10 per loss. Each 100 XP advances one level. Existing guest and signed-in records supply progress without a database migration. XP has no effect on ranked ratings or cosmetic coins.
+- [x] Show solo XP, levels and twelve milestones from existing records. XP is 25 per win, 15 per draw and 10 per loss. Each 100 XP advances one level. Existing guest and signed-in records supply progress without a database migration. XP has no effect on ranked ratings or cosmetic coins.
 - [x] Guests can sit at the central table to ready up, then stand up to cancel. The host starts the round through the existing ready gate. Remote avatar movement interpolates when reduced motion is off.
 - [x] All eight party variants have optional 3D views. Draw & Guess, UNO and Memory continue to render only visible player state.
 - [ ] Add more cabinet interactions, seating across multiple tables and lobby-to-game camera transitions.
@@ -111,3 +111,8 @@ Keep changes on the development branch until its checks pass. No production publ
 ## 4.0 development checkpoint
 
 The development branch includes configurable 3D avatars and host-owned room styles, tested UNO animations, and persistent graphics settings. The PWA caches a public static application shell and supports compatible offline games. Online services and uncached external dependencies still need a connection. Install via the supported browser controls; physical-device installation is not yet verified. Bump the service-worker version whenever releasing changed public assets. Update installation waits for other arcade tabs to close. CI also runs disposable PostgreSQL security and transaction regressions. See [ROADMAP.md](ROADMAP.md) and [FINAL_REPORT.md](FINAL_REPORT.md) for verified scope and outstanding work. This is not a production release.
+
+
+### Connected world and puzzle collection
+
+The development branch now has a connected arcade and lounge, host-validated movement, interactive cabinets, saved wardrobe and room slots, accessible previews, room presets and fixed furniture positions. Three original 2D solo puzzles (2048, Sudoku and Word Guess) are available from the library and public offline shell. Board and camera animations, walking/sitting motion and optional victory particles respect reduced-motion settings. Inventory filters, achievements and final-board history extend existing account UI. Medium/Hard public-board solo AI has a cancellable worker with a synchronous fallback; see FINAL_REPORT.md for verification status. Production remains unchanged.

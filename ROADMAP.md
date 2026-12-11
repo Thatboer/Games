@@ -45,32 +45,32 @@ Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free compone
 - [ ] Improve UNO card designs
 - [x] Add animated card dealing
 - [x] Add animated card placement
-- [ ] Add animated board pieces
-- [ ] Add smooth camera transitions
-- [ ] Add optional particle effects
-- [ ] Add victory animations
+- [x] Add animated board pieces
+- [x] Add smooth camera transitions
+- [x] Add optional particle effects
+- [x] Add victory animations
 - [ ] Add improved sound effects
 - [ ] Add optional ambient music
 - [x] Preserve accessible 2D alternatives
 
 ## Phase 4 — Immersive multiplayer world
 
-- [ ] Expand the walkable arcade
-- [ ] Create multiple connected rooms
-- [ ] Add interactive doors
-- [ ] Add game cabinets
+- [x] Expand the walkable arcade
+- [x] Create multiple connected rooms
+- [x] Add interactive doors
+- [x] Add game cabinets
 - [x] Add interactive seating
 - [x] Add customizable game tables
 - [x] Add lounge areas
-- [ ] Improve avatar movement
-- [ ] Add walking and sitting animations
+- [x] Improve avatar movement
+- [x] Add walking and sitting animations
 - [ ] Improve camera collision
-- [ ] Add avatar collision
+- [x] Add avatar collision
 - [ ] Improve mobile movement controls
 - [ ] Add game invitations inside the lobby
 - [ ] Add smooth transitions into matches
 - [ ] Improve spectator experiences
-- [ ] Synchronize multiplayer interactions
+- [x] Synchronize multiplayer interactions
 
 ## Phase 5 — Avatar customization
 
@@ -82,8 +82,8 @@ Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free compone
 - [x] Add shoes
 - [x] Add accessories
 - [x] Add clothing color customization
-- [ ] Add avatar previews
-- [ ] Add saved outfits
+- [x] Add avatar previews
+- [x] Add saved outfits
 - [x] Synchronize equipped cosmetics
 - [x] Create an avatar customization interface
 
@@ -93,20 +93,20 @@ Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free compone
 - [x] Add wall colors
 - [x] Add flooring options
 - [x] Add lighting customization
-- [ ] Add furniture placement
-- [ ] Add decorative items
+- [x] Add furniture placement
+- [x] Add decorative items
 - [x] Add custom game tables
-- [ ] Add room presets
-- [ ] Add room previews
+- [x] Add room presets
+- [x] Add room previews
 - [x] Save room configurations
 - [x] Synchronize configurations with invited players
 - [x] Enforce room ownership permissions
 
 ## Phase 7 — Item shop and progression
 
-- [ ] Improve the existing cosmetic shop
-- [ ] Improve inventory management
-- [ ] Add cosmetic previews
+- [x] Improve the existing cosmetic shop
+- [x] Improve inventory management
+- [x] Add cosmetic previews
 - [ ] Add avatar clothing
 - [ ] Add table finishes
 - [ ] Add board themes
@@ -115,7 +115,7 @@ Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free compone
 - [ ] Add profile backgrounds
 - [ ] Add player titles
 - [ ] Add victory animations
-- [ ] Expand achievements
+- [x] Expand achievements
 - [ ] Expand player levels
 - [ ] Improve XP balancing
 - [ ] Add optional daily free rewards without missed-day penalties
@@ -124,7 +124,7 @@ Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free compone
 
 ## Phase 8 — Social features
 
-- [ ] Improve player profiles
+- [x] Improve player profiles
 - [ ] Improve friend lists
 - [ ] Add private friend invitations
 - [ ] Add online presence controls
@@ -144,7 +144,7 @@ Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free compone
 - [ ] Add private tournaments
 - [ ] Add tournament brackets
 - [ ] Add optional leaderboards
-- [ ] Add match history
+- [x] Add match history
 - [ ] Add game replay where practical
 - [ ] Add rematch options
 - [ ] Prevent fraudulent match results
@@ -180,9 +180,9 @@ Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free compone
 - [ ] Evaluate and implement Backgammon
 - [ ] Evaluate and implement Ludo
 - [ ] Evaluate and implement Mahjong Solitaire
-- [ ] Evaluate and implement Word Guess
-- [ ] Evaluate and implement Sudoku
-- [ ] Evaluate and implement 2048
+- [x] Evaluate and implement Word Guess
+- [x] Evaluate and implement Sudoku
+- [x] Evaluate and implement 2048
 
 ## Phase 12 — Multiplayer reliability
 
@@ -191,8 +191,8 @@ Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free compone
 - [ ] Handle host disconnections
 - [ ] Evaluate safe host migration
 - [ ] Improve latency handling
-- [ ] Prevent duplicate actions
-- [ ] Prevent illegal actions
+- [x] Prevent duplicate actions
+- [x] Prevent illegal actions
 - [ ] Prevent player impersonation
 - [ ] Prevent unauthorized room access
 - [ ] Validate all multiplayer messages
@@ -360,3 +360,53 @@ Boer Arcade 4.0 development checkpoint. 48/236 verified checklist items (20.3%).
 
 ### Exact next steps
 Finish static repository, account/auth and transport audits; review remaining loading paths and homepage. Complete graphics effects and board animations. Then implement connected lobby rooms, collision and navigation, wardrobe slots and dedicated previews, and room presets/furniture placement. Continue unchecked roadmap items, testing each batch. Keep final release QA open until the implementation is complete. Do not deploy or modify production.
+
+
+## Checkpoint: connected world, customization and puzzle expansion
+
+Boer Arcade 4.0 development checkpoint. 77/236 verified checklist items (32.6%), up from 48/236 (20.3%). 29 additional verified items. Checklist share is not a measure of total engineering effort or release readiness.
+
+### Phase progress
+1 — Existing system audit: 6/11 (54.5%)
+2 — Professional visual overhaul: 10/14 (71.4%)
+3 — Advanced 3D graphics: 9/17 (52.9%)
+4 — Immersive multiplayer world: 11/16 (68.8%)
+5 — Avatar customization: 12/12 (100.0%)
+6 — Personalized arcade rooms: 12/12 (100.0%)
+7 — Item shop and progression: 4/17 (23.5%)
+8 — Social features: 1/11 (9.1%)
+9 — Competitive gameplay: 1/12 (8.3%)
+10 — Advanced AI opponents: 0/15 (0.0%)
+11 — Additional games: 3/12 (25.0%)
+12 — Multiplayer reliability: 2/15 (13.3%)
+13 — Installable application: 5/11 (45.5%)
+14 — Performance optimization: 0/15 (0.0%)
+15 — Security: 1/14 (7.1%)
+16 — Complete quality assurance: 0/19 (0.0%)
+17 — Release preparation: 0/13 (0.0%)
+
+### Changes
+- Connected arcade and lounge with walkable doorway, four additional cabinets, host-validated movement, wall/furniture/avatar collision and bounded camera. Fixed dropped door requests by separating movement and doorway rate limits. Guest movement is authoritative rather than predictive.
+- Added wardrobe previews (accessible vector rendering), three local outfit slots, three room slots, named presets, three fixed furniture positions and decorative panels/neon. Old saves are normalized. No unrestricted furniture placement.
+- Added board-piece slides and placement effects, camera interpolation, avatar walking/sitting motion, press-and-hold movement and optional victory particles; reduced-motion behavior retained. Physical touch hardware is not yet tested.
+- Added three original 2D solo puzzles: 2048, uniquely solvable Sudoku (three difficulties), and five-letter Word Guess, with keyboard/touch controls and offline public-shell caching. The existing 15 main games and eight party variants remain. No new puzzle multiplayer or ranked integration.
+- Added 12 solo achievements, level progress, inventory ownership filters, theme previews, profile improvements, friends filtering and match-history final-board view. Existing XP/currency rules unchanged; final boards are not full replays.
+- Added legacy main-page duel sequencing, bounded messages and snapshot validation. Actor/round validation and duplicate rejection tested. Full transport and identity/reconnection audit remains open.
+- Added cancellable background worker for medium/hard public-board solo AI (eight games) with main-thread fallback and stale-result rejection, plus public-ball Pong impact prediction. Chess, party and hidden-information bots were not moved. Unit and database steps passed; browser/worker verification is pending. The AI checklist item remains open.
+
+### Verification
+- Full prior implementation: 121 unit tests, zero failures, 15 main games, eight mock party variants, six-tab multiplayer, WebGL/2D fallback, account mock UI, offline PWA and all three puzzles at four viewport sizes; isolated PostgreSQL and real role-boundary assertions passed.
+- Push: https://github.com/Thatboer/Games/actions/runs/48724705465
+- PR: https://github.com/Thatboer/Games/actions/runs/48724711238
+- Actual browser screenshot artifact: https://github.com/Thatboer/Games/actions/runs/48724705465/artifacts/16491717642
+- Worker update: https://github.com/Thatboer/Games/actions/runs/48725255446 (browser checks not yet confirmed).
+- No new device GPU benchmarks; no real cross-network multiplayer, live auth or production database tests. Earlier doorway-race and title-assertion failures were corrected and the subsequent full suite passed.
+
+### Handoff and next steps
+- Ten implementation/fix commits in this continuation, plus this checkpoint.
+- Latest full verified implementation before AI update: https://github.com/Thatboer/Games/commit/7983aff5f24b8e47dd470dfa4f4cfff77b722066
+- AI implementation: https://github.com/Thatboer/Games/commit/9e27cdc9055d287f9c0ea7f6c10e1c386542c499
+- Branch: https://github.com/Thatboer/Games/tree/arcade-3d
+- Draft PR: https://github.com/Thatboer/Games/pull/2
+- Production untouched: no merge, deployment or production Supabase changes.
+- Next: confirm worker browser checks if pending and repair any regressions; then complete cabinet-to-match transitions/spectators, improve the remaining game models and audio, expand AI and competitive/social features, and continue the additional-game list. Complete staging auth, transport, physical-device tests and final security/release checks before deployment.

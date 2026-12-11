@@ -1,20 +1,20 @@
 # INCOMPLETE — CONTINUATION REQUIRED
 
-Boer Arcade 4.0 development checkpoint. 48/236 verified checklist items (20.3%). Previous checkpoint: 15/236 (6.4%). Added 33 verified items, not a percentage of total engineering effort or release readiness.
+Boer Arcade 4.0 development checkpoint. 77/236 verified checklist items (32.6%), up from 48/236 (20.3%). 29 additional verified items. Checklist share is not a measure of total engineering effort or release readiness.
 
 ## Phase progress
 1 — Existing system audit: 6/11 (54.5%)
 2 — Professional visual overhaul: 10/14 (71.4%)
-3 — Advanced 3D graphics: 5/17 (29.4%)
-4 — Immersive multiplayer world: 3/16 (18.8%)
-5 — Avatar customization: 10/12 (83.3%)
-6 — Personalized arcade rooms: 8/12 (66.7%)
-7 — Item shop and progression: 0/17 (0.0%)
-8 — Social features: 0/11 (0.0%)
-9 — Competitive gameplay: 0/12 (0.0%)
+3 — Advanced 3D graphics: 9/17 (52.9%)
+4 — Immersive multiplayer world: 11/16 (68.8%)
+5 — Avatar customization: 12/12 (100.0%)
+6 — Personalized arcade rooms: 12/12 (100.0%)
+7 — Item shop and progression: 4/17 (23.5%)
+8 — Social features: 1/11 (9.1%)
+9 — Competitive gameplay: 1/12 (8.3%)
 10 — Advanced AI opponents: 0/15 (0.0%)
-11 — Additional games: 0/12 (0.0%)
-12 — Multiplayer reliability: 0/15 (0.0%)
+11 — Additional games: 3/12 (25.0%)
+12 — Multiplayer reliability: 2/15 (13.3%)
 13 — Installable application: 5/11 (45.5%)
 14 — Performance optimization: 0/15 (0.0%)
 15 — Security: 1/14 (7.1%)
@@ -22,31 +22,27 @@ Boer Arcade 4.0 development checkpoint. 48/236 verified checklist items (20.3%).
 17 — Release preparation: 0/13 (0.0%)
 
 ## Changes
-- Fixed UNO's first visible hand animation in pass-device play. Added deterministic assertions for deal/discard start and settle, same-hand refresh, and reduced motion.
-- Improved library card labels, mode descriptions, chess loading/error state, and accessible home graphics settings. Persist 2D/3D default, quality and table finish locally; WebGL remains lazy-loaded.
-- Added original procedural customizable 3D avatars: hair, hats, shirts, trousers, shoes, accessories and shirt colors. Validated options, saved current outfit locally, seat-bound cosmetics and host snapshots. No separate preview editor or multiple saved outfit slots yet.
-- Added host-controlled private room styling: wall, flooring, lighting, table finishes and lounge choices (sofa/plants). Saved current configuration locally and synchronized to guests. Guest override attempts are rejected. No free furniture placement, multiple connected rooms, named presets or separate room preview yet.
-- Added installable web-app manifest, SVG and 192/512 PNG icons, browser install controls and iOS instructions, public-shell-only service worker, versioned scope-specific caches, offline indicators, optional fullscreen control and guarded updates. Fixed cache canonical-home overwrite from a fragment URL. Offline local/solo tests passed. Native platform installation and fullscreen device behavior remain unverified; online services and external dependencies require connectivity.
-- Added isolated PostgreSQL CI service, real database-role permission assertions and rollback-only wallet/shop/friends/ranked regression tests. Reviewed private schema and auth command source; the complete database/auth/network audit and live staging tests remain open. No production credentials or database operations.
-- No new games, production database migrations, or paid services. Existing 15 main games and eight party variants retained. No new performance benchmark; prior Hard Classic Linux CPU median 117.70 to 6.47 ms, p95 153.08 to 8.08 ms remains the reference.
+- Connected arcade and lounge with walkable doorway, four additional cabinets, host-validated movement, wall/furniture/avatar collision and bounded camera. Fixed dropped door requests by separating movement and doorway rate limits. Guest movement is authoritative rather than predictive.
+- Added wardrobe previews (accessible vector rendering), three local outfit slots, three room slots, named presets, three fixed furniture positions and decorative panels/neon. Old saves are normalized. No unrestricted furniture placement.
+- Added board-piece slides and placement effects, camera interpolation, avatar walking/sitting motion, press-and-hold movement and optional victory particles; reduced-motion behavior retained. Physical touch hardware is not yet tested.
+- Added three original 2D solo puzzles: 2048, uniquely solvable Sudoku (three difficulties), and five-letter Word Guess, with keyboard/touch controls and offline public-shell caching. The existing 15 main games and eight party variants remain. No new puzzle multiplayer or ranked integration.
+- Added 12 solo achievements, level progress, inventory ownership filters, theme previews, profile improvements, friends filtering and match-history final-board view. Existing XP/currency rules unchanged; final boards are not full replays.
+- Added legacy main-page duel sequencing, bounded messages and snapshot validation. Actor/round validation and duplicate rejection tested. Full transport and identity/reconnection audit remains open.
+- Added cancellable background worker for medium/hard public-board solo AI (eight games) with main-thread fallback and stale-result rejection, plus public-ball Pong impact prediction. Chess, party and hidden-information bots were not moved. Unit and database steps passed; browser/worker verification is pending. The AI checklist item remains open.
 
 ## Verification
-- 111 unit tests passed, zero failed.
-- All 15 main games, eight party variants and software WebGL across four viewport sizes passed; six-tab mock party tests covered appearance/room sync and permission boundaries.
-- UNO animation timing, reduced motion, offline local/solo gameplay, public-cache exclusion for private API requests, and multi-tab update protection passed.
-- PostgreSQL isolated regression and role-boundary jobs passed.
-- Full implementation PR checks passed: https://github.com/Thatboer/Games/actions/runs/48718608496
-- Earlier complete combined CI with screenshots: https://github.com/Thatboer/Games/actions/runs/48718274535
-- Actual screenshots: https://github.com/Thatboer/Games/actions/runs/48718274535/artifacts/16487999453
+- Full prior implementation: 121 unit tests, zero failures, 15 main games, eight mock party variants, six-tab multiplayer, WebGL/2D fallback, account mock UI, offline PWA and all three puzzles at four viewport sizes; isolated PostgreSQL and real role-boundary assertions passed.
+- Push: https://github.com/Thatboer/Games/actions/runs/48724705465
+- PR: https://github.com/Thatboer/Games/actions/runs/48724711238
+- Actual browser screenshot artifact: https://github.com/Thatboer/Games/actions/runs/48724705465/artifacts/16491717642
+- Worker update: https://github.com/Thatboer/Games/actions/runs/48725255446 (browser checks not yet confirmed).
+- No new device GPU benchmarks; no real cross-network multiplayer, live auth or production database tests. Earlier doorway-race and title-assertion failures were corrected and the subsequent full suite passed.
 
-## Handoff
-- 31 implementation commits plus this documentation commit in this takeover session.
-- Latest verified implementation: https://github.com/Thatboer/Games/commit/5790eb4c8a18f84034872b6eb8581ab067849acc
+## Handoff and next steps
+- Ten implementation/fix commits in this continuation, plus this checkpoint.
+- Latest full verified implementation before AI update: https://github.com/Thatboer/Games/commit/7983aff5f24b8e47dd470dfa4f4cfff77b722066
+- AI implementation: https://github.com/Thatboer/Games/commit/9e27cdc9055d287f9c0ea7f6c10e1c386542c499
 - Branch: https://github.com/Thatboer/Games/tree/arcade-3d
 - Draft PR: https://github.com/Thatboer/Games/pull/2
-- Checklist: https://github.com/Thatboer/Games/blob/arcade-3d/ROADMAP.md
-- Production: nothing merged to main or deployed; production Supabase unchanged.
-- External blockers: staging Supabase unavailable; physical iOS/Android/desktop installation and GPU benchmarks, real cross-network multiplayer and live sign-in remain unverified.
-
-## Exact next steps
-Finish static repository, account/auth and transport audits; review remaining loading paths and homepage. Complete graphics effects and board animations. Then implement connected lobby rooms, collision and navigation, wardrobe slots and dedicated previews, and room presets/furniture placement. Continue unchecked roadmap items, testing each batch. Keep final release QA open until the implementation is complete. Do not deploy or modify production.
+- Production untouched: no merge, deployment or production Supabase changes.
+- Next: confirm worker browser checks if pending and repair any regressions; then complete cabinet-to-match transitions/spectators, improve the remaining game models and audio, expand AI and competitive/social features, and continue the additional-game list. Complete staging auth, transport, physical-device tests and final security/release checks before deployment.
