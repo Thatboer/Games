@@ -12,7 +12,7 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  await p.route('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js',r=>r.fulfill({path:path.join(path.dirname(require.resolve('chess.js')),'../esm/chess.js'),contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));
  await p.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm',r=>r.abort());
  await p.goto(url);await p.locator('#catalog .tile').first().waitFor();
- await p.getByRole('button',{name:'3D games',exact:true}).click();assert.equal(await p.locator('#catalog .tile').count(),10);assert.equal(await p.locator('#catalog .three-chip').count(),10);await p.getByRole('button',{name:'All games',exact:true}).click();assert.equal(await p.locator('#catalog .tile').count(),15);
+ await p.getByRole('button',{name:'3D games',exact:true}).click();assert.equal(await p.locator('#catalog .tile').count(),15);assert.equal(await p.locator('#catalog .three-chip').count(),15);await p.getByRole('button',{name:'All games',exact:true}).click();assert.equal(await p.locator('#catalog .tile').count(),15);
  const fit=async label=>{const result=await p.evaluate(()=>{const root=document.getElementById('surface'),r=root.getBoundingClientRect(),canvas=root.querySelector('canvas');return {width:document.documentElement.scrollWidth,viewportWidth:innerWidth,height:document.documentElement.scrollHeight,viewportHeight:innerHeight,rootHeight:root.clientHeight,scroll:root.scrollHeight,canvas:canvas&&[canvas.clientWidth,canvas.clientHeight],outside:[...root.querySelectorAll('button,select,canvas')].filter(e=>{const b=e.getBoundingClientRect();return b.width>0&&b.height>0&&(b.left<r.left-2||b.right>r.right+2||b.top<r.top-2||b.bottom>r.bottom+2)}).map(e=>e.textContent||e.className)}});assert.ok(result.width<=result.viewportWidth+1&&result.height<=result.viewportHeight+1&&result.scroll<=result.rootHeight+2&&result.canvas?.[0]>50&&result.canvas?.[1]>50&&result.outside.length===0,label+': '+JSON.stringify(result))};
  await p.evaluate(()=>startLocal('connect','local'));
  await p.locator('#view3D').click();await p.locator('.arcade-three-canvas').waitFor({timeout:20000});
@@ -81,8 +81,38 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  await p.evaluate(()=>startLocal('uno','solo'));await p.locator('.arcade-three-canvas').waitFor();await fit('UNO '+viewport.width);
  assert.equal(await p.evaluate(()=>shown.hands.filter(Boolean).length),1);await p.getByRole('button',{name:'Draw card',exact:true}).click();assert.equal(await p.evaluate(()=>state.hands[0].length),8);
  await p.screenshot({path:path.join(root,'browser-screenshots','3d-uno-'+viewport.width+'.png')});
+ for(const id of ['pong','snake','draw','golf','reaction']){
+  await p.evaluate(id=>startLocal(id,'local'),id);
+  const table=p.locator('.three-arena .arcade-three-canvas');
+  await table.waitFor();await fit(id+' '+viewport.width);
+  if(id==='pong'||id==='snake'){
+   await p.getByRole('button',{name:'Start',exact:true}).click();
+   await p.waitForFunction(()=>state.running&&state.rev>=2);
+   assert.equal(await table.count(),1);
+  }
+  if(id==='draw'){
+   const r=await table.boundingBox();
+   await p.mouse.move(r.x+r.width*.45,r.y+r.height*.50);await p.mouse.down();
+   await p.mouse.move(r.x+r.width*.55,r.y+r.height*.51,{steps:4});await p.mouse.up();
+   assert.ok(await p.evaluate(()=>state.strokes.length>0),'Drawing on the projected board');
+  }
+  if(id==='golf'){
+   await table.click();
+   assert.equal(await p.evaluate(()=>state.strokes[0]),1,'Putt on the projected course');
+  }
+  if(id==='reaction'){
+   await p.getByRole('button',{name:'Start duel'}).click();
+   await p.getByRole('button',{name:'Player 1 tap'}).click();
+   assert.ok(await p.evaluate(()=>state.winner),'Reaction input completes the round');
+  }
+  await p.screenshot({path:path.join(root,'browser-screenshots','3d-'+id+'-'+viewport.width+'.png')});
+  await p.locator('#view3D').click();
+  assert.equal(await table.count(),0);
+  if(id!=='reaction')assert.ok(await p.locator('#arena').isVisible());
+  await p.locator('#view3D').click();
+ }
  await p.locator('#view3D').click();assert.equal(await p.locator('.arcade-three-canvas').count(),0);
- assert.deepEqual(errors,[]);console.log('Real WebGL ten games, game actions, camera orbit, privacy and 2D fallback passed at '+viewport.width+'x'+viewport.height);await c.close();
+ assert.deepEqual(errors,[]);console.log('Real WebGL fifteen games, game actions, camera orbit, privacy and 2D fallback passed at '+viewport.width+'x'+viewport.height);await c.close();
  }
  const c=await browser.newContext({viewport:{width:390,height:844}});const p=await c.newPage();
  await p.route('https://cdn.jsdelivr.net/npm/three@0.180.0/build/**',r=>r.abort());await p.route('https://cdn.jsdelivr.net/npm/**',r=>r.abort());

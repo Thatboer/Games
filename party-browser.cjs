@@ -25,6 +25,16 @@ await host.locator('#view3D').click();assert.equal(await host.locator('.three-lo
 
 const guests=[];for(let i=0;i<5;i++){const p=await tab();await p.locator('#code').fill(code);await p.locator('#partyJoin').click();await p.getByRole('button',{name:'Ready up',exact:true}).waitFor();guests.push(p)}
 await host.waitForFunction(()=>document.querySelectorAll('.party-person').length===6);
+await host.locator('#view3D').click();await host.getByRole('button',{name:'Walk',exact:true}).click();
+await host.getByRole('button',{name:'Forward',exact:true}).click();
+await guests[0].waitForFunction(()=>window.arcadeParty.lobbyMotion().poses.get(1)?.z<2.55);
+await host.getByRole('button',{name:'First person',exact:true}).click();
+await host.screenshot({path:path.join(__dirname,'browser-screenshots','3d-party-first-person-390.png')});
+await guests[0].locator('#view3D').click();await guests[0].getByRole('button',{name:'Walk',exact:true}).click();
+await guests[0].getByRole('button',{name:'Turn right',exact:true}).click();
+await host.waitForFunction(()=>window.arcadeParty.lobbyMotion().poses.get(2)?.heading===1);
+await guests[0].locator('#view3D').click();await host.locator('#view3D').click();
+
 const extra=await tab();await extra.locator('#code').fill(code);await extra.locator('#partyJoin').click();await extra.waitForFunction(()=>document.getElementById('message').textContent.includes('full'));await extra.close();
 await host.getByRole('button',{name:'Start game',exact:true}).click();await host.waitForFunction(()=>document.getElementById('message').textContent.includes('ready'));
 for(const p of guests)await p.getByRole('button',{name:'Ready up',exact:true}).click();
@@ -49,10 +59,30 @@ await host.waitForFunction(()=>!document.getElementById('status').textContent.in
 await host.locator('#back').click();await host.getByRole('combobox',{name:'Party game'}).selectOption('classic');for(const p of guests){await p.getByRole('button',{name:'Ready up',exact:true}).waitFor();await p.getByRole('button',{name:'Ready up',exact:true}).click()}
 await host.waitForFunction(()=>document.querySelectorAll('.party-ready[data-ready=true]').length===6);await host.getByRole('button',{name:'Start game',exact:true}).click();await guests[4].waitForFunction(()=>document.getElementById('gameName').textContent==='Party spectator');assert.equal(await guests[4].evaluate(()=>shown),null);
 await host.locator('.classic .cell').nth(0).click();await guests[0].waitForFunction(()=>shown?.boards[0][0]===1);await guests[0].locator('.classic .cell').nth(4).click();await host.waitForFunction(()=>shown?.boards[0][4]===2);
+await host.locator('#back').click();
+await host.getByRole('combobox',{name:'Party game'}).selectOption('draw');
+for(const p of guests)await p.getByRole('button',{name:'Ready up',exact:true}).click();
+await host.waitForFunction(()=>document.querySelectorAll('.party-ready[data-ready=true]').length===6);
+await host.getByRole('button',{name:'Start game',exact:true}).click();
+await guests[0].waitForFunction(()=>shown?.id==='draw');
+assert.equal(await guests[0].evaluate(()=>shown.word),null);
+await guests[0].evaluate(()=>{
+ const wire=[...window.testPeer.wires.values()].find(c=>c.open);
+ const send=wire.send.bind(wire);
+ wire.send=data=>{send(data);if(data.type==='action')send(data)};
+});
+await guests[0].locator('#guess').fill('not a match');
+await guests[0].getByRole('button',{name:'Guess',exact:true}).click();
+await host.waitForFunction(()=>state.guesses>0);await host.waitForTimeout(100);
+assert.equal(await host.evaluate(()=>state.guesses),1,'A repeated continuous move counts once');
 await host.locator('#back').click();for(const p of guests)await p.locator('#partyExit').click();
 await host.waitForFunction(()=>document.querySelectorAll('.party-ready').length===6);
 while(await host.getByRole('button',{name:'Remove',exact:true}).count())await host.getByRole('button',{name:'Remove',exact:true}).first().click();
 for(let i=0;i<5;i++)await host.getByRole('button',{name:'Add computer',exact:true}).click();
+await host.getByRole('combobox',{name:'Party game'}).selectOption('draw');
+await host.getByRole('button',{name:'Start game',exact:true}).click();
+await host.waitForFunction(()=>state?.guesses>0,{},{timeout:5000});
+await host.locator('#back').click();
 for(const k of ['groupReaction','groupGolf','groupDraw','groupSnake','groupPong','memory','quiz','rps']){
  await host.getByRole('combobox',{name:'Party game'}).selectOption(k);await host.getByRole('button',{name:'Start game',exact:true}).click();await host.waitForFunction(k=>shown?.id===k,k);
  for(const viewport of [{width:390,height:844},{width:320,height:740},{width:844,height:390}]){await host.setViewportSize(viewport);assert.ok(await host.evaluate(()=>{const r=document.getElementById('surface');return document.documentElement.scrollHeight<=innerHeight+1&&document.documentElement.scrollWidth<=innerWidth+1&&r.scrollHeight<=r.clientHeight+2}),k+' '+viewport.width)}

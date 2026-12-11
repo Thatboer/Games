@@ -13,6 +13,8 @@ test('guest and authenticated users have isolated favorites, results and setting
  assert.deepEqual(profile(storage,['classic','chess']).data.favorites,['classic']);
  assert.deepEqual(profile(storage,['classic','chess'],'uid-A').totals(),{wins:0,losses:1,draws:0});
  assert.deepEqual(profile(storage,['classic','chess'],'uid-B').totals(),{wins:0,losses:0,draws:1});
+ assert.deepEqual(profile(storage,['classic','chess']).progression(),{xp:25,level:1,achievements:['First round','First win']});
+ assert.deepEqual(profile(storage,['classic','chess'],'uid-A').progression(),{xp:10,level:1,achievements:['First round']});
  assert.equal(profile(storage,['classic','chess'],'uid-A').data.settings.difficulty,'hard');
  assert.equal(profile(storage,['classic','chess']).data.settings.difficulty,'medium');
 });

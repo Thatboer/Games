@@ -516,3 +516,13 @@ body>header nav{gap:16px}
 .arcade-three-canvas:active{cursor:grabbing}
 
 #home .mode-chip.three-chip{color:var(--purple);border-color:var(--accent);font-weight:750;background:var(--s2)}
+
+#game #surface > .three-arena{height:auto;min-height:90px}
+#game #surface > .three-arena .arcade-three-stage{min-height:60px}
+#game #surface > .three-arena .arcade-three-canvas{max-width:none;border:0}
+#game #surface:has(> .three-arena) .reaction{min-height:36px;font-size:14px}
+#game #surface .three-lobby-movement{display:flex;justify-content:center;flex-wrap:wrap;gap:4px}
+#game #surface .three-lobby-movement .btn{min-height:30px;padding:4px 8px;font-size:11px}
+#game #surface .three-lobby-stage.walking{height:clamp(214px,36dvh,340px)}
+#game #surface .three-lobby-movement select{min-height:30px;padding:4px 8px;font-size:11px}
+#home #careerProgress{color:var(--purple)}
