@@ -409,6 +409,33 @@ function stationLabel(a,x,y,z,label){
  const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;
  return mesh(a,new T.PlaneGeometry(.86,.41),new T.MeshBasicMaterial({map:texture}),x,y,z)
 }
+const avatarColors={violet:0x8f00ff,teal:0x28afa5,navy:0x2a3b68,ivory:0xe6e2d8};
+function avatarModel(a,person,shade,chair){
+ const appearance=PartyLobby.cleanAppearance(person.appearance)||PartyLobby.defaultAppearance();
+ const player=new T.Group(),coat=material(avatarColors[appearance.shirtColor]??shade),visor=material(0x171123,.25,.65);
+ const skin=material(0xaeb7cf,.44,.15),hair=material(0x40364f),hat=material(0x57506e),pants=material({charcoal:0x34313e,denim:0x345676,sand:0x9e8664}[appearance.trousers]),shoes=material({black:0x171921,white:0xe5e5ec,violet:0x8f00ff}[appearance.shoes]),trim=material(0xc7bbdf,.35,.1);
+ const part=(g,m,x,y,z)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;player.add(o);return o};
+ const cub=(w,h,d,m,x,y,z)=>part(new T.BoxGeometry(w,h,d),m,x,y,z);
+ const y=chair?.5:0,bodyY=.65+y,headY=1.05+y;
+ part(new T.CapsuleGeometry(.19,.31,4,12),coat,0,bodyY,0);
+ part(new T.SphereGeometry(.22,20,14),skin,0,headY,0);
+ cub(.32,.11,.13,visor,0,headY,-.17);
+ for(const side of [-1,1]){
+  const arm=part(new T.CapsuleGeometry(.075,.25,4,8),coat,side*.24,bodyY-.02,0);arm.rotation.z=side*.13;
+  if(chair){const thigh=cub(.15,.13,.31,pants,side*.095,.55,-.13);cub(.14,.28,.14,pants,side*.095,.38,-.24);cub(.16,.09,.23,shoes,side*.095,.20,-.29)}
+  else{cub(.15,.34,.16,pants,side*.095,.29,0);cub(.16,.10,.25,shoes,side*.095,.075,-.04)}
+ }
+ if(appearance.shirt==='jacket'){cub(.035,.31,.025,trim,0,bodyY,-.19);cub(.08,.07,.03,trim,.09,bodyY+.07,-.19)}
+ if(appearance.shirt==='hoodie'){const hood=part(new T.TorusGeometry(.18,.052,8,22),coat,0,headY-.19,.06);hood.rotation.x=Math.PI/2;cub(.16,.11,.03,trim,0,bodyY-.10,-.18)}
+ if(appearance.hair==='crest'){for(let i=0;i<3;i++)part(new T.BoxGeometry(.075,.12,.27),hair,(i-1)*.065,headY+.19,.02)}
+ if(appearance.hair==='swept'){const sweep=part(new T.SphereGeometry(.20,16,10),hair,0,headY+.12,.03);sweep.scale.set(1,.55,.92);sweep.rotation.z=-.25}
+ if(appearance.hat==='cap'){part(new T.CylinderGeometry(.225,.23,.09,24),hat,0,headY+.205,0);cub(.25,.035,.21,hat,0,headY+.17,-.20)}
+ if(appearance.hat==='beanie'){const top=part(new T.SphereGeometry(.225,16,12),hat,0,headY+.12,0);top.scale.y=.7;part(new T.CylinderGeometry(.228,.228,.045,24),trim,0,headY+.11,0)}
+ if(appearance.accessory==='headphones'){const band=part(new T.TorusGeometry(.235,.035,8,24,Math.PI),trim,0,headY,0);for(const side of [-1,1])cub(.065,.16,.15,visor,side*.225,headY,0)}
+ if(appearance.accessory==='backpack'){cub(.28,.35,.13,visor,0,bodyY,.19);cub(.20,.19,.035,trim,0,bodyY,.27)}
+ player.userData={chair:chair||null,color:shade,coat,shirtColor:appearance.shirtColor,spawn:{x:(person.seat-3.5)*.68,z:2.55,heading:0},appearance};
+ a.world.add(player);return player
+}
 function lobbyMotion(){
  const a=active;if(!a?.avatars)return;
  const {seat,poses,initial}=window.arcadeParty.lobbyMotion();
@@ -416,7 +443,7 @@ function lobbyMotion(){
  for(const [n,avatar] of a.avatars){
   const p=poses.get(n)||(n===seat?{...initial,outfit}:avatar.userData.spawn);
   const {x,z,heading}=avatar.userData.chair||p;
-  avatar.userData.coat.color.set(outfitColors[p.outfit]??avatar.userData.color);
+  avatar.userData.coat.color.set(avatarColors[avatar.userData.shirtColor]??outfitColors[p.outfit]??avatar.userData.color);
   avatar.rotation.y=-heading*Math.PI/2;
   avatar.visible=!(n===seat&&a.walkMode===2);
   if(!avatar.userData.positioned||n===seat||reduced()){
@@ -442,8 +469,28 @@ function lobby(root,info){
  try{
   const a=setup('party-lobby','lobby'),panel=root.querySelector('.party-lobby');if(!panel)return;
   const selector=panel.querySelector('select[aria-label="Party game"]'),opts=selector?[...selector.options]:[];
-  const rim=material(tableColor()),floor=material(0x201c30),seat=material(0x4c3c6a),ready=material(0x38a78d);
-  box(a,10,.3,6,0,-.22,0,rim);box(a,9.65,.06,5.65,0,-.02,0,floor);
+  const style=PartyLobby.cleanRoomStyle(info.roomStyle)||PartyLobby.defaultRoomStyle();
+  const wallColor={violet:0x332148,onyx:0x20232b,midnight:0x1a2947}[style.walls];
+  const floorColor={slate:0x28283b,walnut:0x5a4036,grid:0x202332}[style.floor];
+  const rim=material(style.table==='theme'?tableColor():tableFinishes[style.table]),floor=material(floorColor,.78,0),seat=material(0x4c3c6a),ready=material(0x38a78d),wall=material(wallColor,.8,0);
+  a.key.color.set(style.lighting==='warm'?0xffc798:style.lighting==='cool'?0xc3deff:0xe3c8ff);
+  a.canvas.dataset.roomStyle=JSON.stringify(style);a.canvas.dataset.avatarStyles=JSON.stringify(info.seats.filter(p=>!p.bot&&p.online).map(p=>({seat:p.seat,appearance:PartyLobby.cleanAppearance(p.appearance)||PartyLobby.defaultAppearance()})));
+  box(a,10,.3,6.9,0,-.22,-.35,rim);box(a,9.65,.06,6.55,0,-.02,-.35,floor);
+  box(a,9.65,1.6,.12,0,.8,-3.58,wall);
+  for(const side of [-1,1]){box(a,.12,.55,6.55,side*4.84,.26,-.35,wall);box(a,2.3,.035,.025,side*2.5,1.47,-3.5,new T.MeshBasicMaterial({color:0x8f00ff}))}
+  if(style.floor==='grid'||style.floor==='walnut'){
+   const grout=material(style.floor==='grid'?0x433b59:0x392c26,.85,0);
+   for(let x=-4;x<=4;x++)box(a,.016,.012,6.4,x,.02,-.35,grout);
+   if(style.floor==='grid')for(let z=-3;z<=2;z++)box(a,9.4,.012,.016,0,.02,z,grout)
+  }
+  if(style.lounge==='sofa'){
+   const fabric=material(0x625079,.9,0);box(a,2.4,.22,.52,0,.24,-3.05,fabric);box(a,2.4,.57,.15,0,.49,-3.30,fabric);
+   for(const side of [-1,1])box(a,.18,.34,.52,side*1.14,.43,-3.05,fabric)
+  }
+  if(style.lounge==='plants'){
+   const pot=material(0xa28772),leaf=material(0x477e64,.85,0);
+   for(const side of [-1,1]){mesh(a,new T.CylinderGeometry(.18,.13,.3,16),pot,side*2.8,.15,-3.05);for(let i=0;i<5;i++){const m=mesh(a,new T.SphereGeometry(.17,10,8),leaf,side*2.8+Math.cos(i*1.26)*.15,.46+Math.sin(i*2)*.08,-3.05+Math.sin(i*1.26)*.1);m.scale.y=1.7}}
+  }
   box(a,3.5,.5,2.5,0,.3,0,rim);
   box(a,3.58,.025,2.58,0,.56,0,material(0x7650a9,.24,.61));
   const trim=new T.MeshBasicMaterial({color:0x8f00ff});
@@ -470,12 +517,8 @@ function lobby(root,info){
    a.avatars=new Map();a.walkMode ||= 0;
    const shades=[0xb463ff,0x5ad2c9,0xcf7b9b,0xe9ad62,0x7797ed,0xa6ca6e];
    for(const person of info.seats.filter(s=>s.online&&!s.bot)){
-    const player=new T.Group(),coat=material(shades[person.seat-1]),visor=material(0x171123,.25,.65);
-    const body=new T.Mesh(new T.CapsuleGeometry(.21,.27,4,8),coat);body.position.y=.48;
-    const head=new T.Mesh(new T.SphereGeometry(.23,12,10),coat);head.position.y=.93;
-    const face=new T.Mesh(new T.BoxGeometry(.31,.10,.13),visor);face.position.set(0,.95,-.17);
-    player.add(body,head,face);if(person.ready&&person.seat!==1)player.userData.chair=chairAt(person.seat);player.userData.color=shades[person.seat-1];player.userData.coat=coat;player.userData.spawn={x:(person.seat-3.5)*.68,z:2.55,heading:0};
-    a.avatars.set(person.seat,player);a.world.add(player)
+    const player=avatarModel(a,person,shades[person.seat-1],person.ready&&person.seat!==1?chairAt(person.seat):null);
+    a.avatars.set(person.seat,player)
    }
    const move=key=>{
     if(!a.walkMode||info.seats.some(s=>s.seat===localSeat&&s.seat!==1&&s.ready))return;
