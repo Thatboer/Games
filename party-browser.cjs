@@ -33,6 +33,27 @@ await host.screenshot({path:path.join(__dirname,'browser-screenshots','3d-party-
 await guests[0].locator('#view3D').click();await guests[0].getByRole('button',{name:'Walk',exact:true}).click();
 await guests[0].getByRole('button',{name:'Turn right',exact:true}).click();
 await host.waitForFunction(()=>window.arcadeParty.lobbyMotion().poses.get(2)?.heading===1);
+ // The wardrobe works from the accessible panel and reaches another player's renderer.
+ await guests[0].locator('.party-customize summary').filter({hasText:'Avatar wardrobe'}).click();
+ await guests[0].getByRole('combobox',{name:'Avatar wardrobe Hat',exact:true}).selectOption('cap');
+ await guests[0].getByRole('combobox',{name:'Avatar wardrobe Shirt',exact:true}).selectOption('hoodie');
+ await guests[0].getByRole('combobox',{name:'Avatar wardrobe Shirt color',exact:true}).selectOption('teal');
+ await guests[0].getByRole('combobox',{name:'Avatar wardrobe Accessory',exact:true}).selectOption('headphones');
+ await guests[0].getByRole('button',{name:'Save outfit',exact:true}).click();
+ await host.waitForFunction(()=>JSON.parse(document.querySelector('.three-lobby-stage canvas')?.dataset.avatarStyles||'[]').some(p=>p.seat===2&&p.appearance.hat==='cap'&&p.appearance.shirt==='hoodie'&&p.appearance.accessory==='headphones'));
+ assert.equal(await guests[0].evaluate(()=>JSON.parse(localStorage.getItem('boer.arcade.avatar.v1')).shirtColor),'teal');
+ await host.locator('.party-customize summary').filter({hasText:'Private room style'}).click();
+ await host.getByRole('combobox',{name:'Private room style Walls',exact:true}).selectOption('midnight');
+ await host.getByRole('combobox',{name:'Private room style Floor',exact:true}).selectOption('walnut');
+ await host.getByRole('combobox',{name:'Private room style Lighting',exact:true}).selectOption('warm');
+ await host.getByRole('combobox',{name:'Private room style Lounge furniture',exact:true}).selectOption('sofa');
+ await host.getByRole('button',{name:'Save room style',exact:true}).click();
+ await guests[0].waitForFunction(()=>{const d=document.querySelector('.three-lobby-stage canvas')?.dataset.roomStyle;return d&&JSON.parse(d).walls==='midnight'&&JSON.parse(d).lounge==='sofa'});
+ assert.equal(await guests[0].locator('.party-customize summary').filter({hasText:'Private room style'}).count(),0);
+ await guests[0].evaluate(()=>{const c=[...window.testPeer.wires.values()][0];c.send({type:'roomStyle',style:{...PartyLobby.defaultRoomStyle(),walls:'onyx'}});c.send({type:'appearance',seat:1,appearance:{...PartyLobby.defaultAppearance(),hat:'<script>'}})});
+ await host.waitForTimeout(120);assert.equal(await host.evaluate(()=>JSON.parse(document.querySelector('.three-lobby-stage canvas').dataset.roomStyle).walls),'midnight');
+ await host.screenshot({path:path.join(__dirname,'browser-screenshots','3d-party-custom-room.png')});
+
 await guests[0].getByRole('button',{name:'Sit at table',exact:true}).click();
 await host.waitForFunction(()=>document.querySelectorAll('.party-ready[data-ready=true]').length===2);
 await guests[0].getByRole('button',{name:'Stand up',exact:true}).click();
