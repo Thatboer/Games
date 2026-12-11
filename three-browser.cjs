@@ -86,6 +86,32 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  await p.mouse.move(b.x+b.width*.5,b.y+b.height*.5);await p.mouse.down();await p.mouse.move(b.x+b.width*.7,b.y+b.height*.6,{steps:6});await p.mouse.up();
  assert.equal(await p.evaluate(()=>state.rev),rev,'Orbit must not make a move');await fit('dots orbit '+viewport.width);
  await p.screenshot({path:path.join(root,'browser-screenshots','3d-dots-'+viewport.width+'.png')});
+ if(viewport.width===1440){
+  // Synchronous samples capture the start before requestAnimationFrame can advance it.
+  const read=()=>{const d=document.querySelector('.arcade-three-canvas').dataset;return {count:Number(d.animationCount),offset:Number(d.animationOffset),kinds:d.animationKinds}};
+  const entry=await p.evaluate(()=>{startLocal('uno','solo');const d=document.querySelector('.arcade-three-canvas').dataset;return {count:Number(d.animationCount),offset:Number(d.animationOffset),kinds:d.animationKinds}});
+  assert.equal(entry.count,6);assert.equal(entry.offset,.66);assert.equal(entry.kinds,'deal');
+  await p.waitForFunction(()=>document.querySelector('.arcade-three-canvas')?.dataset.animationCount==='0');
+  assert.equal(await p.evaluate(read).then(x=>x.offset),0);
+  const refreshed=await p.evaluate(()=>{render();const d=document.querySelector('.arcade-three-canvas').dataset;return {count:Number(d.animationCount),offset:Number(d.animationOffset)}});
+  assert.deepEqual(refreshed,{count:0,offset:0});
+  // A deterministic, legal hand; the card engine remains responsible for applying the move.
+  const placement=await p.evaluate(()=>{
+   startLocal('uno','local');
+   state.hands=[[1,3,5,7,9,11,13],[25,27,29,31,33,35,37]];state.discard=[0];state.color=A.unoCard(0).color;
+   const used=new Set([...state.hands.flat(),0]);state.deck=Array.from({length:108},(_,i)=>i).filter(i=>!used.has(i));unoPass=false;sync();
+   action({type:'play',card:1});const d=document.querySelector('.arcade-three-canvas').dataset;return {count:Number(d.animationCount),offset:Number(d.animationOffset),kinds:d.animationKinds,top:state.discard.at(-1)}
+  });
+  assert.equal(placement.top,1);assert.equal(placement.kinds,'discard');assert.equal(placement.offset,.66);assert.equal(placement.count,1);
+  await p.waitForFunction(()=>document.querySelector('.arcade-three-canvas')?.dataset.animationCount==='0');
+  assert.equal(await p.evaluate(read).then(x=>x.offset),0);
+  await p.emulateMedia({reducedMotion:'reduce'});
+  const quiet=await p.evaluate(()=>{startLocal('uno','solo');const d=document.querySelector('.arcade-three-canvas').dataset;return {count:Number(d.animationCount),offset:Number(d.animationOffset),kinds:d.animationKinds}});
+  assert.deepEqual(quiet,{count:0,offset:0,kinds:''});
+  const quietDiscard=await p.evaluate(()=>{startLocal('uno','local');state.hands=[[1,3],[25,27]];state.discard=[0];state.color=A.unoCard(0).color;unoPass=false;sync();action({type:'play',card:1});const d=document.querySelector('.arcade-three-canvas').dataset;return {count:Number(d.animationCount),offset:Number(d.animationOffset),top:state.discard.at(-1)}});
+  assert.deepEqual(quietDiscard,{count:0,offset:0,top:1});await p.emulateMedia({reducedMotion:'no-preference'});
+  console.log('UNO deal and discard start, settle, same-hand refresh and reduced motion passed');
+ }
  await p.evaluate(()=>startLocal('uno','solo'));await p.locator('.arcade-three-canvas').waitFor();await fit('UNO '+viewport.width);
  assert.equal(await p.evaluate(()=>shown.hands.filter(Boolean).length),1);await p.getByRole('button',{name:'Draw card',exact:true}).click();assert.equal(await p.evaluate(()=>state.hands[0].length),8);
  await p.screenshot({path:path.join(root,'browser-screenshots','3d-uno-'+viewport.width+'.png')});
