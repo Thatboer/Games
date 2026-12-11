@@ -99,7 +99,8 @@ Three.js r180 is loaded only when needed (MIT license). All geometry and card il
 - [ ] Expand the arcade with joinable tables, smoother avatar movement and room transitions, more cabinet interactions, and group-variant 3D views.
 - [ ] Improve original models, lighting and shadows, card and victory animations, audio and slow-device performance. Measure performance on physical devices.
 - [ ] Expand cosmetics, including card designs, board skins, titles and room themes. Extend profiles, ranked coverage, achievements and match history.
-- [ ] Add game-specific difficulty improvements for group variants and further test computer opponents.
+- [x] Party computer difficulty changes Reaction Rush timing, Mini Golf Party search, Snake Arena steering and Pong Doubles tracking.
+- [ ] Improve computer memory play, trivia and drawing guesses.
 - [ ] Verify the authentication and cosmetic economy against a staging Supabase project. Run real cross-network sessions, including reconnects and latency checks, and test physical iPhone and Android devices.
 
 Keep changes on the development branch until its checks pass. No production publish is implied by a development commit.

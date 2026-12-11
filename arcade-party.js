@@ -166,7 +166,7 @@ function tick(){
  if(now-tickClock<delay)return;tickClock=now;let dirty=false;
  for(let p=1;p<=info.active.length;p++){
   if(!model.isBot(info.active[p-1]))continue;let m=null;
-  if(group.has(state.id)){if(['groupSnake','groupPong','groupReaction'].includes(state.id)||now-botClock>=400)m=group.bot(view(state,p),p)}
+  if(group.has(state.id)){if(['groupSnake','groupPong','groupReaction'].includes(state.id)||now-botClock>=400)m=group.bot(view(state,p),p,Date.now(),level)}
   else if(state.id==='pong'&&state.running)m=Bots.pong(state,level,now);
   else if(state.id==='snake'&&state.running)m=Bots.snake(state,level);
   else if(state.id==='reaction'&&state.phase==='go'&&Date.now()-state.started>({easy:620,medium:390,hard:240}[level]||390))m={type:'hit'};

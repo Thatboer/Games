@@ -19,3 +19,17 @@ test('quiz answers and question order hidden until reveal; eight rounds finish',
 test('RPS simultaneous choices are private and scoring is cyclic',()=>{const s=G.fresh('rps',4,0);for(let round=1;round<=5;round++){const now=(round-1)*3000;move(s,1,{i:0},now);assert.equal(G.view(s,2).picks[0],'chosen');move(s,2,{i:1},now);move(s,3,{i:0},now);move(s,4,{i:1},now);assert.equal(s.score[1],round);assert.equal(s.score[3],round);G.tick(s,now+2500)}assert.equal(s.drawGame,true);assert.deepEqual(s.winners,[2,4])});
 test('snake group alive bounds, collisions and terminal result',()=>{for(let n=2;n<=6;n++){const s=G.fresh('groupSnake',n);let k=0;while(!s.winner&&k++<1500){for(let p=2;p<=n;p++){const m=G.bot(s,p);if(m)G.apply(s,p,m)}G.tick(s);assert.ok(s.snakes.flat().every(([x,y])=>x>=0&&x<24&&y>=0&&y<16))}assert.ok(s.winner)}});
 test('four-player pong uses teams and rejects other player counts',()=>{assert.throws(()=>G.fresh('groupPong',3));assert.throws(()=>G.fresh('groupPong',5));const s=G.fresh('groupPong',4);reject(s,5,{type:'paddle',y:150});move(s,4,{type:'paddle',y:-100});assert.equal(s.y[3],24);for(let i=0;i<5;i++){s.ball=[601,150,5,0];G.tick(s)}assert.deepEqual(s.teams,[5,0]);assert.deepEqual(s.winners,[1,3]);assert.equal(s.winner,1)});
+
+test('group computer difficulty changes legal reaction, pong and golf actions',()=>{
+ const reaction=G.fresh('groupReaction',2,1000,()=>0);G.tick(reaction,2800);
+ assert.deepEqual(G.bot(G.view(reaction,2),2,3200,'hard'),{type:'hit'});
+ assert.equal(G.bot(G.view(reaction,2),2,3200,'easy'),null);
+ const pong=G.fresh('groupPong',4);pong.ball=[280,185,5,2];
+ const easy=G.bot(G.view(pong,2),2,0,'easy'),hard=G.bot(G.view(pong,2),2,0,'hard');
+ assert.notEqual(easy.y,hard.y);
+ move(pong,2,easy);move(pong,2,hard);
+ const golf=G.fresh('groupGolf',2);
+ const first=G.bot(G.view(golf,1),1,0,'easy'),second=G.bot(G.view(golf,1),1,0,'hard');
+ assert.notEqual(first.angle,second.angle);
+ move(golf,1,first)
+});
