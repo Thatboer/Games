@@ -30,8 +30,9 @@ const server=http.createServer((req,res)=>{
  assert.equal(await p.evaluate(()=>localStorage.getItem('boer.arcade.3d.quality')),'low');
  assert.equal(await p.evaluate(()=>localStorage.getItem('boer.arcade.3d.finish')),'onyx');
  const privateText=await p.evaluate(()=>fetch('api/private?test=1').then(r=>r.text()));assert.equal(privateText,'private test response');
- const cacheUrls=await p.evaluate(async()=>{const keys=await caches.keys(),cache=await caches.open(keys.find(k=>k.startsWith('boer-arcade-public-')));return (await cache.keys()).map(r=>r.url)});
- assert.ok(cacheUrls.some(s=>s.endsWith('/index.html')));assert.ok(cacheUrls.some(s=>s.includes('/arcade-ui.js?v=')));
+ const cacheInfo=await p.evaluate(async()=>{const keys=await caches.keys();const urls=[];for(const k of keys.filter(k=>k.startsWith('boer-arcade-public-'))){const cache=await caches.open(k);for(const r of await cache.keys())urls.push(r.url)}return {keys,urls}});
+ const cacheUrls=cacheInfo.urls;
+ assert.ok(cacheUrls.some(s=>s.endsWith('/index.html')),'Cached home: '+JSON.stringify(cacheInfo));assert.ok(cacheUrls.some(s=>s.includes('/arcade-ui.js?v=')),'Cached scripts: '+JSON.stringify(cacheInfo));
  assert.ok(cacheUrls.every(s=>s.startsWith(locationPrefix())&&!s.includes('/api/')&&!s.includes('test=1')));
  function locationPrefix(){return url}
  await c.setOffline(true);await p.reload();await p.locator('#catalog .tile').first().waitFor();
@@ -54,6 +55,6 @@ const server=http.createServer((req,res)=>{
  await p.getByText('Close other arcade tabs before updating.',{exact:true}).waitFor();
  await other.close();await Promise.all([p.waitForNavigation(),update.click()]);
  await p.locator('#catalog .tile').first().waitFor();
- await p.waitForFunction(async()=>{const k=await caches.keys();return k.includes('boer-arcade-public-4.0-dev-2')&&!k.includes('boer-arcade-public-4.0-dev-1')});
+ await p.waitForFunction(async()=>{const k=await caches.keys();return k.some(n=>n.startsWith('boer-arcade-public-')&&n.endsWith('4.0-dev-2'))&&!k.some(n=>n.startsWith('boer-arcade-public-')&&n.endsWith('4.0-dev-1'))});
  assert.deepEqual(errors,[]);console.log('PWA: scoped public shell, offline local game, private API exclusion, saved graphics settings and safe multi-tab update passed');await c.close()
  }finally{if(browser)await browser.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
