@@ -580,3 +580,10 @@ body>header nav{gap:16px}
 
 #home .offline-notice{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line2);border-radius:8px;background:var(--surface);font-size:12px;color:var(--text)}
 #home .app-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:9px}#home .app-actions:empty{display:none}#home .app-actions .btn,#game #arcadeFullscreen{min-height:30px;padding:5px 9px;font-size:11px}#home #arcadeUpdateStatus{font-size:11px;color:var(--muted)}#home .install-help{margin-top:10px;font-size:11px}#home .install-help summary{font-size:11px;color:var(--muted)}
+
+#game #surface .party-customize{width:100%;border:1px solid var(--line2);border-radius:7px;background:var(--surface);padding:8px;flex:none}
+#game #surface .party-customize summary{cursor:pointer;font-size:12px;font-weight:650;color:var(--text)}
+#game #surface .party-customize-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:9px 0}
+#game #surface .party-customize-fields label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted);min-width:0}
+#game #surface .party-customize-fields select{width:100%;min-width:0;font-size:12px}
+#game #surface .party-room-style{font-size:11px;color:var(--muted);margin:0}
