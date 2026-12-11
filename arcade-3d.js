@@ -2,7 +2,7 @@
    Three.js r180 (MIT), loaded only when requested. No external artwork. */
 (function(){
 'use strict';
-const supported=new Set(['connect','battleship','classic','ultimate','chess','checkers','uno','party-lobby','gomoku','reversi','dots']);
+const supported=new Set([...threeGames,'party-lobby']);
 const toggle=document.getElementById('view3D');
 let T=null,load=null,failed=false,active=null,quality='medium',angle=0,preferred=false,finish='theme';
 try{preferred=localStorage.getItem('boer.arcade.3d')==='on';quality=localStorage.getItem('boer.arcade.3d.quality')||'medium';finish=localStorage.getItem('boer.arcade.3d.finish')||'theme'}catch{}
@@ -55,7 +55,7 @@ function makeActive(id){
  canvas.addEventListener('lostpointercapture',()=>{drag=null});
  canvas.addEventListener('pointerup',e=>{
   const moved=drag?.moved;drag=null;
-  if(moved||active!==a||!a.click||!a.targets.length)return;
+  if(!e.isPrimary||e.button!==0||moved||active!==a||!a.click||!a.targets.length)return;
   const b=canvas.getBoundingClientRect();if(!b.width||!b.height)return;
   pos.set((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height*2-1));
   ray.setFromCamera(pos,a.camera);const hit=ray.intersectObjects(a.targets,false)[0];if(hit)a.click(hit.object.userData.pick)
