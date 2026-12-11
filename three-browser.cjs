@@ -9,7 +9,7 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  const c=await browser.newContext({viewport,deviceScaleFactor:1});const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.route('https://cdn.jsdelivr.net/npm/three@0.180.0/build/**',r=>{const file=path.basename(new URL(r.request().url()).pathname);return r.fulfill({path:path.join(path.dirname(require.resolve('three')),file),contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'}})});
  await p.route('https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js',r=>r.abort());
- await p.route('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js',r=>r.abort());
+ await p.route('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js',r=>r.fulfill({path:path.join(path.dirname(require.resolve('chess.js')),'../esm/chess.js'),contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));
  await p.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm',r=>r.abort());
  await p.goto(url);await p.locator('#catalog .tile').first().waitFor();
  const fit=async label=>{const result=await p.evaluate(()=>{const root=document.getElementById('surface'),r=root.getBoundingClientRect(),canvas=root.querySelector('canvas');return {width:document.documentElement.scrollWidth,viewportWidth:innerWidth,height:document.documentElement.scrollHeight,viewportHeight:innerHeight,rootHeight:root.clientHeight,scroll:root.scrollHeight,canvas:canvas&&[canvas.clientWidth,canvas.clientHeight],outside:[...root.querySelectorAll('button,select,canvas')].filter(e=>{const b=e.getBoundingClientRect();return b.width>0&&b.height>0&&(b.left<r.left-2||b.right>r.right+2||b.top<r.top-2||b.bottom>r.bottom+2)}).map(e=>e.textContent||e.className)}});assert.ok(result.width<=result.viewportWidth+1&&result.height<=result.viewportHeight+1&&result.scroll<=result.rootHeight+2&&result.canvas?.[0]>50&&result.canvas?.[1]>50&&result.outside.length===0,label+': '+JSON.stringify(result))};
@@ -30,6 +30,7 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  await manifest.click();assert.equal(await manifest.getAttribute('aria-pressed'),'true','Fleet selection at '+viewport.width);
  const row=p.getByRole('combobox',{name:'Fleet row'}),col=p.getByRole('combobox',{name:'Fleet column'});
  await row.selectOption(String(target.row));await col.selectOption(String(target.col));
+ assert.equal(await row.inputValue(),String(target.row),'Fleet row selection');assert.equal(await col.inputValue(),String(target.col),'Fleet column selection');
  await p.evaluate(()=>render());
  assert.equal(await row.inputValue(),String(target.row),'Fleet row survives rerender');
  assert.equal(await col.inputValue(),String(target.col),'Fleet column survives rerender');
@@ -41,7 +42,27 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  assert.equal(await p.evaluate(()=>shown.placements[1]),null);await p.getByRole('button',{name:'Select target',exact:true}).click();
  await p.waitForFunction(()=>state.shots[0][0]!==0);await p.screenshot({path:path.join(root,'browser-screenshots','3d-fleet-battle-'+viewport.width+'.png')});
  await p.locator('#view3D').click();await p.locator('.fleet-battle').waitFor();assert.equal(await p.locator('.arcade-three-canvas').count(),0);
- assert.deepEqual(errors,[]);console.log('Real WebGL Connect Four and Battleship, game actions, privacy and 2D fallback passed at '+viewport.width+'x'+viewport.height);await c.close();
+ await p.locator('#back').click();
+ const square=p.getByRole('combobox',{name:'3D board square'});
+ const choose=async i=>{await square.selectOption(String(i));await p.getByRole('button',{name:'Select square',exact:true}).click()};
+ await p.evaluate(()=>startLocal('classic','local'));await p.locator('#view3D').click();await p.locator('.arcade-three-canvas').waitFor();await fit('classic '+viewport.width);
+ for(const i of [0,3,1,4,2])await choose(i);
+ assert.equal(await p.evaluate(()=>state.winner),1);await p.locator('#playAgain').click();assert.equal(await p.evaluate(()=>state.boards[0].every(x=>!x)),true);
+ await p.getByRole('combobox',{name:'3D table finish'}).selectOption('walnut');assert.equal(await p.evaluate(()=>localStorage.getItem('boer.arcade.3d.finish')),'walnut');
+ await p.screenshot({path:path.join(root,'browser-screenshots','3d-classic-'+viewport.width+'.png')});
+ await p.evaluate(()=>startLocal('ultimate','local'));await p.locator('.arcade-three-canvas').waitFor();await fit('ultimate '+viewport.width);
+ await choose(4);assert.equal(await p.evaluate(()=>state.target),4);assert.equal(await square.locator('option').count(),9);await choose(36);assert.equal(await p.evaluate(()=>state.boards[4][0]),2);
+ await p.screenshot({path:path.join(root,'browser-screenshots','3d-ultimate-'+viewport.width+'.png')});
+ await p.evaluate(()=>startLocal('checkers','local'));await p.locator('.arcade-three-canvas').waitFor();await fit('checkers '+viewport.width);
+ const move=await p.evaluate(()=>A.checkMoves(state.a,1,state.chain)[0]);await choose(move[0]);await choose(move[1]);assert.equal(await p.evaluate(()=>state.rev),1);
+ await p.screenshot({path:path.join(root,'browser-screenshots','3d-checkers-'+viewport.width+'.png')});
+ await p.evaluate(()=>startLocal('chess','local'));await p.locator('.arcade-three-canvas').waitFor();await fit('chess '+viewport.width);
+ await choose(52);await choose(36);assert.equal(await p.evaluate(()=>state.history[0]),'e4');await p.screenshot({path:path.join(root,'browser-screenshots','3d-chess-'+viewport.width+'.png')});
+ await p.evaluate(()=>startLocal('uno','solo'));await p.locator('.arcade-three-canvas').waitFor();await fit('UNO '+viewport.width);
+ assert.equal(await p.evaluate(()=>shown.hands.filter(Boolean).length),1);await p.getByRole('button',{name:'Draw card',exact:true}).click();assert.equal(await p.evaluate(()=>state.hands[0].length),8);
+ await p.screenshot({path:path.join(root,'browser-screenshots','3d-uno-'+viewport.width+'.png')});
+ await p.locator('#view3D').click();assert.equal(await p.locator('.arcade-three-canvas').count(),0);
+ assert.deepEqual(errors,[]);console.log('Real WebGL all seven games, Connect Four and Battleship, game actions, privacy and 2D fallback passed at '+viewport.width+'x'+viewport.height);await c.close();
  }
  const c=await browser.newContext({viewport:{width:390,height:844}});const p=await c.newPage();
  await p.route('https://cdn.jsdelivr.net/npm/three@0.180.0/build/**',r=>r.abort());await p.route('https://cdn.jsdelivr.net/npm/**',r=>r.abort());
