@@ -23,6 +23,9 @@ if(fullscreen){
 }
 if(!('serviceWorker' in navigator)||!window.isSecureContext)return;
 function offer(){if(update)update.hidden=!registration?.waiting}
+navigator.serviceWorker.addEventListener('message',event=>{
+ if(event.data?.type==='BOER_UPDATE_BLOCKED'&&requestedUpdate){requestedUpdate=false;if(update)update.disabled=false;const status=$('arcadeUpdateStatus');if(status)status.textContent='Close other arcade tabs before updating.'}
+});
 navigator.serviceWorker.addEventListener('controllerchange',()=>{
  if(requestedUpdate&&!$('home').hidden)location.reload()
 });
