@@ -23,3 +23,35 @@ jobs:
           name: arcade-browser-screenshots
           path: browser-screenshots/
           if-no-files-found: ignore
+
+  database:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: arcade_test
+          POSTGRES_PASSWORD: arcade_test_only
+          POSTGRES_DB: arcade_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U arcade_test -d arcade_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: arcade_test
+      PGPASSWORD: arcade_test_only
+      PGDATABASE: arcade_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install test database client
+        run: command -v psql >/dev/null || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+      - name: Test isolated SQL schema and RPC permissions
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f sql-ci-bootstrap.sql
+          psql -X -v ON_ERROR_STOP=1 -f arcade-social.sql
+          psql -X -v ON_ERROR_STOP=1 -f sql-ci-assertions.sql
