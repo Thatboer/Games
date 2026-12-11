@@ -5,13 +5,19 @@
 const partyArenas={groupGolf:'golf',groupPong:'pong',groupSnake:'snake',groupDraw:'draw',groupReaction:'reaction'};
 const supported=new Set([...threeGames,...Object.keys(partyArenas),'memory','quiz','rps','party-lobby']);
 const toggle=document.getElementById('view3D');
+const homeView=document.getElementById('preferredView'),homeQuality=document.getElementById('preferredQuality'),homeFinish=document.getElementById('preferredFinish');
 const outfits={seat:'Seat color',violet:'Electric Violet',slate:'Slate',teal:'Teal'};
 const outfitColors={violet:0x8f00ff,slate:0x8694ab,teal:0x29bcae};
 let outfit='seat';
 let T=null,load=null,failed=false,active=null,quality='medium',angle=0,preferred=false,finish='theme';
 try{preferred=localStorage.getItem('boer.arcade.3d')==='on';quality=localStorage.getItem('boer.arcade.3d.quality')||'medium';finish=localStorage.getItem('boer.arcade.3d.finish')||'theme';const saved=localStorage.getItem('boer.arcade.3d.outfit');if(Object.hasOwn(outfits,saved))outfit=saved}catch{}
 const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-function save(){try{localStorage.setItem('boer.arcade.3d',preferred?'on':'off');localStorage.setItem('boer.arcade.3d.quality',quality);localStorage.setItem('boer.arcade.3d.finish',finish)}catch{}}
+if(!['low','medium','high','ultra'].includes(quality))quality='medium';
+if(!['theme','walnut','slate','onyx','brass'].includes(finish))finish='theme';
+function syncSettings(){if(homeView)homeView.value=preferred?'3d':'2d';if(homeQuality)homeQuality.value=quality;if(homeFinish)homeFinish.value=finish}
+function setPreference(next){if(failed&&next)return;preferred=next;save();label();if(preferred&&screen==='game')ensure();else if(!preferred)dispose();if(screen==='game')render()}
+
+function save(){syncSettings();try{localStorage.setItem('boer.arcade.3d',preferred?'on':'off');localStorage.setItem('boer.arcade.3d.quality',quality);localStorage.setItem('boer.arcade.3d.finish',finish)}catch{}}
 function label(){
  const loading=preferred&&!!load;
  toggle.textContent=failed?'2D only':loading?'Loading 3D…':preferred?'2D view':'3D view';
@@ -32,13 +38,17 @@ function clearWorld(a){
  a.world.traverse(o=>{if(o.geometry)geos.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material]){mats.add(m);if(m.map)textures.add(m.map)}});
  for(const g of geos)g.dispose();for(const m of mats)m.dispose();for(const t of textures)t.dispose();a.scene.remove(a.world);a.world=null;
 }
-function fallback(){failed=true;preferred=false;dispose();label();if(typeof render==='function'&&screen==='game')render()}
+function fallback(){failed=true;preferred=false;dispose();syncSettings();label();if(typeof render==='function'&&screen==='game')render()}
 function ensure(){
  if(T||failed||load)return;
  load=import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js').then(m=>{T=m;load=null;label();if(preferred&&screen==='game')render()}).catch(()=>{load=null;fallback()});
  label();
 }
-toggle.onclick=()=>{if(failed)return;preferred=!preferred;save();label();if(preferred)ensure();else dispose();if(screen==='game')render()};
+toggle.onclick=()=>setPreference(!preferred);
+if(homeView)homeView.onchange=()=>setPreference(homeView.value==='3d');
+if(homeQuality)homeQuality.onchange=()=>{quality=homeQuality.value;save()};
+if(homeFinish)homeFinish.onchange=()=>{finish=homeFinish.value;save()};
+syncSettings();
 function element(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
 function button(text,fn,disabled=false){const b=element('button','btn',text);b.type='button';b.onclick=fn;b.disabled=disabled;return b}
 function makeActive(id){
