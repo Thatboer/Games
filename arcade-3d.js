@@ -49,20 +49,23 @@ function makeActive(id){
 }
 function material(color,roughness=.48,metalness=.12){return new T.MeshStandardMaterial({color,roughness,metalness})}
 function mesh(a,geometry,mat,x=0,y=0,z=0){const m=new T.Mesh(geometry,mat);m.position.set(x,y,z);a.world.add(m);return m}
-function box(a,w,h,d,x,y,z,mat){return mesh(a,new T.BoxGeometry(w,h,d),mat,x,y,z)}
+function box(a,w,h,d,x,y,z,mat){const k=[w,h,d].join(',');let g=a.boxes.get(k);if(!g){g=new T.BoxGeometry(w,h,d);a.boxes.set(k,g)}return mesh(a,g,mat,x,y,z)}
 function pick(a,m,value){m.userData.pick=value;a.targets.push(m);return m}
 function setup(id,round){
  if(!T){ensure();return null}
  if(!active||active.id!==id){dispose();active=makeActive(id)}
  const a=active;cancelAnimationFrame(a.frame);a.observer?.disconnect();clearWorld(a);
  if(a.round!==round){a.previous=null;a.round=round}
- a.world=new T.Group();a.scene.add(a.world);a.targets=[];a.animations=[];return a
+ a.world=new T.Group();a.scene.add(a.world);a.targets=[];a.animations=[];a.boxes=new Map();a.click=null;a.onResize=null;return a
 }
 function fit(a){
  if(!a.world||!a.canvas.parentElement)return;
  const rect=a.canvas.parentElement.getBoundingClientRect();if(rect.width<10||rect.height<10)return;
  const aspect=rect.width/rect.height,ratio={low:1,medium:1.25,high:1.7,ultra:2}[quality]||1.25;
- a.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,ratio));a.renderer.setSize(rect.width,rect.height,false);
+ const pixels=Math.min(window.devicePixelRatio||1,ratio,Math.sqrt(4200000/(rect.width*rect.height)));
+ const w=Math.round(rect.width),h=Math.round(rect.height);
+ if(a.pixelRatio!==pixels){a.pixelRatio=pixels;a.renderer.setPixelRatio(pixels)}
+ if(a.width!==w||a.height!==h){a.width=w;a.height=h;a.renderer.setSize(w,h,false)}
  const bounds=new T.Box3().setFromObject(a.world),center=bounds.getCenter(new T.Vector3());
  const theta=(a.id==='connect'?[.16,-.28,.45]:[0,-.32,.32])[angle%3],dist=32;
  const tilt=a.id==='connect'?.18:a.id==='ultimate'?1.23:1.04;
@@ -76,7 +79,7 @@ function fit(a){
  a.camera.left=mx-hw;a.camera.right=mx+hw;a.camera.top=my+hh;a.camera.bottom=my-hh;a.camera.updateProjectionMatrix();a.renderer.render(a.scene,a.camera)
 }
 function attach(a,root,layout,stage){
- stage.append(a.canvas);root.replaceChildren(layout);a.observer=new ResizeObserver(()=>{if(active===a)fit(a)});a.observer.observe(stage);fit(a);
+ stage.append(a.canvas);root.replaceChildren(layout);a.observer=new ResizeObserver(()=>{if(active===a){if(a.onResize?.())return;fit(a)}});a.observer.observe(stage);fit(a);
  if(a.animations.length&&!reduced()){
   const start=performance.now();const step=now=>{
    if(active!==a)return;const t=Math.min(1,(now-start)/380),ease=t*t*(3-2*t);
@@ -145,6 +148,7 @@ function battle(root,s,options){
   if(placing&&!sidebar)return;
   const {layout,stage,controls}=shell(a,placing?'Select a ship, then tap its destination.':'Your fleet: near / left. Target: far / right.');
   layout.classList.add('three-fleet');a.stacked=!placing&&root.clientWidth<root.clientHeight*1.2;
+  if(!placing)a.onResize=()=>{if(a.stacked!==(root.clientWidth<root.clientHeight*1.2)){render();return true}return false};
   const interactive=placing?options.editable:options.enabled;
   if(placing)fleetBoard(a,0,0,own,null,'own',interactive,options.selected);
   else{
@@ -247,9 +251,10 @@ function strategy(root,s,flat){
   for(let i=0;i<64;i++){
    const x=i%8-3.5,z=Math.floor(i/8)-3.5,b=source[i],v=s.a?.[i];
    box(a,.985,.16,.985,x,.08,z,b.classList.contains('chosen')?chosen:b.classList.contains('legal')?legal:(Math.floor(i/8)+i%8)%2?dark:light);
+   const start=a.world.children.length;
    if(flat?.[i])chessToken(a,flat[i],x,z,sides[flat[i].color==='w'?0:1]);
    else if(v){const mat=sides[Math.abs(v)-1];mesh(a,new T.CylinderGeometry(.36,.38,.22,24),mat,x,.28,z);if(v<0)mesh(a,new T.CylinderGeometry(.28,.3,.13,24),mat,x,.45,z)}
-   if(!b.disabled)pick(a,box(a,.97,.03,.97,x,1.65,z,new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false})),i)
+   if(!b.disabled){for(const m of a.world.children.slice(start))if(m.isMesh)pick(a,m,i);pick(a,box(a,.97,.03,.97,x,.18,z,new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false})),i)}
   }
   a.click=i=>{const b=source[i];if(b&&!b.disabled)b.click()};
   const {layout,stage}=shell(a,'Choose a piece, then a legal square.');
@@ -263,7 +268,9 @@ function card(a,x,z,y,color,label,angle=0,back=false){
  const c=document.createElement('canvas');c.width=192;c.height=280;const ctx=c.getContext('2d');
  ctx.fillStyle=back?'#171225':'#fff';ctx.fillRect(0,0,192,280);
  ctx.fillStyle='#'+new T.Color(color).getHexString();ctx.fillRect(8,8,176,264);
- ctx.fillStyle=back?'#cbb1ff':'#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 60px sans-serif';ctx.fillText(String(label).slice(0,5),96,140,160);
+ ctx.save();ctx.translate(96,140);ctx.rotate(-.28);ctx.fillStyle=back?'#25173e':'rgba(20,15,30,.28)';ctx.beginPath();ctx.ellipse(0,0,64,102,0,0,Math.PI*2);ctx.fill();ctx.restore();
+ ctx.fillStyle=back?'#cbb1ff':'#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 60px sans-serif';ctx.fillText(String(label).slice(0,5),96,140,150);
+ if(!back){ctx.font='bold 24px sans-serif';ctx.textAlign='left';ctx.fillText(String(label).slice(0,4),15,28,95);ctx.save();ctx.translate(177,252);ctx.rotate(Math.PI);ctx.fillText(String(label).slice(0,4),0,0,95);ctx.restore()}
  const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;
  const face=mesh(a,new T.PlaneGeometry(1.12,1.66),new T.MeshBasicMaterial({map:texture}),x,y+.046,z);face.rotation.x=-Math.PI/2;face.rotateZ(angle);
  return base
@@ -273,7 +280,7 @@ function uno(root,s){
  if(!preferred||failed)return;if(!T){ensure();return}
  try{
   const a=setup('uno',s.round),table=root.querySelector('.uno-table'),center=table?.querySelector('.uno-center');if(!center)return;
-  const deck=table.querySelector('.uno-back'),discard=A.unoCard(s.discard[0]);
+  const discard=A.unoCard(s.discard[0]);
   const palette={red:0xd83e43,green:0x209f60,blue:0x3074d4,yellow:0xe2b427},symbols={skip:'SKIP',reverse:'REV',draw2:'+2',wild:'WILD',draw4:'+4'};
   const rim=material(tableColor()),felt=material(0x242039,.8,0);
   mesh(a,new T.CylinderGeometry(4.3,4.3,.32,48),rim,0,-.2,0);mesh(a,new T.CylinderGeometry(4.05,4.05,.07,48),felt,0,.01,0);
@@ -284,11 +291,25 @@ function uno(root,s){
    mesh(a,new T.CylinderGeometry(.55,.55,.16,24),material(s.turn===i+1?0x9b46f3:0x49516b),x,.12,z);
    for(let k=0;k<Math.min(counts[i],5);k++)box(a,.52,.045,.75,x+(k-2)*.045,.25+k*.045,z,material(0x654d91))
   }
+  const buttons=[...table.querySelectorAll('.uno-hand button')],p=role==='local'?s.turn:me();
+  // Only render the displayed hand. Local pass-and-play must not reveal it until the player chooses to.
+  const hand=buttons.length?(s.hands[p-1]||[]).slice(unoPage*6,unoPage*6+6):[];
+  hand.forEach((id,i)=>{const c=A.unoCard(id),x=(i-(hand.length-1)/2)*1.25,z=4.3+Math.abs(x)*.055;
+   const token=card(a,x,z,.18,palette[c.color]||0x343044,symbols[c.value]??c.value,0);
+   if(buttons[i]&&!buttons[i].disabled)pick(a,token,i+1)
+  });
   const draw=[...table.querySelectorAll('.uno-controls button')].find(b=>b.textContent==='Draw card');
-  if(draw&&!draw.disabled){pick(a,box(a,1.3,.04,1.8,-.85,.3,.1,new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false})),0);a.click=()=>draw.click()}
-  const {layout,stage,controls}=shell(a,'Tap deck to draw · '+String(s.color).toUpperCase());layout.classList.add('three-uno-stage');
+  if(draw&&!draw.disabled)pick(a,box(a,1.3,.04,1.8,-.85,.3,.1,new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false})),0);
+  a.click=i=>{const b=i===0?draw:buttons[i-1];if(b&&!b.disabled)b.click()};
+  const {layout,stage,controls}=shell(a,String(s.color).toUpperCase()+' · '+s.deckCount+' in deck · '+(s.direction===1?'Clockwise':'Counterclockwise'));layout.classList.add('three-uno-stage');
   table.classList.add('has-three-uno');center.before(layout);inlineStage(a,stage)
  }catch(e){console.warn('3D UNO unavailable',e);fallback()}
+}
+function stationLabel(a,x,y,z,label){
+ const c=document.createElement('canvas');c.width=256;c.height=100;const ctx=c.getContext('2d');ctx.fillStyle='#11101e';ctx.fillRect(0,0,256,100);
+ ctx.fillStyle='#cfc7f8';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 30px sans-serif';ctx.fillText(label,128,50,235);
+ const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;
+ return mesh(a,new T.PlaneGeometry(.86,.41),new T.MeshBasicMaterial({map:texture}),x,y,z)
 }
 function lobby(root,info){
  begin({id:'party-lobby'});if(!preferred||failed||!info)return;if(!T){ensure();return}
@@ -301,8 +322,9 @@ function lobby(root,info){
   for(let i=0;i<6;i++){const t=i*Math.PI/3,x=Math.sin(t)*2.5,z=Math.cos(t)*2.0,person=info.seats[i];box(a,.85,.5,.85,x,.25,z,seat);if(person){mesh(a,new T.SphereGeometry(.28,16,12),person.ready&&person.online?ready:material(0xb998ff),x,.95,z);mesh(a,new T.CylinderGeometry(.22,.31,.48,16),seat,x,.57,z)}}
   const stations=['classic','ultimate','connect','battleship','uno','chess'];for(let i=0;i<stations.length;i++){
    const x=i<3?-4:4,z=(i%3-1)*1.65,k=stations[i],o=opts.find(o=>o.value===k);
-   box(a,1.0,.75,1.25,x,.38,z,seat);box(a,.92,.8,.20,x,.95,z-.36,rim);box(a,.7,.5,.025,x,.99,z-.23,material(info.game===k?0x9b46f3:0x46a5a9));
-   if(o)pick(a,box(a,1.15,.05,1.4,x,1.5,z,new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false})),k)
+   const cabinet=box(a,1.0,.75,1.25,x,.38,z,seat);const screen=box(a,.92,.8,.20,x,.95,z-.36,rim);box(a,.7,.5,.025,x,.99,z-.23,material(info.game===k?0x9b46f3:0x46a5a9));
+   const title=stationLabel(a,x,.99,z-.20,({classic:'TIC TAC TOE',ultimate:'ULTIMATE',connect:'CONNECT 4',battleship:'FLEET',uno:'UNO',chess:'CHESS'})[k]);
+   if(o){pick(a,cabinet,k);pick(a,screen,k);pick(a,title,k)}
   }
   a.click=k=>{if(selector&&opts.some(o=>o.value===k)){selector.value=k;selector.dispatchEvent(new Event('change',{bubbles:true}))}};
   const {layout,stage}=shell(a,selector?'Tap a station or choose a game below.':'Private room · live seat status');layout.classList.add('three-lobby-stage');
