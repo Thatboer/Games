@@ -1,6 +1,6 @@
 # INCOMPLETE — CONTINUATION REQUIRED
 
-Boer Arcade 4.0 development checkpoint. 77/236 verified checklist items (32.6%), up from 48/236 (20.3%). 29 additional verified items. Checklist share is not a measure of total engineering effort or release readiness.
+Boer Arcade 4.0 development checkpoint. 78/236 verified checklist items (33.1%), up from 48/236 (20.3%). 29 additional verified items. Checklist share is not a measure of total engineering effort or release readiness.
 
 ## Phase progress
 1 — Existing system audit: 6/11 (54.5%)
@@ -12,7 +12,7 @@ Boer Arcade 4.0 development checkpoint. 77/236 verified checklist items (32.6%),
 7 — Item shop and progression: 4/17 (23.5%)
 8 — Social features: 1/11 (9.1%)
 9 — Competitive gameplay: 1/12 (8.3%)
-10 — Advanced AI opponents: 0/15 (0.0%)
+10 — Advanced AI opponents: 1/15 (6.7%)
 11 — Additional games: 3/12 (25.0%)
 12 — Multiplayer reliability: 2/15 (13.3%)
 13 — Installable application: 5/11 (45.5%)
@@ -28,14 +28,14 @@ Boer Arcade 4.0 development checkpoint. 77/236 verified checklist items (32.6%),
 - Added three original 2D solo puzzles: 2048, uniquely solvable Sudoku (three difficulties), and five-letter Word Guess, with keyboard/touch controls and offline public-shell caching. The existing 15 main games and eight party variants remain. No new puzzle multiplayer or ranked integration.
 - Added 12 solo achievements, level progress, inventory ownership filters, theme previews, profile improvements, friends filtering and match-history final-board view. Existing XP/currency rules unchanged; final boards are not full replays.
 - Added legacy main-page duel sequencing, bounded messages and snapshot validation. Actor/round validation and duplicate rejection tested. Full transport and identity/reconnection audit remains open.
-- Added cancellable background worker for medium/hard public-board solo AI (eight games) with main-thread fallback and stale-result rejection, plus public-ball Pong impact prediction. Chess, party and hidden-information bots were not moved. Unit and database steps passed; browser/worker verification is pending. The AI checklist item remains open.
+- Added cancellable background worker for medium/hard public-board solo AI (eight games) with main-thread fallback and stale-result rejection, plus public-ball Pong impact prediction. Chess, party and hidden-information bots were not moved. Full CI passed, including the worker and cancellation tests.
 
 ## Verification
-- Full prior implementation: 121 unit tests, zero failures, 15 main games, eight mock party variants, six-tab multiplayer, WebGL/2D fallback, account mock UI, offline PWA and all three puzzles at four viewport sizes; isolated PostgreSQL and real role-boundary assertions passed.
+- Full prior implementation: 122 unit tests, zero failures, 15 main games, eight mock party variants, six-tab multiplayer, WebGL/2D fallback, account mock UI, offline PWA and all three puzzles at four viewport sizes; isolated PostgreSQL and real role-boundary assertions passed.
 - Push: https://github.com/Thatboer/Games/actions/runs/48724705465
 - PR: https://github.com/Thatboer/Games/actions/runs/48724711238
 - Actual browser screenshot artifact: https://github.com/Thatboer/Games/actions/runs/48724705465/artifacts/16491717642
-- Worker update: https://github.com/Thatboer/Games/actions/runs/48725255446 (browser checks not yet confirmed).
+- Worker update: https://github.com/Thatboer/Games/actions/runs/48725255446 (passed).
 - No new device GPU benchmarks; no real cross-network multiplayer, live auth or production database tests. Earlier doorway-race and title-assertion failures were corrected and the subsequent full suite passed.
 
 ## Handoff and next steps
@@ -46,3 +46,11 @@ Boer Arcade 4.0 development checkpoint. 77/236 verified checklist items (32.6%),
 - Draft PR: https://github.com/Thatboer/Games/pull/2
 - Production untouched: no merge, deployment or production Supabase changes.
 - Next: confirm worker browser checks if pending and repair any regressions; then complete cabinet-to-match transitions/spectators, improve the remaining game models and audio, expand AI and competitive/social features, and continue the additional-game list. Complete staging auth, transport, physical-device tests and final security/release checks before deployment.
+
+
+## AI verification and autonomous continuation checkpoint
+
+- Verified GitHub Actions run #203 (48725255446) passed: 122 unit tests, zero failures, full browser suite, software WebGL at four viewports, six-tab mock multiplayer, offline shell, all three solo puzzles, AI worker and cancellation, and isolated PostgreSQL permission tests.
+- AI worker checklist item is now verified: 78/236 (33.1%). Worker scope is medium/hard public-board solo AI; other modes remain subject to the open AI checklist.
+- Verified run: https://github.com/Thatboer/Games/actions/runs/48725255446
+- Next batch: additional games (Dominoes, Mahjong Solitaire, Ludo, Backgammon and the remaining sports/table games), then remaining graphics, social, competitive, security and QA items. Run tests and mark only verified work complete. Continue independent items when external verification is blocked. Never modify production or merge main.

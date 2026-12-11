@@ -167,7 +167,7 @@ Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free compone
 - [ ] Improve party game AI
 - [ ] Keep hidden player information out of bots
 - [ ] Benchmark AI response times
-- [ ] Move expensive calculations off the UI thread where appropriate
+- [x] Move expensive calculations off the UI thread where appropriate
 
 ## Phase 11 — Additional games
 
@@ -410,3 +410,11 @@ Boer Arcade 4.0 development checkpoint. 77/236 verified checklist items (32.6%),
 - Draft PR: https://github.com/Thatboer/Games/pull/2
 - Production untouched: no merge, deployment or production Supabase changes.
 - Next: confirm worker browser checks if pending and repair any regressions; then complete cabinet-to-match transitions/spectators, improve the remaining game models and audio, expand AI and competitive/social features, and continue the additional-game list. Complete staging auth, transport, physical-device tests and final security/release checks before deployment.
+
+
+## AI verification and autonomous continuation checkpoint
+
+- Verified GitHub Actions run #203 (48725255446) passed: 122 unit tests, zero failures, full browser suite, software WebGL at four viewports, six-tab mock multiplayer, offline shell, all three solo puzzles, AI worker and cancellation, and isolated PostgreSQL permission tests.
+- AI worker checklist item is now verified: 78/236 (33.1%). Worker scope is medium/hard public-board solo AI; other modes remain subject to the open AI checklist.
+- Verified run: https://github.com/Thatboer/Games/actions/runs/48725255446
+- Next batch: additional games (Dominoes, Mahjong Solitaire, Ludo, Backgammon and the remaining sports/table games), then remaining graphics, social, competitive, security and QA items. Run tests and mark only verified work complete. Continue independent items when external verification is blocked. Never modify production or merge main.
