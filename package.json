@@ -8,7 +8,7 @@
   },
   "devDependencies": {
     "chess.js": "1.4.0",
-    "playwright": "1.51.1",
+    "playwright": "1.55.1",
     "three": "0.180.0"
   }
 }

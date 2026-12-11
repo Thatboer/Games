@@ -23,7 +23,7 @@ PeerJS and chess.js are loaded from external CDNs. Online rooms require PeerJS c
 - tictactoe.html, engine.js: original Tic-Tac-Toe preserved for existing invites
 
 ## Verification
-Run `npm install --ignore-scripts`, `npm test`, and `npx playwright install chromium && npm run test:browser`. CI runs both suites. The reference suite checks every legal Tic-Tac-Toe outcome, standard opening move-tree counts for chess, English checkers and Reversi, and completed game simulations.
+Run `npm ci --ignore-scripts`, `npm test`, and `npx playwright install chromium && npm run test:browser`. CI runs both suites. The reference suite checks every legal Tic-Tac-Toe outcome, standard opening move-tree counts for chess, English checkers and Reversi, and completed game simulations.
 
 ### Rule references and dependencies
 - Chess rules: [chess.js 1.4.0](https://github.com/jhlywa/chess.js), BSD-2-Clause. The arcade automatically declares claimable threefold and fifty-move draws; its computer search is not Stockfish.
