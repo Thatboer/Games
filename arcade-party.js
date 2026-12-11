@@ -227,18 +227,52 @@ function tick(){
  if(changed||dirty)sync()
 }
 function uiText(t,cls){const e=document.createElement('p');e.textContent=t;if(cls)e.className=cls;return e}
+// Live vector previews work without WebGL, including in the 2D room menu.
+function avatarPreview(v){
+ const c={seat:'#b463ff',violet:'#8f00ff',teal:'#28afa5',navy:'#2a3b68',ivory:'#e6e2d8'}[v.shirtColor],pants={charcoal:'#34313e',denim:'#345676',sand:'#9e8664'}[v.trousers],shoe={black:'#171921',white:'#e5e5ec',violet:'#8f00ff'}[v.shoes];
+ const hair=v.hair==='crest'?'<path d="M52 30V19H60V15H68V30Z" fill="#40364f"/>':v.hair==='swept'?'<path d="M42 31Q47 10 75 20L77 33Z" fill="#40364f"/>':'';
+ const hat=v.hat==='cap'?'<path d="M40 26Q44 12 60 12Q76 12 79 26L88 29H40Z" fill="#57506e"/>':v.hat==='beanie'?'<path d="M40 28Q40 8 60 8Q80 8 80 28Z" fill="#57506e"/><path d="M40 26H80V32H40Z" fill="#c7bbdf"/>':'';
+ const shirt=v.shirt==='jacket'?'<path d="M60 58V96M68 66H75" stroke="#c7bbdf" stroke-width="2"/>':v.shirt==='hoodie'?'<path d="M47 57Q60 70 73 57M51 83H69V91H51Z" stroke="#c7bbdf" fill="none" stroke-width="2"/>':'';
+ const accessory=v.accessory==='headphones'?'<path d="M38 38Q38 14 60 14Q82 14 82 38" stroke="#c7bbdf" stroke-width="3" fill="none"/><rect x="35" y="33" width="8" height="17" rx="3" fill="#171123"/><rect x="77" y="33" width="8" height="17" rx="3" fill="#171123"/>':v.accessory==='backpack'?'<path d="M48 57L43 90M72 57L77 90" stroke="#171123" stroke-width="5"/>':'';
+ return '<svg viewBox="0 0 120 144" role="img" aria-label="Avatar appearance preview"><rect width="120" height="144" rx="12" fill="#171421"/><ellipse cx="60" cy="133" rx="35" ry="7" fill="#0d0c13"/><rect x="45" y="91" width="13" height="34" rx="4" fill="'+pants+'"/><rect x="62" y="91" width="13" height="34" rx="4" fill="'+pants+'"/><rect x="42" y="120" width="17" height="10" rx="4" fill="'+shoe+'"/><rect x="61" y="120" width="17" height="10" rx="4" fill="'+shoe+'"/><rect x="30" y="56" width="13" height="39" rx="6" fill="'+c+'"/><rect x="77" y="56" width="13" height="39" rx="6" fill="'+c+'"/><rect x="41" y="53" width="38" height="46" rx="12" fill="'+c+'"/>'+shirt+'<circle cx="60" cy="36" r="19" fill="#aeb7cf"/><rect x="45" y="32" width="30" height="10" rx="4" fill="#171123"/>'+hair+hat+accessory+'</svg>'
+}
+function roomPreview(v){
+ const walls={violet:'#332148',onyx:'#20232b',midnight:'#1a2947'}[v.walls],floor={slate:'#28283b',walnut:'#5a4036',grid:'#202332'}[v.floor],light={violet:'#c18bff',warm:'#ffc798',cool:'#c3deff'}[v.lighting],table={theme:'#403174',onyx:'#242334',brass:'#865839',walnut:'#634331'}[v.table],x=({center:60,left:27,right:93})[v.furniture];
+ const decor=v.decor==='neon'?'<path d="M15 18H105" stroke="'+light+'" stroke-width="4"/>':v.decor==='panels'?'<path d="M16 14H35V32H16ZM85 14H104V32H85Z" fill="'+light+'" opacity=".65"/>':'';
+ const lounge=v.lounge==='sofa'?'<rect x="'+(x-15)+'" y="42" width="30" height="12" rx="3" fill="#625079"/><rect x="'+(x-15)+'" y="39" width="30" height="5" rx="2" fill="#84729b"/>':v.lounge==='plants'?'<circle cx="'+(x-9)+'" cy="48" r="6" fill="#477e64"/><circle cx="'+(x+9)+'" cy="48" r="6" fill="#477e64"/>':'';
+ return '<svg viewBox="0 0 120 110" role="img" aria-label="Room style preview"><rect width="120" height="110" rx="9" fill="#14111d"/><rect x="8" y="8" width="104" height="36" fill="'+walls+'"/><path d="M8 44H112L119 101H1Z" fill="'+floor+'"/>'+decor+lounge+'<ellipse cx="60" cy="81" rx="23" ry="13" fill="'+table+'" stroke="'+light+'" stroke-width="2"/><path d="M5 100H115" stroke="'+light+'" stroke-width="2" opacity=".6"/></svg>'
+}
 function cosmeticPanel(title,schema,value,save,label){
+ const avatar=title==='Avatar wardrobe',clean=avatar?PartyLobby.cleanAppearance:PartyLobby.cleanRoomStyle;
+ const slotsKey=avatar?'boer.arcade.avatar.slots.v1':'boer.arcade.roomstyle.slots.v1';
  const panel=document.createElement('details');panel.className='party-customize';
  const summary=document.createElement('summary');summary.textContent=title;panel.append(summary);
+ const preview=document.createElement('div');preview.className='cosmetic-preview';panel.append(preview);
  const fields=document.createElement('div');fields.className='party-customize-fields';const inputs={};
- const name=k=>({shirtColor:'Shirt color',trousers:'Trousers',lounge:'Lounge furniture'}[k]||k[0].toUpperCase()+k.slice(1));
+ const name=k=>({shirtColor:'Shirt color',trousers:'Trousers',lounge:'Lounge furniture',furniture:'Furniture placement',decor:'Wall decoration'}[k]||k[0].toUpperCase()+k.slice(1));
+ const read=()=>Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value]));
+ const refresh=()=>{const v=clean(read());if(!v)return;preview.innerHTML=avatar?avatarPreview(v):roomPreview(v);preview.dataset.preview=JSON.stringify(v)};
+ const load=v=>{for(const [k,select] of Object.entries(inputs))select.value=v[k];refresh()};
  for(const [k,values] of Object.entries(schema)){
   const field=document.createElement('label');field.textContent=name(k);
   const select=document.createElement('select');select.setAttribute('aria-label',title+' '+name(k));
   for(const v of values){const o=document.createElement('option');o.value=v;o.textContent=v[0].toUpperCase()+v.slice(1);select.append(o)}
-  select.value=value[k];inputs[k]=select;field.append(select);fields.append(field)
+  select.value=value[k];select.onchange=refresh;inputs[k]=select;field.append(select);fields.append(field)
  }
- panel.append(fields,button(label,()=>save(Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value]))),'btn primary'));
+ panel.append(fields);
+ if(!avatar){
+  const presets=document.createElement('select');presets.setAttribute('aria-label','Room preset');
+  for(const [key,name] of [['','Choose preset'],['violet','Electric Violet'],['onyx','Onyx Grid'],['vintage','Vintage Lounge']]){const opt=document.createElement('option');opt.value=key;opt.textContent=name;presets.append(opt)}
+  presets.onchange=()=>{if(PartyLobby.ROOM_PRESETS[presets.value])load(PartyLobby.ROOM_PRESETS[presets.value])};panel.append(presets)
+ }
+ const slots=cosmeticStorage.get(slotsKey,v=>PartyLobby.cleanSlots(v,clean),()=>[null,null,null]);
+ const slot=document.createElement('select');slot.setAttribute('aria-label',title+' saved slot');
+ const status=uiText('','cosmetic-slot-status');status.setAttribute('role','status');
+ function slotLabels(){const chosen=slot.value||'0';slot.replaceChildren();for(let i=0;i<3;i++){const opt=document.createElement('option');opt.value=String(i);opt.textContent='Slot '+(i+1)+(slots[i]?' · saved':' · empty');slot.append(opt)}slot.value=chosen}
+ slotLabels();
+ const slotRow=document.createElement('div');slotRow.className='cosmetic-slot-row';
+ slotRow.append(slot,button('Save slot',()=>{slots[Number(slot.value)]=clean(read());cosmeticStorage.set(slotsKey,slots);slotLabels();status.textContent='Saved to slot '+(Number(slot.value)+1)}),button('Load slot',()=>{const v=slots[Number(slot.value)];if(v){load(v);status.textContent='Loaded slot '+(Number(slot.value)+1)}else status.textContent='This slot is empty'}));
+ panel.append(slotRow,status,button(label,()=>save(read()),'btn primary'));refresh();
  return panel
 }
 function renderLobby(root){

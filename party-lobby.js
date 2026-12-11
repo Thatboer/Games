@@ -12,7 +12,7 @@ const APPEARANCE=Object.freeze({
 const ROOM_STYLE=Object.freeze({
  walls:Object.freeze(['violet','onyx','midnight']),floor:Object.freeze(['slate','walnut','grid']),
  lighting:Object.freeze(['violet','warm','cool']),table:Object.freeze(['theme','onyx','brass','walnut']),
- lounge:Object.freeze(['minimal','sofa','plants'])
+ lounge:Object.freeze(['minimal','sofa','plants']),furniture:Object.freeze(['center','left','right']),decor:Object.freeze(['none','neon','panels'])
 });
 function defaults(schema){return Object.fromEntries(Object.entries(schema).map(([key,values])=>[key,values[0]]))}
 function cleanOptions(value,schema){
@@ -21,7 +21,22 @@ function cleanOptions(value,schema){
  const result={};for(const [k,values] of Object.entries(schema)){if(typeof value[k]!=='string'||!values.includes(value[k]))return null;result[k]=value[k]}return result
 }
 const defaultAppearance=()=>defaults(APPEARANCE),cleanAppearance=v=>cleanOptions(v,APPEARANCE);
-const defaultRoomStyle=()=>defaults(ROOM_STYLE),cleanRoomStyle=v=>cleanOptions(v,ROOM_STYLE);
+const defaultRoomStyle=()=>defaults(ROOM_STYLE);
+function cleanRoomStyle(v){
+ if(!v||typeof v!=='object'||Array.isArray(v))return null;
+ // Existing 4.0 room saves gain default furniture placement and decoration.
+ return cleanOptions({furniture:'center',decor:'none',...v},ROOM_STYLE)
+}
+const ROOM_PRESETS=Object.freeze({
+ violet:Object.freeze({walls:'violet',floor:'slate',lighting:'violet',table:'theme',lounge:'minimal',furniture:'center',decor:'neon'}),
+ onyx:Object.freeze({walls:'onyx',floor:'grid',lighting:'cool',table:'onyx',lounge:'plants',furniture:'center',decor:'panels'}),
+ vintage:Object.freeze({walls:'midnight',floor:'walnut',lighting:'warm',table:'brass',lounge:'sofa',furniture:'left',decor:'panels'})
+});
+const furnitureX=style=>({center:0,left:-2.55,right:2.55}[style?.furniture]??0);
+function cleanSlots(value,clean){
+ if(!Array.isArray(value))return [null,null,null];
+ return Array.from({length:3},(_,i)=>clean(value[i])||null)
+}
 // Shared lobby geometry: host and renderer use the same walkable bounds.
 const ROOM_NAMES=Object.freeze({main:'Arcade hall',lounge:'Lounge'});
 const POSE_OUTFITS=['seat','violet','slate','teal'];
@@ -37,8 +52,9 @@ function walkable(x,z,style=defaultRoomStyle()){
   if(Math.abs(x)>3.30&&[-1.65,0,1.65].some(v=>Math.abs(z-v)<.76))return false;
   for(let n=1;n<=6;n++){const t=(n-1)*Math.PI/3;if(Math.hypot(x-Math.sin(t)*2.5,z-Math.cos(t)*2)<.49)return false}
  }else{
-  if(style.lounge==='sofa'&&Math.abs(x)<1.5&&z< -7.65)return false;
-  if(style.lounge==='plants'&&Math.abs(Math.abs(x)-2.8)<.5&&Math.abs(z+8.05)<.5)return false;
+  const fx=furnitureX(style);
+  if(style.lounge==='sofa'&&Math.abs(x-fx)<1.5&&z< -7.65)return false;
+  if(style.lounge==='plants'&&[-.8,.8].some(side=>Math.hypot(x-fx-side,z+8.05)<.55))return false;
   if(Math.abs(x)>3.45&&[-5,-7].some(v=>Math.abs(z-v)<.75))return false;
  }
  return true
@@ -87,5 +103,5 @@ function create(makeToken=token){
  function paused(){return phase==='game'&&active.some(n=>!seats.some(s=>s.seat===n&&s.online))}
  return {join,setReady,rename,bot,remove,disconnect,select,start,back,actor,snapshot,isBot,paused,setAppearance,setRoomStyle};
 }
-return {create,CAP,cleanName,APPEARANCE,ROOM_STYLE,defaultAppearance,cleanAppearance,defaultRoomStyle,cleanRoomStyle,ROOM_NAMES,spawnPose,roomAt,walkable,cleanPose,moveAllowed,doorDestination};
+return {create,CAP,cleanName,APPEARANCE,ROOM_STYLE,defaultAppearance,cleanAppearance,defaultRoomStyle,cleanRoomStyle,ROOM_PRESETS,furnitureX,cleanSlots,ROOM_NAMES,spawnPose,roomAt,walkable,cleanPose,moveAllowed,doorDestination};
 })();if(typeof module!=='undefined')module.exports=PartyLobby;

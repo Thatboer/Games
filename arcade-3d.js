@@ -501,13 +501,19 @@ function lobby(root,info){
    for(let x=-4;x<=4;x++)box(a,.016,.012,6.4,x,.02,-.35,grout);
    if(style.floor==='grid')for(let z=-3;z<=2;z++)box(a,9.4,.012,.016,0,.02,z,grout)
   }
+  const fx=PartyLobby.furnitureX(style);
+  if(style.decor!=='none'){
+   const glow=new T.MeshBasicMaterial({color:style.lighting==='warm'?0xffc798:style.lighting==='cool'?0xc3deff:0x8f00ff});
+   if(style.decor==='neon'){box(a,7.6,.055,.035,0,1.35,-9.02,glow);box(a,3.2,.055,.035,0,.95,-9.02,glow)}
+   else for(const side of [-1,1]){box(a,1.25,.88,.045,side*2.7,.94,-9.02,material(0x443a60,.5,.2));box(a,1.05,.05,.04,side*2.7,1.19,-8.99,glow)}
+  }
   if(style.lounge==='sofa'){
-   const fabric=material(0x625079,.9,0);box(a,2.4,.22,.52,0,.24,-8.05,fabric);box(a,2.4,.57,.15,0,.49,-8.30,fabric);
-   for(const side of [-1,1])box(a,.18,.34,.52,side*1.14,.43,-8.05,fabric)
+   const fabric=material(0x625079,.9,0);box(a,2.4,.22,.52,fx,.24,-8.05,fabric);box(a,2.4,.57,.15,fx,.49,-8.30,fabric);
+   for(const side of [-1,1])box(a,.18,.34,.52,fx+side*1.14,.43,-8.05,fabric)
   }
   if(style.lounge==='plants'){
    const pot=material(0xa28772),leaf=material(0x477e64,.85,0);
-   for(const side of [-1,1]){mesh(a,new T.CylinderGeometry(.18,.13,.3,16),pot,side*2.8,.15,-8.05);for(let i=0;i<5;i++){const m=mesh(a,new T.SphereGeometry(.17,10,8),leaf,side*2.8+Math.cos(i*1.26)*.15,.46+Math.sin(i*2)*.08,-8.05+Math.sin(i*1.26)*.1);m.scale.y=1.7}}
+   for(const side of [-1,1]){mesh(a,new T.CylinderGeometry(.18,.13,.3,16),pot,fx+side*.8,.15,-8.05);for(let i=0;i<5;i++){const m=mesh(a,new T.SphereGeometry(.17,10,8),leaf,fx+side*.8+Math.cos(i*1.26)*.15,.46+Math.sin(i*2)*.08,-8.05+Math.sin(i*1.26)*.1);m.scale.y=1.7}}
   }
   box(a,3.5,.5,2.5,0,.3,0,rim);
   box(a,3.58,.025,2.58,0,.56,0,material(0x7650a9,.24,.61));

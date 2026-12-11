@@ -587,3 +587,11 @@ body>header nav{gap:16px}
 #game #surface .party-customize-fields label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted);min-width:0}
 #game #surface .party-customize-fields select{width:100%;min-width:0;font-size:12px}
 #game #surface .party-room-style{font-size:11px;color:var(--muted);margin:0}
+
+/* Compact previews and saved customization slots, including the 2D lobby. */
+#game #surface .cosmetic-preview{width:100%;display:grid;place-items:center;background:#171421;border:1px solid var(--line2);border-radius:8px;margin:8px 0}
+#game #surface .cosmetic-preview svg{display:block;width:auto;height:112px;max-width:100%}
+#game #surface .cosmetic-slot-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px;align-items:center;margin:8px 0}
+#game #surface .cosmetic-slot-row .btn{padding:5px 7px;min-height:30px;font-size:11px}
+#game #surface .cosmetic-slot-row select{min-width:0;width:100%;font-size:11px}
+#game #surface .cosmetic-slot-status{font-size:11px;color:var(--muted);min-height:1em;margin:3px 0}

@@ -79,3 +79,16 @@ test('connected lobby rooms have a shared walkable doorway and bounded movement'
  const lounge=L.doorDestination(1,spawn,style);assert.equal(L.roomAt(lounge),'lounge');assert.ok(L.cleanPose(lounge,style));
  const main=L.doorDestination(1,lounge,style);assert.equal(L.roomAt(main),'main');assert.ok(L.cleanPose(main,style));
 });
+
+test('customization slots sanitize corrupt saves, room presets and legacy room configurations',()=>{
+ const a={...L.defaultAppearance(),hat:'beanie'};
+ const slots=L.cleanSlots([a,{...a,hat:'unknown'},null,{...a}],L.cleanAppearance);
+ assert.equal(slots.length,3);assert.equal(slots[0].hat,'beanie');assert.equal(slots[1],null);a.hat='none';assert.equal(slots[0].hat,'beanie');
+ assert.deepEqual(L.cleanSlots('bad',L.cleanAppearance),[null,null,null]);
+ const legacy={walls:'onyx',floor:'grid',lighting:'cool',table:'onyx',lounge:'sofa'};
+ const upgraded=L.cleanRoomStyle(legacy);assert.equal(upgraded.furniture,'center');assert.equal(upgraded.decor,'none');
+ assert.equal(L.cleanRoomStyle({...legacy,furniture:'outside'}),null);
+ for(const style of Object.values(L.ROOM_PRESETS))assert.ok(L.cleanRoomStyle(style));
+ const style={...L.defaultRoomStyle(),lounge:'sofa',furniture:'left'};
+ assert.equal(L.walkable(-2.55,-8.2,style),false);assert.equal(L.walkable(0,-8.2,style),true)
+});
