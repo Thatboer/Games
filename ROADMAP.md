@@ -5,32 +5,32 @@ Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free compone
 ## Phase 1 — Existing system audit
 
 - [ ] Read the entire repository
-- [ ] Review previous development history
-- [ ] Verify all 15 main games
-- [ ] Verify all eight party variants
-- [ ] Verify existing 3D functionality
+- [x] Review previous development history
+- [x] Verify all 15 main games
+- [x] Verify all eight party variants
+- [x] Verify existing 3D functionality
 - [ ] Audit database architecture
 - [ ] Audit authentication
 - [ ] Audit multiplayer networking
 - [ ] Fix existing bugs
-- [ ] Establish performance benchmarks
-- [ ] Run all existing tests
+- [x] Establish performance benchmarks
+- [x] Run all existing tests
 
 ## Phase 2 — Professional visual overhaul
 
 - [ ] Redesign the homepage
-- [ ] Improve navigation
+- [x] Improve navigation
 - [ ] Improve game library cards
-- [ ] Improve typography and spacing
+- [x] Improve typography and spacing
 - [ ] Improve mobile navigation
 - [ ] Create consistent loading screens
-- [ ] Add smooth page transitions
+- [x] Add smooth page transitions
 - [ ] Improve settings menus
 - [ ] Improve victory and defeat screens
 - [ ] Remove inconsistent or unfinished visual elements
 - [ ] Eliminate unnecessary scrolling during gameplay
 - [ ] Maintain Electric Violet (#8F00FF) and premium black styling
-- [ ] Preserve Boer branding
+- [x] Preserve Boer branding
 - [ ] Avoid emojis in the interface
 
 ## Phase 3 — Advanced 3D graphics
@@ -288,3 +288,14 @@ Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free compone
 - [ ] Verify GitHub Actions results
 - [ ] Update draft PR #2
 - [ ] Confirm production remains unchanged
+
+## Checkpoint for the next development session
+
+- Branch `arcade-3d`. The 3.2 starting commit is `e6e2f8e`. The commit containing this checkpoint and its parent record the 4.0 work so far. Draft PR #2 is the integration target.
+- Coverage passed for all 15 main games, all eight party variants, software WebGL at four viewport sizes, fallback to 2D, and mock account and party flows. Unit coverage includes stale auth results, corrupt pending events, and exhaustive Hard Classic play from either seat.
+- Reproduce performance with `npm run benchmark`. On Linux x64 with Node 24.24.0, 31 opening samples put Hard Classic at 117.70 ms median and 153.08 ms p95 before changes, and 6.47 ms and 8.08 ms after. Other measured games were Ultimate, Connect Four, Chess, Checkers, Reversi and Golf. These are CPU timings, not GPU or physical-device measurements.
+- Audit observations. Supabase social commands check the actor and expose restricted RPCs. Ranked results are server-validated. Party results are host-authoritative and separate from rankings. Browser account/party tests stub provider/transport. Existing 3.2 SQL assertions passed with an isolated PostgreSQL instance and minimal Supabase auth stubs. A full repository read and end-to-end authentication and networking audits remain open.
+- Fixed during this audit. A stale startup session lookup could replace a newer sign-in. Corrupt pending data could prevent recording progress. Duplicate pending round events now collapse before upload. Hard Classic now reuses exact board evaluations during the search.
+- Visual work so far. The library comes before account summaries. The homepage has a Browse games link, a keyboard skip link, better card text spacing, and motion-aware page fades.
+- External blockers. The connected Supabase project is production. Live auth, real cross-network tests, physical-device performance, and platform-specific installation still need genuine staging or devices. Keep the existing mock and isolated SQL checks.
+- Next steps. Finish the file inventory and static auth, SQL and transport review. Re-run the SQL cases in isolation and record current-commit results. Finish Phase 2 with loading, settings, result, and mobile navigation checks. Use the baseline and the existing WebGL suite to verify configurable lighting and shadows in Phase 3. Later phases retain their original order and unchecked items.

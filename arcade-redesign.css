@@ -536,3 +536,16 @@ body>header nav{gap:16px}
 #game .party-game:has(.three-party-tiles) .party-memory{width:min(100%,230px);grid-template-columns:repeat(8,minmax(0,1fr));aspect-ratio:auto}
 #game .party-game:has(.three-party-tiles) .party-memory .btn{min-height:22px;padding:0;font-size:11px}
 #game .party-game:has(.three-party-tiles){gap:4px}
+
+/* Keep play, parties, and the library ahead of account summaries. */
+.arcade-skip{position:fixed;inset:12px auto auto 12px;z-index:1000;padding:10px 14px;background:#170d20;color:#fff;border:2px solid #8f00ff;border-radius:6px;transform:translateY(-150%)}
+.arcade-skip:focus{transform:none}
+#home .browse-games{display:inline-flex;align-items:center;margin-top:14px;text-decoration:none}
+#libraryHeading{scroll-margin-top:20px}
+#home #catalog+.social-entry,#home #emptyLibrary+.social-entry{margin-top:24px}
+#home .tile strong{line-height:1.25}
+#home .tile small{line-height:1.45}
+@media (prefers-reduced-motion:no-preference){
+ #home:not([hidden]),#game:not([hidden]){animation:arcade-page-in 170ms ease-out}
+ @keyframes arcade-page-in{from{opacity:.7}to{opacity:1}}
+}

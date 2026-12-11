@@ -12,11 +12,11 @@
 <meta property="og:description" content="15 free games. Play solo or invite a friend.">
 <meta property="og:image" content="https://thatboer.github.io/Games/boer-logo.svg?v=2">
 <link rel="stylesheet" href="arcade.css?v=fit-1">
-<link rel="stylesheet" href="arcade-redesign.css?v=3.2-rc1">
+<link rel="stylesheet" href="arcade-redesign.css?v=4.0-rc1">
 <script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <script>window.chessReady=import("https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js").then(m=>{window.Chess=m.Chess;return true},()=>false)</script>
-<script defer src="arcade-engine.js?v=2.5-rc1"></script>
-<script defer src="arcade-bots.js?v=2.1-rc1"></script>
+<script defer src="arcade-engine.js?v=4.0-rc1"></script>
+<script defer src="arcade-bots.js?v=4.0-rc1"></script>
 <script defer src="arcade-art-v2.js"></script>
 <script defer src="arcade-visuals.js?v=2.1-rc1"></script>
 <script defer src="arcade-profile.js?v=3.1"></script>
@@ -30,21 +30,22 @@
 <script defer src="arcade-auth.js?v=boer-4"></script>
 </head>
 <body>
+<a href="#arcadeMain" class="arcade-skip">Skip to arcade content</a>
 <header><nav class="wrap"><a href="./" class="brand"><img class="boer-mark" src="boer-logo.svg?v=2" alt="" width="38" height="38"><span class="wordmark">Boer<span class="boer-accent"> Arcade</span></span></a><div class="home-nav"><a href="#home">Home</a><a href="#libraryHeading">Games</a><button type="button" id="navFavorites">Favorites</button></div><div class="nav-actions"><label class="sound-toggle"><input id="soundEnabled" type="checkbox"> Sound</label><button id="accountButton" type="button" class="btn account-button">Sign in</button></div></nav></header>
-<main class="wrap">
+<main class="wrap" id="arcadeMain" tabindex="-1">
 <section id="home">
-<div class="intro boer-intro"><img src="boer-logo.svg?v=2" class="boer-hero-mark" alt="" width="84" height="84"><div><h1>Boer<span class="boer-accent"> Arcade</span></h1><p>15 free games. Play solo, share a screen, or invite a friend.</p></div></div>
+<div class="intro boer-intro"><img src="boer-logo.svg?v=2" class="boer-hero-mark" alt="" width="84" height="84"><div><h1>Boer<span class="boer-accent"> Arcade</span></h1><p>15 free games. Play solo, share a screen, or invite a friend.</p><a class="btn primary browse-games" href="#libraryHeading">Browse games</a></div></div>
 <div class="home-top"><section class="featured" aria-label="Featured game"><div class="featured-copy"><div class="featured-meta"><span>Featured</span><span>Solo</span><span>2 players</span></div><h2>Connect Four</h2><p>Drop discs, build four in a row, and block your opponent.</p><button class="btn primary" id="featuredPlay">Play now</button></div><div id="featuredArt" class="featured-art"></div></section>
 <div class="lobby">
 <div><h2>Play online</h2><p>Private parties for 2–6 players. No account needed.</p></div>
 <div class="lobby-actions"><button id="partyHost" class="btn primary">Create party (2–6)</button><div class="mp-separator">or join with a code</div><div class="join"><input id="code" placeholder="6-character code" maxlength="16" spellcheck="false" autocapitalize="characters" autocomplete="off" aria-label="Room code"><button id="partyJoin" class="btn">Join party</button></div><div class="duel-actions"><button id="host" class="btn secondary">Create duel</button><button id="join" class="btn secondary">Join duel</button></div></div>
 <div id="homeMessage" role="status"></div>
 </div></div>
-<section class="social-entry" aria-label="Arcade account and shop"><div><h2>Arcade account</h2><p id="socialBalance">Profile</p></div><div class="social-entry-actions"><button class="btn" data-open-social="profile">Profile</button><button class="btn" data-open-social="shop">Item shop</button><button class="btn" data-open-social="ranked">Ranked</button></div></section>
-<section class="dashboard" aria-label="Personal arcade record"><div class="dashboard-heading"><h2>Your solo record</h2><p id="profileNotice">Guest results saved on this device.</p><p id="careerProgress">Level 1 · 0 XP</p></div><div class="career"><div><span>Rounds played</span><strong id="careerPlayed">0</strong></div><div><span>Wins</span><strong id="careerWins">0</strong></div><div><span>Losses</span><strong id="careerLosses">0</strong></div><div><span>Draws</span><strong id="careerDraws">0</strong></div><div><span>Win rate</span><strong id="careerWinRate">N/A</strong><div class="win-meter" aria-hidden="true"><span id="winMeter"></span></div></div></div></section><section id="recentSection" class="recent" hidden><h2>Recently played</h2><div id="recentList"></div></section>
 <div class="sectionhead" id="libraryHeading"><h2>Game library <span class="count" id="libraryCount">15</span></h2><input id="search" placeholder="Search games" aria-label="Search games" type="search"></div>
 <div class="preferences"><label>Play mode<select id="playMode"><option value="solo">Against computer</option><option value="local">Local multiplayer</option></select></label><label>Difficulty<select id="homeDifficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label></div>
 <div class="filters" id="filters" aria-label="Game categories"><button data-category="all" aria-pressed="true">All games</button><button data-category="3d" aria-pressed="false">3D games</button><button data-category="strategy" aria-pressed="false">Strategy</button><button data-category="arcade" aria-pressed="false">Arcade</button><button data-category="casual" aria-pressed="false">Casual</button><button data-category="favorites" aria-pressed="false">Saved games</button></div><div id="catalog" class="catalog"></div><p id="emptyLibrary" hidden>No games match your search.</p>
+<section class="social-entry" aria-label="Arcade account and shop"><div><h2>Arcade account</h2><p id="socialBalance">Profile</p></div><div class="social-entry-actions"><button class="btn" data-open-social="profile">Profile</button><button class="btn" data-open-social="shop">Item shop</button><button class="btn" data-open-social="ranked">Ranked</button></div></section>
+<section class="dashboard" aria-label="Personal arcade record"><div class="dashboard-heading"><h2>Your solo record</h2><p id="profileNotice">Guest results saved on this device.</p><p id="careerProgress">Level 1 · 0 XP</p></div><div class="career"><div><span>Rounds played</span><strong id="careerPlayed">0</strong></div><div><span>Wins</span><strong id="careerWins">0</strong></div><div><span>Losses</span><strong id="careerLosses">0</strong></div><div><span>Draws</span><strong id="careerDraws">0</strong></div><div><span>Win rate</span><strong id="careerWinRate">N/A</strong><div class="win-meter" aria-hidden="true"><span id="winMeter"></span></div></div></div></section><section id="recentSection" class="recent" hidden><h2>Recently played</h2><div id="recentList"></div></section>
 </section>
 <section id="game" class="gamebox" hidden>
 <div class="toolbar"><button id="back" class="btn secondary">All games</button><select id="gameSelect" aria-label="Select game"></select><button id="newRound" class="btn primary">New round</button></div>

@@ -25,8 +25,37 @@ case 'chess':{const c=A.chessGame(s),values={p:100,n:320,b:330,r:500,q:900,k:0};
 }return 0}
 function child(s,m){let t=clone(s);return A.apply(t,t.turn,m)?t:null}
 function search(s,p,depth,alpha,beta){if(!depth||s.winner)return score(s,p);let all=moves(s);if(!all.length)return score(s,p);let maximize=s.turn===p,best=maximize?-Infinity:Infinity;for(const m of all){let t=child(s,m);if(!t)continue;let v=search(t,p,depth-1,alpha,beta);if(maximize){best=Math.max(best,v);alpha=Math.max(alpha,best)}else{best=Math.min(best,v);beta=Math.min(beta,best)}if(beta<=alpha)break}return Number.isFinite(best)?best:score(s,p)}
+function classicHard(s){
+ const board=s.boards[0].slice(),memo=new Map(),player=s.turn;
+ function evaluate(turn){
+  const winner=A.ticWin(board);
+  if(winner)return winner===3?0:winner===player?1:-1;
+  const key=board.join('')+turn;
+  if(memo.has(key))return memo.get(key);
+  const maximize=turn===player;
+  let best=maximize?-1:1;
+  for(let i=0;i<board.length;i++){
+   if(board[i])continue;
+   board[i]=turn;
+   const value=evaluate(other(turn));
+   board[i]=0;
+   best=maximize?Math.max(best,value):Math.min(best,value);
+   if(best===(maximize?1:-1))break;
+  }
+  memo.set(key,best);
+  return best
+ }
+ let best=-Infinity,choice=null;
+ for(const move of moves(s)){
+  board[move.i]=player;
+  const value=100000*evaluate(other(player))+lines(board,3,3,3,player);
+  board[move.i]=0;
+  if(value>best){best=value;choice=move}
+ }
+ return choice
+}
 function chessTurn(s,level){const c=A.chessGame(s);if(!c)return null;const moves=c.moves({verbose:true});if(!moves.length)return null;const idx=q=>'abcdefgh'.indexOf(q[0])+(8-Number(q[1]))*8;const toAction=m=>({i:idx(m.from),j:idx(m.to),promotion:m.promotion||'q'});if(level==='easy'&&Math.random()<.55)return toAction(pick(moves));const values={p:100,n:320,b:330,r:500,q:900,k:0},me=c.turn();function evaluate(){if(c.isCheckmate())return c.turn()===me?-100000:100000;if(c.isDraw())return 0;return c.board().flat().reduce((v,x,i)=>v+(x?(x.color===me?1:-1)*(values[x.type]+(x.type!=='k'?8-2*Math.abs(3.5-i%8)-2*Math.abs(3.5-Math.floor(i/8)):0)):0),0)}let best=-Infinity,chosen=moves[0];for(const m of moves){c.move(m);let v=evaluate();if(level==='hard'&&!c.isGameOver()){let worst=Infinity;for(const reply of c.moves({verbose:true})){c.move(reply);worst=Math.min(worst,evaluate());c.undo();if(worst<=best)break}if(Number.isFinite(worst))v=worst}c.undo();if(v>best){best=v;chosen=m}}return toAction(chosen)}
-function turn(s,level='medium'){let p=s.turn;if(s.id==='chess')return chessTurn(s,level);
+function turn(s,level='medium'){let p=s.turn;if(s.id==='classic'&&level==='hard')return classicHard(s);if(s.id==='chess')return chessTurn(s,level);
 if(s.id==='uno'){const all=A.unoMoves(s,p),plays=all.filter(m=>m.type==='play');if(!plays.length)return all[0]||null;if(level==='easy')return pick(plays);const hand=s.hands[p-1],weight=m=>{const c=A.unoCard(m.card);return (c.value==='draw2'?8:c.value==='skip'||c.value==='reverse'?7:c.value==='draw4'?5:c.value==='wild'?1:3)+hand.filter(id=>A.unoCard(id).color===(m.color||c.color)).length*.7};return plays.reduce((best,m)=>weight(m)>weight(best)?m:best)}
 if(s.id==='golf'){let [x,y]=s.balls[p-1],angle=Math.atan2(s.hole[1]-y,s.hole[0]-x),best=null,bestV=Infinity;for(let power=5;power<=250;power+=5){let m={angle,power},t=child(s,m);if(!t)continue;let v=t.holed[p-1]?-1000:Math.hypot(t.balls[p-1][0]-s.hole[0],t.balls[p-1][1]-s.hole[1]);if(v<bestV){bestV=v;best=m}}if(!best)return null;let err=level==='easy'?.18:level==='medium'?.045:.006;return {angle:best.angle+(Math.random()-.5)*err,power:Math.max(5,Math.min(250,best.power+(Math.random()-.5)*err*100))}}
 let all=moves(s);if(!all.length)return null;if(level==='easy'&&Math.random()<.7)return pick(all);
@@ -38,7 +67,7 @@ let best=-Infinity,choice=all[0];for(const m of all){const v=heat[m.i]+Math.rand
 
 if(s.id==='gomoku'&&s.a.every(v=>!v))return {i:112};
 if(s.id==='gomoku')all=all.filter(({i})=>s.a.some((v,j)=>v&&Math.abs(i%15-j%15)<=2&&Math.abs(Math.floor(i/15)-Math.floor(j/15))<=2));
-let depth=s.id==='classic'?(level==='hard'?8:2):s.id==='connect'?(level==='hard'?3:2):['checkers','reversi','chess'].includes(s.id)&&level==='hard'?1:0;
+let depth=s.id==='classic'?2:s.id==='connect'?(level==='hard'?3:2):['checkers','reversi','chess'].includes(s.id)&&level==='hard'?1:0;
 let ranked=all.map(m=>({m,t:child(s,m)})).filter(x=>x.t).map(x=>({...x,v:score(x.t,p)})).sort((a,b)=>b.v-a.v);if(!ranked.length)return null;if(ranked[0].v>=100000)return ranked[0].m;
 if(s.id==='gomoku'||s.id==='ultimate'){let threats=ranked.slice(0,level==='hard'?10:5);for(const x of threats){if(x.t.turn!==p&&!x.t.winner){let replies=moves(x.t);let loses=replies.some(m=>{const t=child(x.t,m);return t&&t.winner===other(p)});if(loses)x.v-=200000}}return threats.sort((a,b)=>b.v-a.v)[0].m}
 let best=ranked[0].m,bestV=-Infinity;for(const x of ranked){let v=depth?search(x.t,p,depth,-Infinity,Infinity):x.v;if(v>bestV){bestV=v;best=x.m}}return best}
