@@ -1,5 +1,5 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
-const root=__dirname,types={'.html':'text/html','.css':'text/css','.js':'application/javascript','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
+const root=__dirname,types={'.html':'text/html','.css':'text/css','.js':'application/javascript','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.png':'image/png'};
 let build='4.0-dev-1';
 const server=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://localhost');
@@ -25,6 +25,8 @@ const server=http.createServer((req,res)=>{
  await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
  const manifest=await p.evaluate(()=>fetch('manifest.webmanifest').then(r=>r.json()));
  assert.equal(manifest.display,'standalone');assert.equal(manifest.scope,'./');assert.ok(manifest.icons.some(i=>i.purpose.includes('maskable')));
+ for(const size of [192,512]){const icon=manifest.icons.find(i=>i.sizes===size+'x'+size);assert.ok(icon);const png=await p.evaluate(async src=>Array.from(new Uint8Array(await (await fetch(src)).arrayBuffer()).slice(0,24)),icon.src);assert.deepEqual(png.slice(0,8),[137,80,78,71,13,10,26,10]);assert.equal((png[16]<<24)|(png[17]<<16)|(png[18]<<8)|png[19],size);assert.equal((png[20]<<24)|(png[21]<<16)|(png[22]<<8)|png[23],size)}
+
  assert.equal(await p.locator('link[rel=manifest]').getAttribute('href'),'manifest.webmanifest');
  await p.locator('#playSettings summary').first().click();await p.locator('#preferredQuality').selectOption('low');await p.locator('#preferredFinish').selectOption('onyx');
  assert.equal(await p.evaluate(()=>localStorage.getItem('boer.arcade.3d.quality')),'low');
@@ -42,6 +44,7 @@ const server=http.createServer((req,res)=>{
  await p.locator('#playMode').selectOption('local');await p.locator('.tile-frame[data-game=classic] .tile').click();
  for(const i of [0,3,1,4,2])await p.locator('.classic .cell').nth(i).click();
  assert.equal(await p.evaluate(()=>state.winner),1);await p.locator('#back').click();
+ await p.locator('#playMode').selectOption('solo');await p.locator('.tile-frame[data-game=classic] .tile').click();await p.locator('.classic .cell').nth(4).click();await p.waitForFunction(()=>state.rev>=2);assert.equal(await p.evaluate(()=>state.boards[0][4]),1);await p.locator('#back').click();
  assert.equal(await p.evaluate(()=>fetch('api/private?test=1').then(()=>true,()=>false)),false,'Private API is never cached');
  await p.locator('.tile-frame[data-game=chess] .tile').click();
  await p.locator('.game-notice').getByText('Chess unavailable',{exact:true}).waitFor();
