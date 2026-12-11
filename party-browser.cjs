@@ -28,11 +28,24 @@ await host.waitForFunction(()=>document.querySelectorAll('.party-person').length
 await host.locator('#view3D').click();await host.getByRole('button',{name:'Walk',exact:true}).click();
 await host.getByRole('button',{name:'Forward',exact:true}).click();
 await guests[0].waitForFunction(()=>window.arcadeParty.lobbyMotion().poses.get(1)?.z<2.55);
+await host.getByRole('button',{name:'Use lounge doorway'}).click();
+await guests[0].waitForFunction(()=>window.arcadeParty.lobbyMotion().poses.get(1)?.z<-3.5);
+assert.equal(await host.locator('.three-lobby-stage canvas').getAttribute('data-lobby-room'),'lounge');
+await host.screenshot({path:path.join(__dirname,'browser-screenshots','3d-connected-lounge.png')});
+await host.getByRole('button',{name:'Use lounge doorway'}).click();
+await guests[0].waitForFunction(()=>window.arcadeParty.lobbyMotion().poses.get(1)?.z>-3.5);
 await host.getByRole('button',{name:'First person',exact:true}).click();
 await host.screenshot({path:path.join(__dirname,'browser-screenshots','3d-party-first-person-390.png')});
 await guests[0].locator('#view3D').click();await guests[0].getByRole('button',{name:'Walk',exact:true}).click();
 await guests[0].getByRole('button',{name:'Turn right',exact:true}).click();
 await host.waitForFunction(()=>window.arcadeParty.lobbyMotion().poses.get(2)?.heading===1);
+await guests[0].getByRole('button',{name:'Use lounge doorway'}).click();
+await host.waitForFunction(()=>window.arcadeParty.lobbyMotion().poses.get(2)?.z<-3.5);
+await guests[0].waitForFunction(()=>document.querySelector('.three-lobby-stage canvas')?.dataset.lobbyRoom==='lounge');
+await guests[0].evaluate(()=>{const c=[...window.testPeer.wires.values()][0];c.send({type:'pose',seat:1,pose:{x:0,z:0,heading:0,outfit:'seat'}})});
+await host.waitForTimeout(100);assert.ok(await host.evaluate(()=>window.arcadeParty.lobbyMotion().poses.get(2).z<-3.5));
+await guests[0].getByRole('button',{name:'Use lounge doorway'}).click();
+await host.waitForFunction(()=>window.arcadeParty.lobbyMotion().poses.get(2)?.z>-3.5);
  // The wardrobe works from the accessible panel and reaches another player's renderer.
  await guests[0].locator('.party-customize summary').filter({hasText:'Avatar wardrobe'}).click();
  await guests[0].getByRole('combobox',{name:'Avatar wardrobe Hat',exact:true}).selectOption('cap');

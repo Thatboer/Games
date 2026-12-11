@@ -128,7 +128,11 @@ function fit(a){
   const {x,z,heading}=a.avatars?.get(seat)?.userData.chair||poses.get(seat)||initial;
   const dir=[0,Math.PI/2,Math.PI,-Math.PI/2][heading],dx=Math.sin(dir),dz=-Math.cos(dir);
   const cam=a.walkCamera;cam.aspect=aspect;cam.updateProjectionMatrix();
-  if(a.walkMode===1){cam.position.set(x-dx*2.15,2.1,z-dz*2.15);cam.lookAt(x+dx*1.7,.33,z+dz*1.7)}
+  if(a.walkMode===1){
+   let distance=2.15;
+   for(let d=.2;d<=2.15;d+=.2){const cx=x-dx*d,cz=z-dz*d;if(!PartyLobby.walkable(cx,cz,a.roomStyle)){distance=Math.max(.24,d-.2);break}}
+   cam.position.set(Math.max(-4.55,Math.min(4.55,x-dx*distance)),2.1,Math.max(-8.65,Math.min(2.65,z-dz*distance)));cam.lookAt(x+dx*1.7,.33,z+dz*1.7)
+  }
   else{cam.position.set(x,1.15,z);cam.lookAt(x+dx,1.06,z+dz)}
   cam.updateMatrixWorld(true);a.viewCamera=cam;a.renderer.render(a.scene,cam);return
  }
@@ -440,6 +444,9 @@ function lobbyMotion(){
  const a=active;if(!a?.avatars)return;
  const {seat,poses,initial}=window.arcadeParty.lobbyMotion();
  const targets=[];
+ const currentRoom=PartyLobby.roomAt(poses.get(seat)||initial);
+ a.canvas.dataset.lobbyRoom=currentRoom;
+ if(a.roomButton)a.roomButton.textContent=currentRoom==='main'?'Enter lounge':'Return to arcade';
  for(const [n,avatar] of a.avatars){
   const p=poses.get(n)||(n===seat?{...initial,outfit}:avatar.userData.spawn);
   const {x,z,heading}=avatar.userData.chair||p;
@@ -469,14 +476,25 @@ function lobby(root,info){
  try{
   const a=setup('party-lobby','lobby'),panel=root.querySelector('.party-lobby');if(!panel)return;
   const selector=panel.querySelector('select[aria-label="Party game"]'),opts=selector?[...selector.options]:[];
-  const style=PartyLobby.cleanRoomStyle(info.roomStyle)||PartyLobby.defaultRoomStyle();
+  const style=PartyLobby.cleanRoomStyle(info.roomStyle)||PartyLobby.defaultRoomStyle();a.roomStyle=style;
   const wallColor={violet:0x332148,onyx:0x20232b,midnight:0x1a2947}[style.walls];
   const floorColor={slate:0x28283b,walnut:0x5a4036,grid:0x202332}[style.floor];
   const rim=material(style.table==='theme'?tableColor():tableFinishes[style.table]),floor=material(floorColor,.78,0),seat=material(0x4c3c6a),ready=material(0x38a78d),wall=material(wallColor,.8,0);
   a.key.color.set(style.lighting==='warm'?0xffc798:style.lighting==='cool'?0xc3deff:0xe3c8ff);
   a.canvas.dataset.roomStyle=JSON.stringify(style);a.canvas.dataset.avatarStyles=JSON.stringify(info.seats.filter(p=>!p.bot&&p.online).map(p=>({seat:p.seat,appearance:PartyLobby.cleanAppearance(p.appearance)||PartyLobby.defaultAppearance()})));
   box(a,10,.3,6.9,0,-.22,-.35,rim);box(a,9.65,.06,6.55,0,-.02,-.35,floor);
-  box(a,9.65,1.6,.12,0,.8,-3.58,wall);
+  // A second connected room, with a real doorway and additional game cabinets.
+  box(a,10,.3,5.65,0,-.22,-6.38,rim);box(a,9.65,.06,5.45,0,-.02,-6.38,floor);
+  for(const side of [-1,1]){
+   box(a,3.55,1.6,.12,side*3.05,.8,-3.5,wall);
+   box(a,.12,.65,5.5,side*4.84,.32,-6.36,wall);
+   box(a,.12,2,.18,side*1.18,1,-3.5,rim)
+  }
+  box(a,2.48,.20,.20,0,1.93,-3.5,rim);box(a,2.20,.04,.06,0,1.82,-3.38,new T.MeshBasicMaterial({color:0x8f00ff}));
+  box(a,9.65,1.6,.12,0,.8,-9.1,wall);
+  const door=box(a,2.18,.04,.95,0,.035,-3.5,material(0x8f00ff,.42,.2));pick(a,door,'lounge-door');
+  const doorLabel=stationLabel(a,0,1.6,-3.34,'LOUNGE');pick(a,doorLabel,'lounge-door');
+  const backLabel=stationLabel(a,0,1.6,-3.66,'ARCADE');backLabel.rotation.y=Math.PI;pick(a,backLabel,'lounge-door');
   for(const side of [-1,1]){box(a,.12,.55,6.55,side*4.84,.26,-.35,wall);box(a,2.3,.035,.025,side*2.5,1.47,-3.5,new T.MeshBasicMaterial({color:0x8f00ff}))}
   if(style.floor==='grid'||style.floor==='walnut'){
    const grout=material(style.floor==='grid'?0x433b59:0x392c26,.85,0);
@@ -484,12 +502,12 @@ function lobby(root,info){
    if(style.floor==='grid')for(let z=-3;z<=2;z++)box(a,9.4,.012,.016,0,.02,z,grout)
   }
   if(style.lounge==='sofa'){
-   const fabric=material(0x625079,.9,0);box(a,2.4,.22,.52,0,.24,-3.05,fabric);box(a,2.4,.57,.15,0,.49,-3.30,fabric);
-   for(const side of [-1,1])box(a,.18,.34,.52,side*1.14,.43,-3.05,fabric)
+   const fabric=material(0x625079,.9,0);box(a,2.4,.22,.52,0,.24,-8.05,fabric);box(a,2.4,.57,.15,0,.49,-8.30,fabric);
+   for(const side of [-1,1])box(a,.18,.34,.52,side*1.14,.43,-8.05,fabric)
   }
   if(style.lounge==='plants'){
    const pot=material(0xa28772),leaf=material(0x477e64,.85,0);
-   for(const side of [-1,1]){mesh(a,new T.CylinderGeometry(.18,.13,.3,16),pot,side*2.8,.15,-3.05);for(let i=0;i<5;i++){const m=mesh(a,new T.SphereGeometry(.17,10,8),leaf,side*2.8+Math.cos(i*1.26)*.15,.46+Math.sin(i*2)*.08,-3.05+Math.sin(i*1.26)*.1);m.scale.y=1.7}}
+   for(const side of [-1,1]){mesh(a,new T.CylinderGeometry(.18,.13,.3,16),pot,side*2.8,.15,-8.05);for(let i=0;i<5;i++){const m=mesh(a,new T.SphereGeometry(.17,10,8),leaf,side*2.8+Math.cos(i*1.26)*.15,.46+Math.sin(i*2)*.08,-8.05+Math.sin(i*1.26)*.1);m.scale.y=1.7}}
   }
   box(a,3.5,.5,2.5,0,.3,0,rim);
   box(a,3.58,.025,2.58,0,.56,0,material(0x7650a9,.24,.61));
@@ -510,7 +528,15 @@ function lobby(root,info){
    const title=stationLabel(a,x,.99,z-.20,({classic:'TIC TAC TOE',ultimate:'ULTIMATE',connect:'CONNECT 4',battleship:'FLEET',uno:'UNO',chess:'CHESS'})[k]);
    if(o){pick(a,cabinet,k);pick(a,screen,k);pick(a,title,k)}
   }
-  a.click=k=>{if(k==='table-seat'){window.arcadeParty.toggleTableSeat();return}if(selector&&opts.some(o=>o.value===k)){selector.value=k;selector.dispatchEvent(new Event('change',{bubbles:true}))}};
+  const extra=['pong','golf','snake','reaction'];
+  for(let i=0;i<extra.length;i++){
+   const k=extra[i],x=i<2?-4:4,z=i%2?-7:-5,o=opts.find(v=>v.value===k);
+   const cabinet=box(a,1,.85,1.20,x,.43,z,seat),screen=box(a,.9,.68,.20,x,.98,z-.36,rim);
+   box(a,.69,.43,.025,x,1.02,z-.23,material(info.game===k?0x9b46f3:0x46a5a9));
+   const title=stationLabel(a,x,1.02,z-.20,({pong:'PONG',golf:'MINI GOLF',snake:'SNAKE',reaction:'REACTION'})[k]);
+   if(o){pick(a,cabinet,k);pick(a,screen,k);pick(a,title,k)}
+  }
+  a.click=k=>{if(k==='lounge-door'){window.arcadeParty.travelLobby();return}if(k==='table-seat'){window.arcadeParty.toggleTableSeat();return}if(selector&&opts.some(o=>o.value===k)){selector.value=k;selector.dispatchEvent(new Event('change',{bubbles:true}))}};
   const {layout,stage,controls}=shell(a,selector?'Tap a station or choose a game below.':'Private room · live seat status');layout.classList.add('three-lobby-stage');
   if(info.phase==='lobby'){
    a.walkCamera ||= new T.PerspectiveCamera(67,1,.06,30);
@@ -527,9 +553,7 @@ function lobby(root,info){
     if(key==='left'||key==='right')p.heading=(p.heading+(key==='left'?3:1))%4;
     else{
      const [dx,dz]=[[0,-1],[1,0],[0,1],[-1,0]][p.heading],step=key==='forward'?.42:-.42;
-     const x=p.x+dx*step,z=p.z+dz*step;
-     if(Math.abs(x)<1.86&&Math.abs(z)<1.37)return;
-     p.x=Math.max(-4.55,Math.min(4.55,p.x+dx*step));p.z=Math.max(-2.65,Math.min(2.65,p.z+dz*step))
+     p.x+=dx*step;p.z+=dz*step
     }
     window.arcadeParty.moveLobby(p)
    };
@@ -552,6 +576,9 @@ function lobby(root,info){
     window.arcadeParty.moveLobby({...poses.get(seat)||initial,outfit})
    };
    movement.append(wardrobe);
+   const doorButton=button('Change room',()=>window.arcadeParty.travelLobby());
+   doorButton.setAttribute('aria-label','Use lounge doorway');movement.append(doorButton);
+   a.roomButton=doorButton;
    const viewButton=button('',()=>{
     a.walkMode=(a.walkMode+1)%3;showMode();lobbyMotion();
     if(a.walkMode)a.canvas.focus()

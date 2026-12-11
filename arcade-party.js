@@ -26,8 +26,29 @@ function updateRoomStyle(value){
  const clean=PartyLobby.cleanRoomStyle(value);if(role!=='host'||!model||!clean||!model.setRoomStyle(1,clean))return false;
  cosmeticStorage.set('boer.arcade.roomstyle.v1',clean);publish();return true
 }
-const lobbyPose=n=>({x:(n-3.5)*.68,z:2.55,heading:0,outfit:'seat'});
-const poseValid=p=>p&&Number.isFinite(p.x)&&Math.abs(p.x)<=4.55&&Number.isFinite(p.z)&&Math.abs(p.z)<=2.65&&Number.isInteger(p.heading)&&p.heading>=0&&p.heading<4&&(p.outfit===undefined||['seat','violet','slate','teal'].includes(p.outfit));
+const lobbyPose=PartyLobby.spawnPose;
+const styleNow=()=>PartyLobby.cleanRoomStyle(info?.roomStyle)||PartyLobby.defaultRoomStyle();
+const poseValid=p=>!!PartyLobby.cleanPose(p,styleNow());
+const memberCanWalk=n=>info?.phase==='lobby'&&info.seats.some(s=>s.seat===n&&s.online&&!s.bot&&(n===1||!s.ready));
+const poseOf=n=>poses.get(n)||lobbyPose(n);
+const occupied=n=>info.seats.filter(s=>s.seat!==n&&s.online&&!s.bot&&(s.seat===1||!s.ready)).map(s=>poseOf(s.seat));
+function sendPose(n,p){
+ const pose=usePose(n,p);
+ for(const [,wire] of wires)safeSend(wire,{type:'pose',seat:n,pose});
+}
+function acceptWalk(n,p){
+ if(!memberCanWalk(n)||!PartyLobby.moveAllowed(poseOf(n),p,styleNow(),occupied(n)))return false;
+ sendPose(n,p);return true
+}
+function acceptDoor(n){
+ if(!memberCanWalk(n))return false;
+ const p=PartyLobby.doorDestination(n,poseOf(n),styleNow(),occupied(n));if(!p)return false;
+ sendPose(n,p);return true
+}
+function travelLobby(){
+ if(!online()||!memberCanWalk(seat))return;
+ if(role==='host')acceptDoor(seat);else safeSend(guestWire,{type:'door'})
+}
 function usePose(n,p){
  const clean={x:p.x,z:p.z,heading:p.heading,outfit:p.outfit||'seat'};
  poses.set(n,clean);
@@ -35,11 +56,9 @@ function usePose(n,p){
  return clean
 }
 function moveLobby(p){
- if(!poseValid(p)||!online()||!info||info.phase!=='lobby')return;
- const pose=usePose(seat,p);
- if(role==='host'){
-  for(const [,wire] of wires)safeSend(wire,{type:'pose',seat,pose})
- }else safeSend(guestWire,{type:'pose',pose})
+ if(!online()||!memberCanWalk(seat)||!PartyLobby.moveAllowed(poseOf(seat),p,styleNow(),occupied(seat)))return;
+ if(role==='host')acceptWalk(seat,p);
+ else safeSend(guestWire,{type:'pose',pose:p})
 }
 function toggleTableSeat(){
  if(role!=='guest'||!connected||info?.phase!=='lobby')return;
@@ -82,7 +101,7 @@ function joinHost(ticket){
   if(d.type==='snapshot'&&connected&&d.info&&Array.isArray(d.info.seats)&&Array.isArray(d.info.active)){
    const prev=shown;info=d.info;
    if(d.poses&&typeof d.poses==='object')for(const n of info.seats.map(s=>s.seat)){
-    if(n!==seat&&poseValid(d.poses[n]))usePose(n,d.poses[n])
+    if(poseValid(d.poses[n]))usePose(n,d.poses[n])
    }
 partyWins=Array.isArray(d.wins)?d.wins:[];partyRounds=d.rounds||0;partyDraws=d.draws||0;
    if(d.s&&choices[d.s.id]&&(!prev||prev.round!==d.s.round||d.s.rev>=prev.rev)){
@@ -92,7 +111,7 @@ partyWins=Array.isArray(d.wins)?d.wins:[];partyRounds=d.rounds||0;partyDraws=d.d
    }else if(!d.s){shown=null;state=null}
    render();
   }
-  if(d.type==='pose'&&connected&&info?.phase==='lobby'&&d.seat!==seat&&info.seats.some(s=>s.seat===d.seat)&&poseValid(d.pose))usePose(d.seat,d.pose);
+  if(d.type==='pose'&&connected&&info?.phase==='lobby'&&info.seats.some(s=>s.seat===d.seat)&&poseValid(d.pose))usePose(d.seat,d.pose);
   if(d.type==='rejected'){setMessage('Move unavailable. The current round has been synchronized.')}
  });
  const lost=()=>{if(ticket!==epoch||guestWire!==c)return;guestWire=null;try{c.close()}catch{}connected=false;setMessage('Disconnected. Reconnecting…');render();retry(ticket)};
@@ -118,9 +137,11 @@ function bindHost(c,ticket){
    assigned=result.seat;clearTimeout(expire);wires.set(assigned,c);safeSend(c,{type:'welcome',seat:assigned,secret:result.secret});publish();return
   }
   if(wires.get(assigned)!==c)return;
-  if(d.type==='pose'&&info.phase==='lobby'&&poseValid(d.pose)&&Date.now()-lastPoseAt>=50){
-   lastPoseAt=Date.now();const pose=usePose(assigned,d.pose);
-   for(const [n,wire] of wires)if(n!==assigned)safeSend(wire,{type:'pose',seat:assigned,pose});
+  if((d.type==='pose'||d.type==='door')&&info.phase==='lobby'){
+   if(Date.now()-lastPoseAt<50)return;
+   lastPoseAt=Date.now();
+   const ok=d.type==='door'?acceptDoor(assigned):acceptWalk(assigned,d.pose);
+   if(!ok)safeSend(c,{type:'pose',seat:assigned,pose:poseOf(assigned)});
    return
   }
   if(d.type==='appearance'){if(model.setAppearance(assigned,d.appearance))publish();return}
@@ -301,7 +322,7 @@ function beforeRender(){
 function afterRender(){if(!partyMode)return;$p('gameSelect').disabled=true;$p('difficultyWrap').hidden=true;$p('unoSeatWrap').hidden=true;$p('newRound').disabled=role==='guest'||!shown?.winner;$p('back').textContent=role==='host'?'Lobby':'Leave';$p('back').disabled=role==='guest';$p('partyExit').hidden=false;$p('roomRole').textContent=role==='host'?'Party host':'Party guest';$p('playAgain').disabled=!online()||paused();if(paused()||!online())$p('status').textContent=paused()?'Waiting for reconnect':'Reconnecting';if(shown?.id==='uno'&&shown.winner)$p('resultSummary').textContent='Room wins: '+info.active.map(n=>partyWins[n-1]||0).join(' / ')+' · '+partyDraws+' drawn'}
 function back(){if(role==='host'&&info?.phase==='game')backToLobby();else home()}
 function invite(){const u=new URL(location.href);u.search='?party='+code;u.hash='';navigator.clipboard?.writeText(u.href).then(()=>setMessage('Party invite copied!'),()=>prompt('Copy party invite:',u.href))||prompt('Copy party invite:',u.href)}
-window.arcadeParty={moveLobby,toggleTableSeat,lobbyMotion:()=>({seat,poses,initial:lobbyPose(seat)}),close,actor,can:canPlay,players:()=>info?.active.length||2,sync,action,tick,rematch,beforeRender,afterRender,back,invite};
+window.arcadeParty={moveLobby,travelLobby,toggleTableSeat,lobbyMotion:()=>({seat,poses,initial:lobbyPose(seat)}),close,actor,can:canPlay,players:()=>info?.active.length||2,sync,action,tick,rematch,beforeRender,afterRender,back,invite};
 $p('partyHost').onclick=()=>launch(true,generateRoomCode());
 $p('partyJoin').onclick=()=>{const c=normalizeRoomCode($p('code').value);if(!c||c.length!==6){$p('homeMessage').textContent='Enter the 6-character party code.';return}launch(false,c)};
 $p('partyExit').onclick=home;

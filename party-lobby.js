@@ -22,6 +22,44 @@ function cleanOptions(value,schema){
 }
 const defaultAppearance=()=>defaults(APPEARANCE),cleanAppearance=v=>cleanOptions(v,APPEARANCE);
 const defaultRoomStyle=()=>defaults(ROOM_STYLE),cleanRoomStyle=v=>cleanOptions(v,ROOM_STYLE);
+// Shared lobby geometry: host and renderer use the same walkable bounds.
+const ROOM_NAMES=Object.freeze({main:'Arcade hall',lounge:'Lounge'});
+const POSE_OUTFITS=['seat','violet','slate','teal'];
+const spawnPose=n=>({x:(n-3.5)*.68,z:2.55,heading:0,outfit:'seat'});
+const roomAt=p=>p.z< -3.5?'lounge':'main';
+function walkable(x,z,style=defaultRoomStyle()){
+ if(!Number.isFinite(x)||!Number.isFinite(z)||Math.abs(x)>4.55||z< -8.65||z>2.65)return false;
+ // A central opening connects the hall and lounge.
+ if(Math.abs(z+3.5)<.34&&Math.abs(x)>1.05)return false;
+ if(z> -3.5){
+  if(Math.abs(x)<1.96&&Math.abs(z)<1.42)return false;
+  // Cabinets and chairs are solid; keep a generous corridor between them.
+  if(Math.abs(x)>3.30&&[-1.65,0,1.65].some(v=>Math.abs(z-v)<.76))return false;
+  for(let n=1;n<=6;n++){const t=(n-1)*Math.PI/3;if(Math.hypot(x-Math.sin(t)*2.5,z-Math.cos(t)*2)<.49)return false}
+ }else{
+  if(style.lounge==='sofa'&&Math.abs(x)<1.5&&z< -7.65)return false;
+  if(style.lounge==='plants'&&Math.abs(Math.abs(x)-2.8)<.5&&Math.abs(z+8.05)<.5)return false;
+  if(Math.abs(x)>3.45&&[-5,-7].some(v=>Math.abs(z-v)<.75))return false;
+ }
+ return true
+}
+function cleanPose(p,style){
+ if(!p||!Number.isInteger(p.heading)||p.heading<0||p.heading>3||!POSE_OUTFITS.includes(p.outfit??'seat')||!walkable(p.x,p.z,style))return null;
+ return {x:p.x,z:p.z,heading:p.heading,outfit:p.outfit??'seat'}
+}
+function moveAllowed(from,to,style,others=[]){
+ const next=cleanPose(to,style);if(!next||!from||Math.hypot(next.x-from.x,next.z-from.z)>.46)return false;
+ // Sampling along the step prevents crossing thin walls or clipping a corner.
+ for(let i=1;i<=4;i++)if(!walkable(from.x+(next.x-from.x)*i/4,from.z+(next.z-from.z)*i/4,style))return false;
+ const moving=Math.hypot(next.x-from.x,next.z-from.z)>.001;
+ return !moving||!others.some(p=>Math.hypot(next.x-p.x,next.z-p.z)<.43&&Math.hypot(next.x-p.x,next.z-p.z)<Math.hypot(from.x-p.x,from.z-p.z))
+}
+function doorDestination(n,from,style,others=[]){
+ const lounge=roomAt(from)==='main';
+ const candidates=[(n-3.5)*.68,0,-.68,.68,-1.36,1.36,-2.04,2.04];
+ for(const x of candidates){const p={...from,x,z:lounge?-4.55:-2.7,heading:lounge?0:2};if(cleanPose(p,style)&&!others.some(o=>Math.hypot(o.x-p.x,o.z-p.z)<.5))return p}
+ return null
+}
 function create(makeToken=token){
  const seats=[{seat:1,name:'Host',ready:true,online:true,bot:false,secret:makeToken(),appearance:defaultAppearance()}];
  let game='uno',phase='lobby',active=[],roomStyle=defaultRoomStyle();
@@ -49,5 +87,5 @@ function create(makeToken=token){
  function paused(){return phase==='game'&&active.some(n=>!seats.some(s=>s.seat===n&&s.online))}
  return {join,setReady,rename,bot,remove,disconnect,select,start,back,actor,snapshot,isBot,paused,setAppearance,setRoomStyle};
 }
-return {create,CAP,cleanName,APPEARANCE,ROOM_STYLE,defaultAppearance,cleanAppearance,defaultRoomStyle,cleanRoomStyle};
+return {create,CAP,cleanName,APPEARANCE,ROOM_STYLE,defaultAppearance,cleanAppearance,defaultRoomStyle,cleanRoomStyle,ROOM_NAMES,spawnPose,roomAt,walkable,cleanPose,moveAllowed,doorDestination};
 })();if(typeof module!=='undefined')module.exports=PartyLobby;

@@ -63,3 +63,19 @@ test('private room styles are host-only, enum validated and isolated from snapsh
  const snap=l.snapshot();assert.equal(snap.roomStyle.walls,'midnight');snap.roomStyle.walls='onyx';assert.equal(l.snapshot().roomStyle.walls,'midnight');
  l.setReady(guest.seat,true);l.start(2);assert.equal(l.setRoomStyle(1,L.defaultRoomStyle()),false);
 });
+
+test('connected lobby rooms have a shared walkable doorway and bounded movement',()=>{
+ const style=L.defaultRoomStyle(),spawn=L.spawnPose(1);
+ assert.ok(L.cleanPose(spawn,style));assert.equal(L.roomAt(spawn),'main');
+ assert.ok(L.moveAllowed(spawn,{...spawn,z:2.13},style));
+ assert.equal(L.moveAllowed(spawn,{...spawn,z:-4.55},style),false);
+ const approach={x:0,z:-3.3,heading:0,outfit:'seat'};
+ assert.ok(L.moveAllowed(approach,{...approach,z:-3.72},style));
+ assert.equal(L.moveAllowed({...approach,x:2},{...approach,x:2,z:-3.72},style),false);
+ assert.equal(L.walkable(0,0,style),false);assert.equal(L.walkable(4,0,style),false);
+ assert.equal(L.walkable(0,-9,style),false);
+ assert.equal(L.walkable(0,-8.2,{...style,lounge:'sofa'}),false);
+ assert.equal(L.moveAllowed(spawn,{...spawn,x:spawn.x+.42},style,[{x:spawn.x+.68,z:spawn.z}]),false);
+ const lounge=L.doorDestination(1,spawn,style);assert.equal(L.roomAt(lounge),'lounge');assert.ok(L.cleanPose(lounge,style));
+ const main=L.doorDestination(1,lounge,style);assert.equal(L.roomAt(main),'main');assert.ok(L.cleanPose(main,style));
+});
