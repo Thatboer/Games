@@ -1,12 +1,12 @@
 /* Public application shell only. Never cache account, RPC, invitation or multiplayer responses. */
 'use strict';
-const VERSION='4.0-dev-2';
+const VERSION='4.0-dev-3';
 const BASE=new URL('./',self.location.href);
 const PREFIX='boer-arcade-public-'+encodeURIComponent(BASE.pathname)+'-';
 const CACHE=PREFIX+VERSION;
 const HOME=new URL('index.html',BASE).href;
 const ROOT=BASE.href;
-const PUBLIC=new Set(['index.html','arcade.css','arcade-redesign.css','arcade-engine.js','arcade-bots.js','arcade-art-v2.js','arcade-visuals.js','arcade-profile.js','arcade-ui.js','party-lobby.js','party-games.js','arcade-party.js','arcade-3d.js','auth-config.js','arcade-social.js','arcade-auth.js','boer-logo.svg','arcade-app-icon.svg','arcade-icon-192.png','arcade-icon-512.png','manifest.webmanifest','arcade-pwa.js']);
+const PUBLIC=new Set(['index.html','arcade.css','arcade-redesign.css','arcade-engine.js','arcade-bots.js','arcade-art-v2.js','arcade-visuals.js','arcade-profile.js','arcade-ui.js','party-lobby.js','party-games.js','arcade-party.js','arcade-3d.js','auth-config.js','arcade-social.js','arcade-auth.js','boer-logo.svg','arcade-app-icon.svg','arcade-icon-192.png','arcade-icon-512.png','manifest.webmanifest','arcade-pwa.js','arcade-puzzles.js']);
 function pathOf(url){return url.origin===BASE.origin&&url.pathname.startsWith(BASE.pathname)?url.pathname.slice(BASE.pathname.length):null}
 function publicURL(url){return !url.hash&&PUBLIC.has(pathOf(url))&&(!url.search||/^\?v=[a-zA-Z0-9._-]{1,48}$/.test(url.search))}
 async function cleanFetch(url){
