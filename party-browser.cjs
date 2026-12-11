@@ -10,7 +10,7 @@ class Peer extends Events{constructor(id){super();this.id=id||crypto.randomUUID(
 bus.onmessage=e=>{const m=e.data,p=peers.get(m.to);if(!p)return;let c=p.wires.get(m.id);if(m.kind==='connect'){c=new Conn(p,m.from,m.id);p.wires.set(m.id,c);p.emit('connection',c);c.open=true;c.emit('open');bus.postMessage({to:m.from,from:p.id,kind:'accept',id:m.id});return}if(!c)return;if(m.kind==='accept'){c.open=true;c.emit('open')}else if(m.kind==='data')c.emit('data',m.data);else if(m.kind==='close'){c.open=false;c.emit('close')}};window.Peer=Peer;})();
 `;
 (async()=>{let browser;try{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;browser=await chromium.launch({headless:true,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-const context=await browser.newContext({viewport:{width:390,height:844}});const errors=[];
+const context=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});const errors=[];
 await context.route('https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js',r=>r.fulfill({contentType:'application/javascript',body:peerMock}));
 await context.route('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js',r=>r.fulfill({path:path.join(path.dirname(require.resolve('chess.js')),'../esm/chess.js'),contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));
 await context.route('https://cdn.jsdelivr.net/npm/three@0.180.0/build/**',r=>{const file=path.basename(new URL(r.request().url()).pathname);return r.fulfill({path:path.join(path.dirname(require.resolve('three')),file),contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'}})});
