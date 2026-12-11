@@ -101,7 +101,7 @@ function joinHost(ticket){
  const c=net.connect('thatboer-party-v1-'+code.toLowerCase(),{reliable:true});guestWire=c;
  c.on('open',()=>{if(ticket!==epoch||guestWire!==c)return;safeSend(c,{type:'join',secret:storage.get(roomKey()),name:''})});
  c.on('data',d=>{
-  if(ticket!==epoch||guestWire!==c||!d||typeof d!=='object')return;
+  if(ticket!==epoch||guestWire!==c||!boundedMessage(d,700000))return;
   if(d.type==='denied'){setMessage('Party is full, already playing, or your seat is in use.');secret='';guestRetry=4;return}
   if(d.type==='welcome'&&Number.isInteger(d.seat)&&d.seat>=2&&d.seat<=6&&typeof d.secret==='string'){seat=d.seat;secret=d.secret;storage.set(roomKey(),secret);connected=true;guestRetry=0;setMessage('Connected to party');safeSend(c,{type:'appearance',appearance:savedAppearance()})}
   if(d.type==='snapshot'&&connected&&d.info&&Array.isArray(d.info.seats)&&Array.isArray(d.info.active)){
@@ -135,7 +135,7 @@ function bindHost(c,ticket){
  let assigned=0,lastSequence=0,lastPoseAt=0,lastDoorAt=0,windowStart=Date.now(),messages=0;
  const expire=setTimeout(()=>{if(!assigned&&ticket===epoch)try{c.close()}catch{}},10000);
  c.on('data',d=>{
-  if(ticket!==epoch||!model||!d||typeof d!=='object')return;
+  if(ticket!==epoch||!model||!boundedMessage(d,4096))return;
   if(Date.now()-windowStart>=1000){windowStart=Date.now();messages=0}if(++messages>120)return;
   if(!assigned){
    if(d.type!=='join')return;
@@ -155,7 +155,7 @@ function bindHost(c,ticket){
   if(d.type==='appearance'){if(model.setAppearance(assigned,d.appearance))publish();return}
   if(d.type==='ready'){if(model.setReady(assigned,d.value))publish();return}
   if(d.type==='name'){if(model.rename(assigned,d.name))publish();return}
-  if(d.type==='action'&&state&&model.actor(assigned)>0&&!model.paused()&&d.round===state.round&&d.id===state.id){
+  if(d.type==='action'&&d.m&&typeof d.m==='object'&&!Array.isArray(d.m)&&state&&model.actor(assigned)>0&&!model.paused()&&d.round===state.round&&d.id===state.id){
    if(d.sequence!==undefined){
     if(!Number.isSafeInteger(d.sequence)||d.sequence<=lastSequence)return;
     lastSequence=d.sequence

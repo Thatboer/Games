@@ -69,3 +69,10 @@ test('classic hard bot blocks immediate win',()=>{let s=A.fresh('classic');for(c
 test('realtime bots generate legal paddle and direction actions',()=>{for(const level of ['easy','medium','hard']){let s=A.fresh('pong');move(s,1,{type:'start'});move(s,2,B.pong(s,level,100));s=A.fresh('snake');move(s,1,{type:'start'});move(s,2,B.snake(s,level))}});
 test('computer can draw every built-in word with valid coordinates',()=>{for(const word of ['apple','rocket','tree','cat','house','boat','moon','guitar','flower','pizza','kite','robot']){let s=A.fresh('draw');s.drawer=2;for(const points of B.drawing(word))move(s,2,{type:'stroke',points});ok(s.strokes.length)}});
 })(A,B,test,assert);
+
+test('network snapshot shape accepts every initial main game and rejects invalid core fields',()=>{
+ for(const id of Object.keys(A.names)){
+  const s=A.fresh(id);s.round='test-round';for(const seat of [1,2]){const v=A.view(s,seat);assert.ok(A.validView(v),id+' view '+seat);assert.equal(A.validView({...v,rev:-1}),false);assert.equal(A.validView({...v,round:123}),false)}
+ }
+ assert.equal(A.validView({id:'__proto__',round:'x',rev:0}),false);
+});
