@@ -294,6 +294,7 @@ function uno(root,s){
   const buttons=[...table.querySelectorAll('.uno-hand button')],p=role==='local'?s.turn:me();
   // Only render the displayed hand. Local pass-and-play must not reveal it until the player chooses to.
   const hand=buttons.length?(s.hands[p-1]||[]).slice(unoPage*6,unoPage*6+6):[];
+  if(hand.length)box(a,Math.max(1.8,hand.length*1.25+.2),.16,1.95,0,.005,4.36,rim);
   hand.forEach((id,i)=>{const c=A.unoCard(id),x=(i-(hand.length-1)/2)*1.25,z=4.3+Math.abs(x)*.055;
    const token=card(a,x,z,.18,palette[c.color]||0x343044,symbols[c.value]??c.value,0);
    if(buttons[i]&&!buttons[i].disabled)pick(a,token,i+1)
