@@ -510,3 +510,7 @@ body>header nav{gap:16px}
 #game #surface .three-lobby-stage .arcade-three-stage{flex:1}
 @media(max-width:370px){.arcade-three-tools .three-hint{flex:1 0 100%;text-align:center}.arcade-three-tools select{max-width:90px}}
 @media(max-height:550px){#game #surface .three-uno-stage{min-height:45px;flex:1 1 65px}.three-uno-stage .three-hint{display:none}.three-uno-stage .arcade-three-tools{gap:3px}.three-uno-stage .arcade-three-tools select,.three-uno-stage .arcade-three-tools .btn{min-height:23px;padding:2px 4px}}
+
+/* Touch orbit is limited to the 3D canvas; normal page scrolling remains available outside it. */
+.arcade-three-canvas{touch-action:none;cursor:grab}
+.arcade-three-canvas:active{cursor:grabbing}
