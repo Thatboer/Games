@@ -549,3 +549,12 @@ body>header nav{gap:16px}
  #home:not([hidden]),#game:not([hidden]){animation:arcade-page-in 170ms ease-out}
  @keyframes arcade-page-in{from{opacity:.7}to{opacity:1}}
 }
+
+#view3D[aria-busy=true]{color:#ead9ff;border-color:#8f00ff}
+#game .round-result{border-color:var(--outcome-color,#8156b3);background:linear-gradient(160deg,#27183c,#121017 65%);box-shadow:0 14px 44px #000c}
+#game .round-actions[data-outcome=win]{--outcome-color:#ad6bff}
+#game .round-actions[data-outcome=draw]{--outcome-color:#8177aa}
+#game .round-actions[data-outcome=lose]{--outcome-color:#ac657d}
+@media (prefers-reduced-motion:no-preference){
+ #game .round-actions:not([hidden]) .round-result{animation:arcade-page-in 160ms ease-out}
+}

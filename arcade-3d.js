@@ -12,7 +12,14 @@ let T=null,load=null,failed=false,active=null,quality='medium',angle=0,preferred
 try{preferred=localStorage.getItem('boer.arcade.3d')==='on';quality=localStorage.getItem('boer.arcade.3d.quality')||'medium';finish=localStorage.getItem('boer.arcade.3d.finish')||'theme';const saved=localStorage.getItem('boer.arcade.3d.outfit');if(Object.hasOwn(outfits,saved))outfit=saved}catch{}
 const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function save(){try{localStorage.setItem('boer.arcade.3d',preferred?'on':'off');localStorage.setItem('boer.arcade.3d.quality',quality);localStorage.setItem('boer.arcade.3d.finish',finish)}catch{}}
-function label(){toggle.textContent=failed?'2D only':preferred?'2D view':'3D view';toggle.setAttribute('aria-pressed',String(preferred&&!failed));toggle.disabled=failed;toggle.title=failed?'3D unavailable on this device. Original boards remain available.':'Switch between 2D and 3D boards'}
+function label(){
+ const loading=preferred&&!!load;
+ toggle.textContent=failed?'2D only':loading?'Loading 3D…':preferred?'2D view':'3D view';
+ toggle.setAttribute('aria-busy',String(loading));
+ toggle.setAttribute('aria-pressed',String(preferred&&!failed));
+ toggle.disabled=failed;
+ toggle.title=failed?'3D unavailable on this device. Original boards remain available.':loading?'Switch back to 2D while the board loads':'Switch between 2D and 3D boards';
+}
 function begin(s){if(active?.id==='battleship'&&active.coordInputs?.every(e=>e.isConnected)){const [r,c]=active.coordInputs;active.coordIndex=Number(r.value)*10+Number(c.value)}toggle.hidden=!s||!supported.has(s.id);label();if(!s||!supported.has(s.id)||!preferred||failed||active&&active.id!==s.id)dispose()}
 function dispose(){
  const a=active;active=null;if(!a)return;
@@ -28,7 +35,8 @@ function clearWorld(a){
 function fallback(){failed=true;preferred=false;dispose();label();if(typeof render==='function'&&screen==='game')render()}
 function ensure(){
  if(T||failed||load)return;
- load=import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js').then(m=>{T=m;load=null;if(preferred&&screen==='game')render()}).catch(()=>{load=null;fallback()});
+ load=import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js').then(m=>{T=m;load=null;label();if(preferred&&screen==='game')render()}).catch(()=>{load=null;fallback()});
+ label();
 }
 toggle.onclick=()=>{if(failed)return;preferred=!preferred;save();label();if(preferred)ensure();else dispose();if(screen==='game')render()};
 function element(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}

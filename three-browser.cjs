@@ -115,6 +115,22 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  assert.deepEqual(errors,[]);console.log('Real WebGL fifteen games, game actions, camera orbit, privacy and 2D fallback passed at '+viewport.width+'x'+viewport.height);await c.close();
  }
  const c=await browser.newContext({viewport:{width:390,height:844}});const p=await c.newPage();
- await p.route('https://cdn.jsdelivr.net/npm/three@0.180.0/build/**',r=>r.abort());await p.route('https://cdn.jsdelivr.net/npm/**',r=>r.abort());
- await p.goto(url);await p.evaluate(()=>startLocal('connect','local'));await p.locator('#view3D').click();await p.getByRole('button',{name:'2D only',exact:true}).waitFor();assert.equal(await p.locator('.connect').count(),1);console.log('Failed 3D dependency leaves 2D playable');await c.close()
+ let release;
+ const loadingGate=new Promise(resolve=>{release=resolve});
+ await p.route('https://cdn.jsdelivr.net/npm/**',r=>r.abort());
+ await p.route('https://cdn.jsdelivr.net/npm/three@0.180.0/build/**',async r=>{await loadingGate;await r.abort()});
+ await p.goto(url);await p.evaluate(()=>startLocal('connect','local'));
+ const toggle=p.locator('#view3D');
+ await toggle.click();
+ try{
+  await p.getByRole('button',{name:'Loading 3D…',exact:true}).waitFor();
+  assert.equal(await toggle.getAttribute('aria-busy'),'true');
+  assert.equal(await p.locator('.connect').count(),1);
+  await toggle.click();
+  assert.equal(await toggle.textContent(),'3D view');
+  assert.equal(await toggle.getAttribute('aria-busy'),'false');
+  await toggle.click();
+ }finally{release()}
+ await p.getByRole('button',{name:'2D only',exact:true}).waitFor();
+ assert.equal(await p.locator('.connect').count(),1);console.log('Pending and failed 3D dependency leave 2D playable');await c.close()
  }finally{if(browser)await browser.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
