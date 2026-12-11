@@ -77,7 +77,7 @@ function view(s,p){const t=copy(s);
  if(s.id==='rps'&&s.phase==='choose')t.picks=t.picks.map((v,i)=>i===p-1?v:v===null?null:'chosen');
  return t
 }
-function bot(s,p,now=Date.now(),level='medium'){
+function bot(s,p,now=Date.now(),level='medium',seen=new Map()){
  const k=p-1;
  if(s.id==='groupReaction'){
   const delay={easy:680,medium:450,hard:260}[level]||450;
@@ -96,7 +96,19 @@ function bot(s,p,now=Date.now(),level='medium'){
   }
   return best
  }
- if(s.id==='memory'&&s.turn===p&&s.open.length<2){const available=range(16).filter(i=>!s.matched[i]&&!s.open.includes(i));return {i:available[Math.floor(Math.random()*available.length)]}}
+ if(s.id==='memory'&&s.turn===p&&s.open.length<2){
+  const available=range(16).filter(i=>!s.matched[i]&&!s.open.includes(i));
+  const recent=[...seen.entries()].slice(level==='hard'?0:-4);
+  const remembers=new Map(level==='easy'?[]:recent);
+  const open=s.open[0];
+  const known=available.find(i=>remembers.has(i)&&(open!==undefined
+   ? remembers.get(i)===s.cards[open]
+   : available.some(j=>i!==j&&remembers.get(j)===remembers.get(i))));
+  if(known!==undefined)return {i:known};
+  const unseen=available.filter(i=>!remembers.has(i));
+  const choices=unseen.length?unseen:available;
+  return {i:choices[Math.floor(Math.random()*choices.length)]}
+ }
  if(s.id==='quiz'&&s.phase==='question'&&s.answers[k]===null)return {i:Math.floor(Math.random()*4)};
  if(s.id==='rps'&&s.phase==='choose'&&s.picks[k]===null)return {i:Math.floor(Math.random()*3)};
  if(s.id==='groupPong'){

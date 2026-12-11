@@ -33,6 +33,10 @@ await host.screenshot({path:path.join(__dirname,'browser-screenshots','3d-party-
 await guests[0].locator('#view3D').click();await guests[0].getByRole('button',{name:'Walk',exact:true}).click();
 await guests[0].getByRole('button',{name:'Turn right',exact:true}).click();
 await host.waitForFunction(()=>window.arcadeParty.lobbyMotion().poses.get(2)?.heading===1);
+await guests[0].getByRole('button',{name:'Sit at table',exact:true}).click();
+await host.waitForFunction(()=>document.querySelectorAll('.party-ready[data-ready=true]').length===2);
+await guests[0].getByRole('button',{name:'Stand up',exact:true}).click();
+await host.waitForFunction(()=>document.querySelectorAll('.party-ready[data-ready=true]').length===1);
 await guests[0].locator('#view3D').click();await host.locator('#view3D').click();
 
 const extra=await tab();await extra.locator('#code').fill(code);await extra.locator('#partyJoin').click();await extra.waitForFunction(()=>document.getElementById('message').textContent.includes('full'));await extra.close();
@@ -96,6 +100,16 @@ await host.locator('#back').click();
 for(const k of ['groupReaction','groupGolf','groupDraw','groupSnake','groupPong','memory','quiz','rps']){
  await host.getByRole('combobox',{name:'Party game'}).selectOption(k);await host.getByRole('button',{name:'Start game',exact:true}).click();await host.waitForFunction(k=>shown?.id===k,k);
  for(const viewport of [{width:390,height:844},{width:320,height:740},{width:844,height:390}]){await host.setViewportSize(viewport);assert.ok(await host.evaluate(()=>{const r=document.getElementById('surface');return document.documentElement.scrollHeight<=innerHeight+1&&document.documentElement.scrollWidth<=innerWidth+1&&r.scrollHeight<=r.clientHeight+2}),k+' '+viewport.width)}
+ {
+  await host.locator('#view3D').click();
+  const scene=host.locator('.party-game .arcade-three-canvas');await scene.waitFor();
+  if(k==='groupGolf'){
+   await host.setViewportSize({width:390,height:844});
+   await scene.click();await host.waitForFunction(()=>state.score[0]===1);
+   await host.screenshot({path:path.join(__dirname,'browser-screenshots','3d-party-golf-390.png')});
+  }
+  await host.locator('#view3D').click();assert.equal(await scene.count(),0);
+ }
  await host.locator('#back').click();await host.getByRole('combobox',{name:'Party game'}).waitFor()
 }
 assert.deepEqual(errors,[]);console.log('Six browser tabs: capacity, ready gate, private hands, actor spoof rejection, reconnect, spectators and eight group interfaces passed (mock transport).');

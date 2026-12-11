@@ -33,3 +33,15 @@ test('group computer difficulty changes legal reaction, pong and golf actions',(
  assert.notEqual(first.angle,second.angle);
  move(golf,1,first)
 });
+
+test('hard Memory bot recalls a previously revealed match without the hidden board',()=>{
+ const s=G.fresh('memory',2);
+ const i=0,j=s.cards.findIndex((value,k)=>k!==0&&value===s.cards[0]);
+ const observations=new Map([[j,s.cards[j]]]);
+ move(s,1,{i});
+ const visible=G.view(s,1);
+ assert.equal(visible.cards[j],null);
+ assert.deepEqual(G.bot(visible,1,100,'hard',observations),{i:j});
+ move(s,1,{i:j});
+ assert.equal(s.score[0],1);
+});
