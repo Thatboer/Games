@@ -26,7 +26,9 @@ await host.locator('#view3D').click();assert.equal(await host.locator('.three-lo
 const guests=[];for(let i=0;i<5;i++){const p=await tab();await p.locator('#code').fill(code);await p.locator('#partyJoin').click();await p.getByRole('button',{name:'Ready up',exact:true}).waitFor();guests.push(p)}
 await host.waitForFunction(()=>document.querySelectorAll('.party-person').length===6);
 await host.locator('#view3D').click();await host.getByRole('button',{name:'Walk',exact:true}).click();
-await host.getByRole('button',{name:'Forward',exact:true}).click();
+const walkStarted=await host.evaluate(()=>{[...document.querySelectorAll('.three-lobby-movement button')].find(b=>b.textContent==='Forward').click();return document.querySelector('.three-lobby-stage canvas').dataset.avatarMotion});
+assert.match(walkStarted,/1:walk/);
+await host.waitForFunction(()=>document.querySelector('.three-lobby-stage canvas')?.dataset.avatarMotion==='');
 await guests[0].waitForFunction(()=>window.arcadeParty.lobbyMotion().poses.get(1)?.z<2.55);
 await host.getByRole('button',{name:'Use lounge doorway'}).click();
 await guests[0].waitForFunction(()=>window.arcadeParty.lobbyMotion().poses.get(1)?.z<-3.5);
@@ -84,6 +86,8 @@ await host.waitForFunction(()=>window.arcadeParty.lobbyMotion().poses.get(2)?.z>
 
 await guests[0].getByRole('button',{name:'Sit at table',exact:true}).click();
 await host.waitForFunction(()=>document.querySelectorAll('.party-ready[data-ready=true]').length===2);
+await host.waitForFunction(()=>document.querySelector('.three-lobby-stage canvas')?.dataset.avatarMotion==='');
+assert.ok(await host.evaluate(()=>document.querySelector('.three-lobby-stage canvas').dataset.avatarStyles.includes('"seat":2')));
 await guests[0].getByRole('button',{name:'Stand up',exact:true}).click();
 await host.waitForFunction(()=>document.querySelectorAll('.party-ready[data-ready=true]').length===1);
 await guests[0].locator('#view3D').click();await host.locator('#view3D').click();

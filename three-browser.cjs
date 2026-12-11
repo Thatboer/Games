@@ -19,6 +19,12 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  await fit('connect '+viewport.width);
  for(const i of [0,1,0,1,0,1,0])await p.getByRole('button',{name:'Drop in column '+(i+1),exact:true}).click();
  await p.locator('#roundActions:not([hidden])').waitFor();assert.equal(await p.evaluate(()=>state.winner),1);
+ if(viewport.width===1440){
+  assert.equal(await p.locator('#resultParticles span').count(),12);
+  assert.ok(await p.locator('#resultParticles').isVisible());
+  await p.emulateMedia({reducedMotion:'reduce'});assert.equal(await p.locator('#resultParticles').isVisible(),false);
+  await p.emulateMedia({reducedMotion:'no-preference'});
+ }
  await p.locator('#playAgain').click();await p.locator('.arcade-three-canvas').waitFor();assert.equal(await p.evaluate(()=>state.a.every(x=>x===0)),true);
  await p.getByRole('button',{name:'Drop in column 4',exact:true}).click();await p.getByRole('button',{name:'Drop in column 5',exact:true}).click();
  if(viewport.width===1440){

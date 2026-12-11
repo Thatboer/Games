@@ -628,3 +628,12 @@ body>header nav{gap:16px}
 .puzzle-legend{color:var(--muted);font-size:10px;text-align:center;margin:0}.puzzle-word-form{display:flex;gap:6px;width:min(100%,300px)}.puzzle-word-form input{min-width:0;flex:1;font-size:16px;text-transform:uppercase}.puzzle-help{font-size:12px;color:var(--muted)}.puzzle-help summary{cursor:pointer}.puzzle-help p{margin:5px 0 0;line-height:1.4}
 @media(max-width:700px){.puzzle-catalog{grid-template-columns:1fr}.puzzle-card-art{width:56px;height:56px}.puzzle-card{padding:9px}}
 @media(max-height:500px) and (orientation:landscape){#puzzleGame:not([hidden]){display:grid;grid-template-columns:minmax(160px,1fr) minmax(0,1.2fr);gap:7px;padding:8px;margin:5px auto}#puzzleGame .puzzle-toolbar,#puzzleGame .puzzle-heading,#puzzleGame #puzzleStatus,#puzzleGame .puzzle-help{grid-column:1}#puzzleSurface{grid-column:2;grid-row:1/5;gap:5px}.puzzle-tile-grid,.puzzle-sudoku-grid{width:min(100%,49dvh)}.puzzle-word-grid{width:min(100%,40dvh)}}
+
+/* Optional, single-pass victory particles. No flash or repeated loop. */
+#game .result-particles{display:none;position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#game .round-actions[data-effects=on][data-outcome=win]:not([hidden]) .result-particles{display:block}
+#game .result-particles span{position:absolute;top:22%;left:50%;width:6px;height:6px;background:#b77bff;border-radius:2px;opacity:0;animation:boer-result-particle .62s ease-out both;animation-delay:calc(var(--i)*8ms)}
+#game .result-particles span:nth-child(3n){background:#55e0df}
+#game .result-particles span:nth-child(4n){background:#e4bc79;border-radius:50%}
+@keyframes boer-result-particle{0%{opacity:0;transform:translate(0,0) scale(.5)}20%{opacity:.85}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(90deg) scale(.2)}}
+@media(prefers-reduced-motion:reduce){#game .result-particles{display:none!important}#game .result-particles span{animation:none!important}}

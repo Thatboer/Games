@@ -6,6 +6,9 @@ const me=()=>partyMode?window.arcadeParty.actor():role==='guest'?2:1, host=()=>r
 function msg(s){$('message').textContent=s}
 function panel(on){screen=on?'game':'home';$('home').hidden=on;$('game').hidden=!on;window.scrollTo?.({top:0,behavior:'instant'})}
 function button(label,fn,cls='btn'){const b=document.createElement('button');b.textContent=label;b.className=cls;b.onclick=fn;return b}
+const resultEffects=$('resultEffects');
+function setResultEffects(){let enabled=true;try{enabled=window.localStorage.getItem('boer.arcade.result.effects')!=='off'}catch{}if(resultEffects)resultEffects.value=enabled?'on':'off';$('roundActions').dataset.effects=enabled?'on':'off'}
+if(resultEffects){setResultEffects();resultEffects.onchange=()=>{try{window.localStorage.setItem('boer.arcade.result.effects',resultEffects.value)}catch{}$('roundActions').dataset.effects=resultEffects.value};const particles=$('resultParticles');if(particles)for(let i=0;i<12;i++){const p=document.createElement('span');p.style.setProperty('--i',String(i));p.style.setProperty('--dx',Math.cos(i*Math.PI/6)*96+'px');p.style.setProperty('--dy',Math.sin(i*Math.PI/6)*66+'px');particles.append(p)}}
 const threeGames=new Set(['classic','ultimate','connect','battleship','chess','checkers','uno','gomoku','reversi','dots','pong','snake','draw','golf','reaction']);
 let category='all';
 let store=null;try{store=window.localStorage}catch{}let profileUid=null,Profile=createArcadeProfile(store,Object.keys(names));

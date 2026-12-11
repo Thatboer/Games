@@ -24,7 +24,13 @@ function updateAppearance(value){
 }
 function updateRoomStyle(value){
  const clean=PartyLobby.cleanRoomStyle(value);if(role!=='host'||!model||!clean||!model.setRoomStyle(1,clean))return false;
- cosmeticStorage.set('boer.arcade.roomstyle.v1',clean);publish();return true
+ cosmeticStorage.set('boer.arcade.roomstyle.v1',clean);
+ // If a new furnishing overlaps a standing player, move them to a valid spot before broadcasting.
+ for(const member of info.seats.filter(s=>s.online&&!s.bot)){
+  const p=poseOf(member.seat);if(PartyLobby.cleanPose(p,clean))continue;
+  const next=PartyLobby.doorDestination(member.seat,p,clean,occupied(member.seat))||{...lobbyPose(member.seat),outfit:p.outfit};poses.set(member.seat,next)
+ }
+ publish();return true
 }
 const lobbyPose=PartyLobby.spawnPose;
 const styleNow=()=>PartyLobby.cleanRoomStyle(info?.roomStyle)||PartyLobby.defaultRoomStyle();

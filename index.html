@@ -14,7 +14,7 @@
 <meta property="og:description" content="15 free games. Play solo or invite a friend.">
 <meta property="og:image" content="https://thatboer.github.io/Games/boer-logo.svg?v=2">
 <link rel="stylesheet" href="arcade.css?v=fit-1">
-<link rel="stylesheet" href="arcade-redesign.css?v=4.0-rc6">
+<link rel="stylesheet" href="arcade-redesign.css?v=4.0-rc7">
 <script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <script>window.chessReady=import("https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js").then(m=>{window.Chess=m.Chess;return true},()=>false)</script>
 <script defer src="arcade-engine.js?v=4.0-rc1"></script>
@@ -22,11 +22,11 @@
 <script defer src="arcade-art-v2.js"></script>
 <script defer src="arcade-visuals.js?v=2.1-rc1"></script>
 <script defer src="arcade-profile.js?v=3.1"></script>
-<script defer src="arcade-ui.js?v=4.0-rc3"></script>
+<script defer src="arcade-ui.js?v=4.0-rc4"></script>
 <script defer src="party-lobby.js?v=4"></script>
 <script defer src="party-games.js?v=1"></script>
-<script defer src="arcade-party.js?v=9"></script>
-<script defer src="arcade-3d.js?v=13"></script>
+<script defer src="arcade-party.js?v=10"></script>
+<script defer src="arcade-3d.js?v=14"></script>
 <script defer src="auth-config.js"></script>
 <script defer src="arcade-social.js?v=1"></script>
 <script defer src="arcade-auth.js?v=boer-4"></script>
@@ -48,7 +48,7 @@
 </div></div>
 <div class="sectionhead" id="libraryHeading"><h2>Game library <span class="count" id="libraryCount">15</span></h2><input id="search" placeholder="Search games" aria-label="Search games" type="search"></div>
 <div class="preferences"><label>Play mode<select id="playMode"><option value="solo">Against computer</option><option value="local">Local multiplayer</option></select></label><label>Difficulty<select id="homeDifficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label></div>
-<details class="play-settings" id="playSettings"><summary>Graphics settings</summary><div class="play-settings-grid"><label>Default view<select id="preferredView"><option value="2d">2D</option><option value="3d">3D</option></select></label><label>Graphics quality<select id="preferredQuality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High + shadows</option><option value="ultra">Ultra + shadows</option></select></label><label>Table finish<select id="preferredFinish"><option value="theme">Theme</option><option value="walnut">Walnut</option><option value="slate">Slate</option><option value="onyx">Onyx</option><option value="brass">Brass</option></select></label></div><p>Saved on this device. 2D stays available if 3D cannot load.</p><div class="app-actions"><button type="button" class="btn" id="installArcade" hidden>Install arcade</button><button type="button" class="btn" id="updateArcade" hidden>Install update</button><span id="arcadeUpdateStatus" role="status"></span></div><details class="install-help"><summary>Install on your device</summary><p>Use your browser’s install option, or on iPhone use Safari’s Share menu and Add to Home Screen. Online features require internet.</p></details></details>
+<details class="play-settings" id="playSettings"><summary>Graphics settings</summary><div class="play-settings-grid"><label>Default view<select id="preferredView"><option value="2d">2D</option><option value="3d">3D</option></select></label><label>Graphics quality<select id="preferredQuality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High + shadows</option><option value="ultra">Ultra + shadows</option></select></label><label>Table finish<select id="preferredFinish"><option value="theme">Theme</option><option value="walnut">Walnut</option><option value="slate">Slate</option><option value="onyx">Onyx</option><option value="brass">Brass</option></select></label><label>Match result effects<select id="resultEffects"><option value="on">On</option><option value="off">Off</option></select></label></div><p>Saved on this device. 2D stays available if 3D cannot load.</p><div class="app-actions"><button type="button" class="btn" id="installArcade" hidden>Install arcade</button><button type="button" class="btn" id="updateArcade" hidden>Install update</button><span id="arcadeUpdateStatus" role="status"></span></div><details class="install-help"><summary>Install on your device</summary><p>Use your browser’s install option, or on iPhone use Safari’s Share menu and Add to Home Screen. Online features require internet.</p></details></details>
 <div class="filters" id="filters" aria-label="Game categories"><button data-category="all" aria-pressed="true">All games</button><button data-category="3d" aria-pressed="false">3D games</button><button data-category="strategy" aria-pressed="false">Strategy</button><button data-category="arcade" aria-pressed="false">Arcade</button><button data-category="casual" aria-pressed="false">Casual</button><button data-category="favorites" aria-pressed="false">Saved games</button></div><div id="catalog" class="catalog"></div><p id="emptyLibrary" hidden>No games match your search.</p>
 <section class="puzzle-collection" aria-labelledby="puzzleCollectionTitle">
  <div class="sectionhead"><h2 id="puzzleCollectionTitle">Solo puzzle collection <span class="count">3</span></h2></div>
@@ -68,7 +68,7 @@
 <div id="roomTools" class="roomtools" hidden><div><small id="roomRole">Room code</small><code id="roomText"></code></div><button id="invite" class="btn">Copy invite</button><button id="partyExit" class="btn" hidden>Leave</button></div>
 <div id="message" role="status"></div>
 <div class="scores"><div><span id="playerOneLabel">Player 1</span><b id="session1">0</b></div><div>Draws<b id="sessionD">0</b></div><div><span id="playerTwoLabel">Player 2</span><b id="session2">0</b></div></div>
-<div id="status" role="status"></div><div class="game-stage"><div id="surface" class="surface"></div><div id="roundActions" class="round-actions" hidden><div class="round-result"><div class="result-mark" id="resultMark" aria-hidden="true"></div><p id="roundResult"></p><p id="resultSummary" class="result-summary"></p><button type="button" id="playAgain" class="btn primary">New Game</button></div></div></div><details class="game-help"><summary>How to play</summary><p id="gameRules"></p><button type="button" class="btn" id="arcadeFullscreen" hidden>Fullscreen</button></details>
+<div id="status" role="status"></div><div class="game-stage"><div id="surface" class="surface"></div><div id="roundActions" class="round-actions" hidden><div class="round-result"><div id="resultParticles" class="result-particles" aria-hidden="true"></div><div class="result-mark" id="resultMark" aria-hidden="true"></div><p id="roundResult"></p><p id="resultSummary" class="result-summary"></p><button type="button" id="playAgain" class="btn primary">New Game</button></div></div></div><details class="game-help"><summary>How to play</summary><p id="gameRules"></p><button type="button" class="btn" id="arcadeFullscreen" hidden>Fullscreen</button></details>
 </section>
 <section id="puzzleGame" class="puzzle-game" hidden>
  <div class="puzzle-toolbar"><button type="button" id="puzzleBack" class="btn">All games</button><select id="puzzleSelect" aria-label="Select puzzle"><option value="tiles">2048</option><option value="sudoku">Sudoku</option><option value="word">Word Guess</option></select><button type="button" id="puzzleReset" class="btn primary">New game</button></div>

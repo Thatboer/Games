@@ -29,7 +29,7 @@ function label(){
 function begin(s){if(active?.id==='battleship'&&active.coordInputs?.every(e=>e.isConnected)){const [r,c]=active.coordInputs;active.coordIndex=Number(r.value)*10+Number(c.value)}toggle.hidden=!s||!supported.has(s.id);label();if(!s||!supported.has(s.id)||!preferred||failed||active&&active.id!==s.id)dispose()}
 function dispose(){
  const a=active;active=null;if(!a)return;
- cancelAnimationFrame(a.frame);cancelCamera(a);a.observer?.disconnect();clearWorld(a);
+ cancelAnimationFrame(a.frame);cancelCamera(a);stopMovement(a);a.observer?.disconnect();clearWorld(a);
  if(a.arena){a.arena.layout.remove();if(a.arena.source)a.arena.source.hidden=false}
  a.key.shadow.dispose();a.renderer.dispose();a.renderer.forceContextLoss();a.canvas.remove();
 }
@@ -93,7 +93,7 @@ function pick(a,m,value){m.userData.pick=value;a.targets.push(m);return m}
 function setup(id,round){
  if(!T){ensure();return null}
  if(!active||active.id!==id){dispose();active=makeActive(id)}
- const a=active;cancelAnimationFrame(a.frame);cancelCamera(a);a.observer?.disconnect();clearWorld(a);
+ const a=active;cancelAnimationFrame(a.frame);cancelCamera(a);stopMovement(a);a.observer?.disconnect();clearWorld(a);
  if(a.round!==round){a.previous=null;a.round=round;a.unoPresentation=null}
  a.world=new T.Group();a.scene.add(a.world);a.targets=[];a.animations=[];a.boxes=new Map();a.click=null;a.onResize=null;a.avatars=null;return a
 }
@@ -114,6 +114,15 @@ function tuneShadows(a){
  }
  // Existing meshes must pick up the new lighting program when the preset changes.
  a.world.traverse(o=>{if(o.material)o.material.needsUpdate=true})
+}
+function stopMovement(a){clearTimeout(a.moveDelay);clearInterval(a.moveRepeat);a.moveDelay=a.moveRepeat=0}
+function holdMovement(a,b,fn){
+ let repeated=false;
+ b.onclick=()=>{if(!repeated)fn();repeated=false};
+ b.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0)return;stopMovement(a);repeated=false;b.setPointerCapture?.(e.pointerId);
+  a.moveDelay=setTimeout(()=>{if(active!==a||!b.isConnected)return;repeated=true;fn();a.moveRepeat=setInterval(()=>{if(active!==a||!b.isConnected){stopMovement(a);return}fn()},145)},260)
+ });
+ for(const name of ['pointerup','pointercancel','lostpointercapture','blur'])b.addEventListener(name,()=>stopMovement(a))
 }
 function presetTheta(a){return (a.id==='connect'?[.16,-.28,.45]:[0,-.32,.32])[angle%3]}
 function cancelCamera(a){
@@ -145,7 +154,8 @@ function fit(a){
  if(a.width!==w||a.height!==h){a.width=w;a.height=h;a.renderer.setSize(w,h,false)}
  if(a.walkMode){
   const {seat,poses,initial}=window.arcadeParty.lobbyMotion();
-  const {x,z,heading}=a.avatars?.get(seat)?.userData.chair||poses.get(seat)||initial;
+  const local=a.avatars?.get(seat),target=local?.userData.chair||poses.get(seat)||initial;
+  const {heading}=target,{x,z}=local?.userData.positioned?local.position:target;
   const dir=[0,Math.PI/2,Math.PI,-Math.PI/2][heading],dx=Math.sin(dir),dz=-Math.cos(dir);
   const cam=a.walkCamera;cam.aspect=aspect;cam.updateProjectionMatrix();
   if(a.walkMode===1){
@@ -458,14 +468,14 @@ function avatarModel(a,person,shade,chair){
  const skin=material(0xaeb7cf,.44,.15),hair=material(0x40364f),hat=material(0x57506e),pants=material({charcoal:0x34313e,denim:0x345676,sand:0x9e8664}[appearance.trousers]),shoes=material({black:0x171921,white:0xe5e5ec,violet:0x8f00ff}[appearance.shoes]),trim=material(0xc7bbdf,.35,.1);
  const part=(g,m,x,y,z)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;player.add(o);return o};
  const cub=(w,h,d,m,x,y,z)=>part(new T.BoxGeometry(w,h,d),m,x,y,z);
- const y=chair?.5:0,bodyY=.65+y,headY=1.05+y;
+ const y=chair?.15:0,bodyY=.65+y,headY=1.05+y,limbs=[];
  part(new T.CapsuleGeometry(.19,.31,4,12),coat,0,bodyY,0);
  part(new T.SphereGeometry(.22,20,14),skin,0,headY,0);
  cub(.32,.11,.13,visor,0,headY,-.17);
  for(const side of [-1,1]){
   const arm=part(new T.CapsuleGeometry(.075,.25,4,8),coat,side*.24,bodyY-.02,0);arm.rotation.z=side*.13;
-  if(chair){const thigh=cub(.15,.13,.31,pants,side*.095,.55,-.13);cub(.14,.28,.14,pants,side*.095,.38,-.24);cub(.16,.09,.23,shoes,side*.095,.20,-.29)}
-  else{cub(.15,.34,.16,pants,side*.095,.29,0);cub(.16,.10,.25,shoes,side*.095,.075,-.04)}
+  if(chair){cub(.15,.13,.31,pants,side*.095,.55,-.13);cub(.14,.28,.14,pants,side*.095,.38,-.24);cub(.16,.09,.23,shoes,side*.095,.20,-.29)}
+  else{const leg=cub(.15,.34,.16,pants,side*.095,.29,0),shoe=cub(.16,.10,.25,shoes,side*.095,.075,-.04);limbs.push({arm,leg,shoe,side})}
  }
  if(appearance.shirt==='jacket'){cub(.035,.31,.025,trim,0,bodyY,-.19);cub(.08,.07,.03,trim,.09,bodyY+.07,-.19)}
  if(appearance.shirt==='hoodie'){const hood=part(new T.TorusGeometry(.18,.052,8,22),coat,0,headY-.19,.06);hood.rotation.x=Math.PI/2;cub(.16,.11,.03,trim,0,bodyY-.10,-.18)}
@@ -475,36 +485,50 @@ function avatarModel(a,person,shade,chair){
  if(appearance.hat==='beanie'){const top=part(new T.SphereGeometry(.225,16,12),hat,0,headY+.12,0);top.scale.y=.7;part(new T.CylinderGeometry(.228,.228,.045,24),trim,0,headY+.11,0)}
  if(appearance.accessory==='headphones'){const band=part(new T.TorusGeometry(.235,.035,8,24,Math.PI),trim,0,headY,0);for(const side of [-1,1])cub(.065,.16,.15,visor,side*.225,headY,0)}
  if(appearance.accessory==='backpack'){cub(.28,.35,.13,visor,0,bodyY,.19);cub(.20,.19,.035,trim,0,bodyY,.27)}
- player.userData={chair:chair||null,color:shade,coat,shirtColor:appearance.shirtColor,spawn:{x:(person.seat-3.5)*.68,z:2.55,heading:0},appearance};
+ player.userData={chair:chair||null,color:shade,coat,limbs,shirtColor:appearance.shirtColor,spawn:{x:(person.seat-3.5)*.68,z:2.55,heading:0},appearance};
  a.world.add(player);return player
+}
+function gait(avatar,amount){
+ for(const {arm,leg,shoe,side} of avatar.userData.limbs){
+  arm.rotation.x=amount*side*.52;leg.rotation.x=-amount*side*.28;
+  leg.position.z=amount*side*.075;shoe.position.z=-.04+amount*side*.115
+ }
 }
 function lobbyMotion(){
  const a=active;if(!a?.avatars)return;
  const {seat,poses,initial}=window.arcadeParty.lobbyMotion();
- const targets=[];
+ const targets=[],previous=a.avatarPrevious||new Map(),next=new Map();
  const currentRoom=PartyLobby.roomAt(poses.get(seat)||initial);
  a.canvas.dataset.lobbyRoom=currentRoom;
  if(a.roomButton)a.roomButton.textContent=currentRoom==='main'?'Enter lounge':'Return to arcade';
  for(const [n,avatar] of a.avatars){
   const p=poses.get(n)||(n===seat?{...initial,outfit}:avatar.userData.spawn);
-  const {x,z,heading}=avatar.userData.chair||p;
+  const {x,z,heading}=avatar.userData.chair||p,chair=!!avatar.userData.chair,old=previous.get(n);
+  next.set(n,{x,z,chair});
   avatar.userData.coat.color.set(avatarColors[avatar.userData.shirtColor]??outfitColors[p.outfit]??avatar.userData.color);
   avatar.rotation.y=-heading*Math.PI/2;
   avatar.visible=!(n===seat&&a.walkMode===2);
-  if(!avatar.userData.positioned||n===seat||reduced()){
-   avatar.position.set(x,0,z);avatar.userData.positioned=true
-  }else if(Math.hypot(x-avatar.position.x,z-avatar.position.z)>.01){
-   targets.push({avatar,x,z,fromX:avatar.position.x,fromZ:avatar.position.z})
-  }
+  const seatedChange=!!old&&old.chair!==chair;
+  if(!avatar.userData.positioned){avatar.position.set(x,seatedChange?(chair?.16:-.10):0,z);avatar.userData.positioned=true}
+  const distance=Math.hypot(x-avatar.position.x,z-avatar.position.z);
+  if(reduced()||distance>.85){avatar.position.set(x,0,z);gait(avatar,0);continue}
+  if(seatedChange||distance>.01||Math.abs(avatar.position.y)>.001){
+   targets.push({n,avatar,x,z,fromX:avatar.position.x,fromZ:avatar.position.z,fromY:avatar.position.y,kind:seatedChange?'seat':'walk'})
+  }else{avatar.position.set(x,0,z);gait(avatar,0)}
  }
- cancelAnimationFrame(a.frame);
+ a.avatarPrevious=next;cancelAnimationFrame(a.frame);
+ a.canvas.dataset.avatarMotion=targets.map(t=>t.n+':'+t.kind).join(',');
  if(!targets.length){fit(a);return}
  const start=performance.now();
  const step=now=>{
   if(active!==a)return;
-  const t=Math.min(1,(now-start)/120),ease=t*(2-t);
-  for(const {avatar,x,z,fromX,fromZ} of targets)avatar.position.set(fromX+(x-fromX)*ease,0,fromZ+(z-fromZ)*ease);
-  fit(a);if(t<1)a.frame=requestAnimationFrame(step)
+  const t=reduced()?1:Math.min(1,(now-start)/220),ease=t*t*(3-2*t);
+  for(const {avatar,x,z,fromX,fromZ,fromY,kind} of targets){
+   const wave=kind==='walk'&&t<1?Math.sin(t*Math.PI*2):0;
+   gait(avatar,wave);
+   avatar.position.set(fromX+(x-fromX)*ease,fromY*(1-ease)+Math.abs(wave)*.045,fromZ+(z-fromZ)*ease)
+  }
+  fit(a);if(t<1)a.frame=requestAnimationFrame(step);else{a.frame=0;a.canvas.dataset.avatarMotion=''}
  };
  a.frame=requestAnimationFrame(step)
 }
@@ -603,7 +627,7 @@ function lobby(root,info){
    };
    const movement=element('div','three-lobby-movement');
    for(const [key,label] of [['left','Turn left'],['forward','Forward'],['back','Back up'],['right','Turn right']]){
-    movement.append(button(label,()=>move(key)))
+    const control=button(label,()=>move(key));holdMovement(a,control,()=>move(key));movement.append(control)
    }
    if(localSeat>1){
     const member=info.seats.find(s=>s.seat===localSeat);
@@ -625,7 +649,7 @@ function lobby(root,info){
    a.roomButton=doorButton;
    const viewButton=button('',()=>{
     a.walkMode=(a.walkMode+1)%3;showMode();lobbyMotion();
-    if(a.walkMode)a.canvas.focus()
+    if(a.walkMode)a.canvas.focus();else stopMovement(a)
    });
    function showMode(){
     viewButton.textContent=['Walk','First person','Overview'][a.walkMode];
