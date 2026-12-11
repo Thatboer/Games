@@ -9,13 +9,20 @@ class Conn extends Events{constructor(p,remote,id){super();this.p=p;this.remote=
 class Peer extends Events{constructor(id){super();this.id=id||crypto.randomUUID();this.wires=new Map();this.destroyed=false;peers.set(this.id,this);window.testPeer=this;setTimeout(()=>this.emit('open',this.id),0)}connect(remote){const id=crypto.randomUUID(),c=new Conn(this,remote,id);this.wires.set(id,c);setTimeout(()=>bus.postMessage({to:remote,from:this.id,kind:'connect',id}),0);return c}reconnect(){}destroy(){this.destroyed=true;for(const c of this.wires.values())c.close();peers.delete(this.id)}}
 bus.onmessage=e=>{const m=e.data,p=peers.get(m.to);if(!p)return;let c=p.wires.get(m.id);if(m.kind==='connect'){c=new Conn(p,m.from,m.id);p.wires.set(m.id,c);p.emit('connection',c);c.open=true;c.emit('open');bus.postMessage({to:m.from,from:p.id,kind:'accept',id:m.id});return}if(!c)return;if(m.kind==='accept'){c.open=true;c.emit('open')}else if(m.kind==='data')c.emit('data',m.data);else if(m.kind==='close'){c.open=false;c.emit('close')}};window.Peer=Peer;})();
 `;
-(async()=>{let browser;try{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+(async()=>{let browser;try{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;browser=await chromium.launch({headless:true,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const context=await browser.newContext({viewport:{width:390,height:844}});const errors=[];
 await context.route('https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js',r=>r.fulfill({contentType:'application/javascript',body:peerMock}));
 await context.route('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js',r=>r.fulfill({path:path.join(path.dirname(require.resolve('chess.js')),'../esm/chess.js'),contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));
+await context.route('https://cdn.jsdelivr.net/npm/three@0.180.0/build/**',r=>{const file=path.basename(new URL(r.request().url()).pathname);return r.fulfill({path:path.join(path.dirname(require.resolve('three')),file),contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'}})});
 await context.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm',r=>r.abort());
 async function tab(){const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(url);await p.locator('#catalog .tile').first().waitFor();return p}
 const host=await tab();await host.locator('#partyHost').click();await host.getByRole('button',{name:'Start game',exact:true}).waitFor();const code=await host.locator('#roomText').textContent();assert.match(code,/^[A-HJ-NP-Z2-9]{6}$/);
+await host.locator('#view3D').click();await host.locator('.three-lobby-stage canvas').waitFor();
+await host.getByRole('combobox',{name:'3D table finish'}).selectOption('slate');
+assert.equal(await host.locator('.three-lobby-stage canvas').count(),1);
+await host.screenshot({path:path.join(__dirname,'browser-screenshots','3d-party-lobby-390.png')});
+await host.locator('#view3D').click();assert.equal(await host.locator('.three-lobby-stage canvas').count(),0);
+
 const guests=[];for(let i=0;i<5;i++){const p=await tab();await p.locator('#code').fill(code);await p.locator('#partyJoin').click();await p.getByRole('button',{name:'Ready up',exact:true}).waitFor();guests.push(p)}
 await host.waitForFunction(()=>document.querySelectorAll('.party-person').length===6);
 const extra=await tab();await extra.locator('#code').fill(code);await extra.locator('#partyJoin').click();await extra.waitForFunction(()=>document.getElementById('message').textContent.includes('full'));await extra.close();
@@ -25,11 +32,17 @@ await host.waitForFunction(()=>document.querySelectorAll('.party-ready[data-read
 await host.getByRole('button',{name:'Start game',exact:true}).click();
 for(let i=0;i<6;i++){const p=[host,...guests][i];await p.waitForFunction(()=>shown?.id==='uno'&&shown.players===6);assert.ok(await p.evaluate(n=>shown.hands.filter(Boolean).length===1&&shown.hands[n]!==null&&shown.deck===null,i));assert.ok(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1))}
 await host.screenshot({path:path.join(__dirname,'browser-screenshots','party-six-390.png'),animations:'disabled'});
+await host.locator('#view3D').click();await host.locator('.three-uno-stage canvas').waitFor();
+await guests[0].locator('#view3D').click();await guests[0].locator('.three-uno-stage canvas').waitFor();
+assert.ok(await guests[0].evaluate(()=>shown.hands.filter(Boolean).length===1&&shown.deck===null));
+await host.screenshot({path:path.join(__dirname,'browser-screenshots','3d-party-uno-six-390.png')});
+
 const before=await host.evaluate(()=>state.rev);
 await guests[4].evaluate(()=>{const c=[...window.testPeer.wires.values()][0];c.send({type:'action',id:shown.id,round:shown.round,rev:shown.rev,m:{type:'draw'},actor:1})});
 await host.waitForTimeout(100);assert.equal(await host.evaluate(()=>state.rev),before);
 await host.getByRole('button',{name:'Draw card',exact:true}).click();await guests[0].waitForFunction(()=>shown.rev>0);assert.equal(await host.evaluate(()=>state.hands[0].length),8);
 await host.getByRole('button',{name:'Pass',exact:true}).click();await guests[0].waitForFunction(()=>shown.turn===2);
+await host.locator('#view3D').click();await guests[0].locator('#view3D').click();
 await guests[0].evaluate(()=>[...window.testPeer.wires.values()][0].close());
 await host.waitForFunction(()=>document.getElementById('status').textContent.includes('reconnect'));await guests[0].waitForFunction(()=>document.getElementById('status').textContent.includes('Player 2')||document.getElementById('message').textContent==='Connected to party',{timeout:8000});
 await host.waitForFunction(()=>!document.getElementById('status').textContent.includes('reconnect'));
