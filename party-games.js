@@ -32,7 +32,7 @@ function fresh(id,players,now=Date.now(),rng=Math.random){
  if(id==='groupPong'){s.y=array(players,150);s.ball=[300,150,5,2];s.teams=[0,0]}
  if(id==='memory'){s.cards=shuffle(range(16).map(i=>Math.floor(i/2)),rng);s.matched=array(16,false);s.open=[];s.revealUntil=0}
  if(id==='quiz'){s.order=shuffle(range(questions.length),rng).slice(0,8);s.q=0;s.answers=array(players,null);s.deadline=now+20000;s.phase='question';s.correct=null}
- if(id==='rps'){s.round=1;s.picks=array(players,null);s.phase='choose';s.deadline=now+20000;s.revealUntil=0}
+ if(id==='rps'){s.stage=1;s.picks=array(players,null);s.phase='choose';s.deadline=now+20000;s.revealUntil=0}
  return s
 }
 function quizResolve(s,now){const q=questions[s.order[s.q]];s.correct=q[2];s.answers.forEach((a,i)=>{if(a===q[2])s.score[i]++});s.phase='reveal';s.deadline=now+2500}
@@ -58,7 +58,7 @@ function tick(s,now=Date.now()){
  else if(s.id==='groupDraw'){if(now<s.deadline)return false;s.winner=s.drawer;s.winners=[s.drawer];s.phase='done';s.score[s.drawer-1]++}
  else if(s.id==='memory'){if(s.open.length!==2||now<s.revealUntil)return false;s.open=[];s.turn=s.turn%s.players+1}
  else if(s.id==='quiz'){if(now<s.deadline)return false;if(s.phase==='question')quizResolve(s,now);else if(s.q===s.order.length-1)finish(s,s.score);else{s.q++;s.answers=array(s.players,null);s.correct=null;s.phase='question';s.deadline=now+20000}}
- else if(s.id==='rps'){if(s.phase==='choose'){if(now<s.deadline)return false;rpsResolve(s,now)}else{if(now<s.revealUntil)return false;if(s.round===5)finish(s,s.score);else{s.round++;s.picks=array(s.players,null);s.phase='choose';s.deadline=now+20000}}}
+ else if(s.id==='rps'){if(s.phase==='choose'){if(now<s.deadline)return false;rpsResolve(s,now)}else{if(now<s.revealUntil)return false;if(s.stage===5)finish(s,s.score);else{s.stage++;s.picks=array(s.players,null);s.phase='choose';s.deadline=now+20000}}}
  else if(s.id==='groupSnake'){
   s.dirs=s.next.map(d=>d.slice());const eq=(a,b)=>a[0]===b[0]&&a[1]===b[1],heads=s.snakes.map((a,i)=>s.alive[i]?[a[0][0]+s.dirs[i][0],a[0][1]+s.dirs[i][1]]:null),eats=heads.map(h=>!!h&&eq(h,s.food));
   const dead=heads.map((h,i)=>!!h&&(h[0]<0||h[0]>=24||h[1]<0||h[1]>=16||heads.some((j,k)=>k!==i&&j&&eq(h,j))||s.snakes.some((a,k)=>s.alive[k]&&a.slice(0,eats[k]?a.length:-1).some(b=>eq(h,b)))));

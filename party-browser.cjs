@@ -99,6 +99,7 @@ await host.waitForFunction(()=>state?.guesses>0,{},{timeout:5000});
 await host.locator('#back').click();
 for(const k of ['groupReaction','groupGolf','groupDraw','groupSnake','groupPong','memory','quiz','rps']){
  await host.getByRole('combobox',{name:'Party game'}).selectOption(k);await host.getByRole('button',{name:'Start game',exact:true}).click();await host.waitForFunction(k=>shown?.id===k,k);
+ if(k==='rps'){assert.equal(await host.evaluate(()=>state.stage),1);assert.equal(typeof await host.evaluate(()=>state.round),'string');assert.match(await host.locator('.party-game').innerText(),/Round 1\/5/)}
  for(const viewport of [{width:390,height:844},{width:320,height:740},{width:844,height:390}]){await host.setViewportSize(viewport);assert.ok(await host.evaluate(()=>{const r=document.getElementById('surface');return document.documentElement.scrollHeight<=innerHeight+1&&document.documentElement.scrollWidth<=innerWidth+1&&r.scrollHeight<=r.clientHeight+2}),k+' '+viewport.width)}
  {
   await host.locator('#view3D').click();

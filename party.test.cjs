@@ -45,3 +45,5 @@ test('hard Memory bot recalls a previously revealed match without the hidden boa
  move(s,1,{i:j});
  assert.equal(s.score[0],1);
 });
+
+test('RPS completes five stages even with an opaque network match identifier',()=>{const s=G.fresh('rps',2,0);s.round='match-uuid';for(let n=1;n<=5;n++){assert.equal(s.stage,n);move(s,1,{i:0},(n-1)*3000);move(s,2,{i:1},(n-1)*3000);G.tick(s,(n-1)*3000+2500);assert.equal(s.round,'match-uuid')}assert.equal(s.winner,2)});
