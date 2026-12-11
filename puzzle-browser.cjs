@@ -27,7 +27,7 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   await p.getByRole('textbox',{name:'Five-letter guess'}).fill('CRANE');await p.getByRole('button',{name:'Guess',exact:true}).click();assert.equal(await p.locator('.puzzle-letter:not([data-mark="empty"])').count(),5);await check();
   await p.screenshot({path:path.join(__dirname,'browser-screenshots','puzzle-word-'+viewport.width+'.png')});
   await p.locator('#puzzleBack').click();assert.equal(await p.locator('#puzzleGame').isVisible(),false);assert.equal(await p.locator('#catalog .tile').count(),15);
-  await p.locator('.tile-frame[data-game=classic] .tile').click();assert.equal(await p.locator('#gameName').textContent(),'Tic-Tac-Toe');assert.deepEqual(errors,[]);
+  await p.locator('.tile-frame[data-game=classic] .tile').click();assert.equal(await p.locator('#gameName').textContent(),'Classic Tic-Tac-Toe');assert.deepEqual(errors,[]);
   console.log('Three solo puzzles and return to main games passed at '+viewport.width+'x'+viewport.height);await c.close()
  }
 }finally{if(browser)await browser.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
