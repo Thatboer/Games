@@ -13,8 +13,9 @@ test('guest and authenticated users have isolated favorites, results and setting
  assert.deepEqual(profile(storage,['classic','chess']).data.favorites,['classic']);
  assert.deepEqual(profile(storage,['classic','chess'],'uid-A').totals(),{wins:0,losses:1,draws:0});
  assert.deepEqual(profile(storage,['classic','chess'],'uid-B').totals(),{wins:0,losses:0,draws:1});
- assert.deepEqual(profile(storage,['classic','chess']).progression(),{xp:25,level:1,achievements:['First round','First win']});
- assert.deepEqual(profile(storage,['classic','chess'],'uid-A').progression(),{xp:10,level:1,achievements:['First round']});
+ assert.deepEqual(profile(storage,['classic','chess']).progression(),{xp:25,level:1,tier:'Rookie',nextTier:'Regular at level 5',achievements:['First round','First win']});
+ assert.deepEqual(profile(storage,['classic','chess'],'uid-A').progression(),{xp:15,level:1,tier:'Rookie',nextTier:'Regular at level 5',achievements:['First round']});
+ assert.deepEqual(profile(storage,['classic','chess'],'uid-B').progression(),{xp:20,level:1,tier:'Rookie',nextTier:'Regular at level 5',achievements:['First round']});
  assert.equal(profile(storage,['classic','chess'],'uid-A').data.settings.difficulty,'hard');
  assert.equal(profile(storage,['classic','chess']).data.settings.difficulty,'medium');
 });
@@ -66,5 +67,6 @@ test('expanded casual milestones are derived from recorded rounds without changi
  const p=profile(null,['classic','chess','connect','uno','reversi']);
  for(let i=0;i<25;i++)assert.ok(p.record(['classic','chess','connect','uno','reversi'][i%5],'wins','test-'+i));
  assert.equal(p.record('classic','wins','test-0'),false);assert.equal(p.progression().xp,625);assert.equal(p.progression().level,7);
+ assert.equal(p.progression().tier,'Regular');assert.equal(p.progression().nextTier,'Veteran at level 15');
  const m=p.milestones();assert.equal(m.length,12);assert.ok(m.find(x=>x.name==='Versatile player').earned);assert.ok(m.find(x=>x.name==='Twenty-five wins').earned);assert.equal(m.find(x=>x.name==='Fifty wins').current,25);assert.equal(m.find(x=>x.name==='Fifty wins').earned,false)
 });

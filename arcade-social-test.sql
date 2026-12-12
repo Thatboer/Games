@@ -84,18 +84,59 @@ begin
  if has_table_privilege('authenticated','arcade_social.reports','SELECT') or has_table_privilege('authenticated','arcade_social.party_invites','SELECT') then raise exception 'Private data grants';end if;
 end $$;
 
+-- Every paid cosmetic category is server-priced, ownership-gated and private.
 do $$
-declare u1 uuid:=gen_random_uuid();u2 uuid:=gen_random_uuid();x jsonb;denied boolean;kind text;item text;
+declare
+ u1 uuid:=gen_random_uuid();
+ u2 uuid:=gen_random_uuid();
+ x jsonb;
+ denied boolean;
+ expected record;
+ balance integer:=2000;
 begin
  insert into auth.users(id) values(u1),(u2);
- perform set_config('request.jwt.claim.sub',u1::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u1,'role','authenticated')::text,true);
- perform public.boer_arcade_social('shop');update arcade_social.profiles set coins=2000 where uid=u1;
- for kind,item in select c.kind,c.item from arcade_social.cosmetics c where c.item in ('clothing-bomber','table-carbon','board-marble','card-prism','room-aurora','background-nebula','title-strategist','victory-comet') loop
-  denied:=false;begin perform public.boer_arcade_social('equip',jsonb_build_object('item',item));exception when others then denied:=true;end if;if not denied then raise exception 'Unowned cosmetic equipped: %',item;end if;
-  x:=public.boer_arcade_social('buy',jsonb_build_object('item',item,'price',0));
-  x:=public.boer_arcade_social('equip',jsonb_build_object('item',item));if x->'equipped'->>kind<>item then raise exception 'Cosmetic equip missing: %',kind;end if;
+ perform set_config('request.jwt.claim.sub',u1::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u1,'role','authenticated')::text,true);
+ perform public.boer_arcade_social('shop');
+ update arcade_social.profiles set coins=balance where uid=u1;
+
+ for expected in
+  select * from (values
+   ('clothing','clothing-bomber',100),
+   ('table','table-carbon',125),
+   ('board','board-marble',125),
+   ('card','card-prism',125),
+   ('room','room-aurora',150),
+   ('background','background-nebula',100),
+   ('title','title-strategist',100),
+   ('victory','victory-comet',125)
+  ) as catalog(kind,item,cost)
+ loop
+  denied:=false;
+  begin
+   perform public.boer_arcade_social('equip',jsonb_build_object('item',expected.item));
+  exception when raise_exception then
+   if sqlerrm <> 'Cosmetic not owned' then raise;end if;
+   denied:=true;
+  end;
+  if not denied then raise exception 'Unowned cosmetic equipped: %',expected.item;end if;
+
+  balance:=balance-expected.cost;
+  x:=public.boer_arcade_social('buy',jsonb_build_object('item',expected.item,'price',0));
+  if (x->>'coins')::int is distinct from balance then raise exception 'Server price incorrect: %',expected.item;end if;
+  x:=public.boer_arcade_social('buy',jsonb_build_object('item',expected.item));
+  if (x->>'coins')::int is distinct from balance then raise exception 'Duplicate purchase charged: %',expected.item;end if;
+
+  x:=public.boer_arcade_social('equip',jsonb_build_object('item',expected.item));
+  if (x->'equipped'->>expected.kind) is distinct from expected.item then
+   raise exception 'Cosmetic equip missing: %',expected.kind;
+  end if;
  end loop;
- x:=public.boer_arcade_social('equip','{"item":"table-default"}');if x->'equipped'->>'table'<>'table-default' then raise exception 'Free reset missing';end if;
- perform set_config('request.jwt.claim.sub',u2::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u2,'role','authenticated')::text,true);
- x:=public.boer_arcade_social('shop');if x->'equipped'<>'{}'::jsonb then raise exception 'Cross-account cosmetic leaked';end if;
+
+ x:=public.boer_arcade_social('equip','{"item":"table-default"}');
+ if (x->'equipped'->>'table') is distinct from 'table-default' then raise exception 'Free reset missing';end if;
+ perform set_config('request.jwt.claim.sub',u2::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u2,'role','authenticated')::text,true);
+ x:=public.boer_arcade_social('shop');
+ if (x->'equipped') is distinct from '{}'::jsonb then raise exception 'Cross-account cosmetic leaked';end if;
 end $$;
