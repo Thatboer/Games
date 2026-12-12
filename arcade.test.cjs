@@ -87,3 +87,22 @@ test('Battleship computer can choose legal shots from redacted public state',()=
  const publicState=A.view(s,1);assert.equal(publicState.fleets[1],null);
  const m=B.turn(publicState,'hard');assert.ok(A.apply(s,1,m))
 });
+
+test('expert connect four blocks an immediate opponent win and takes its own win',()=>{
+ const s=A.fresh('connect');s.a[35]=s.a[28]=s.a[21]=1;s.turn=2;assert.deepEqual(B.turn(s,'expert'),{i:0});
+ s.a[36]=s.a[29]=s.a[22]=2;assert.deepEqual(B.turn(s,'expert'),{i:1})
+});
+test('expert strategy opponents return legal actions without mutating input',()=>{
+ for(const id of ['classic','ultimate','connect','checkers','chess','battleship']){
+  const s=A.fresh(id);if(id==='battleship'){A.apply(s,1,{type:'ready'});A.apply(s,2,{type:'ready'})}
+  const before=JSON.stringify(s),m=B.turn(id==='battleship'?A.view(s,s.turn):s,'expert');assert.equal(JSON.stringify(s),before,id);assert.ok(m,id);assert.ok(A.apply(s,s.turn,m),id)
+ }
+});
+test('chess AI sees immediate checkmate on every difficulty',()=>{
+ const s=A.fresh('chess');for(const [p,m] of [[1,{i:53,j:45}],[2,{i:12,j:28}],[1,{i:54,j:38}]])assert.ok(A.apply(s,p,m));
+ for(const level of ['easy','medium','hard','expert']){const t=JSON.parse(JSON.stringify(s));assert.ok(A.apply(t,2,B.turn(t,level)));assert.equal(t.winner,2)}
+});
+test('record public-board AI response-time benchmark (not a device guarantee)',()=>{
+ const output=[];for(const id of ['connect','ultimate','checkers','chess']){const s=A.fresh(id);const start=performance.now();assert.ok(B.turn(s,'hard'));output.push(id+' '+(performance.now()-start).toFixed(1)+'ms')}
+ console.log('AI benchmark: '+output.join(', '))
+});

@@ -54,8 +54,93 @@ function classicHard(s){
  }
  return choice
 }
-function chessTurn(s,level){const c=A.chessGame(s);if(!c)return null;const moves=c.moves({verbose:true});if(!moves.length)return null;const idx=q=>'abcdefgh'.indexOf(q[0])+(8-Number(q[1]))*8;const toAction=m=>({i:idx(m.from),j:idx(m.to),promotion:m.promotion||'q'});if(level==='easy'&&Math.random()<.55)return toAction(pick(moves));const values={p:100,n:320,b:330,r:500,q:900,k:0},me=c.turn();function evaluate(){if(c.isCheckmate())return c.turn()===me?-100000:100000;if(c.isDraw())return 0;return c.board().flat().reduce((v,x,i)=>v+(x?(x.color===me?1:-1)*(values[x.type]+(x.type!=='k'?8-2*Math.abs(3.5-i%8)-2*Math.abs(3.5-Math.floor(i/8)):0)):0),0)}let best=-Infinity,chosen=moves[0];for(const m of moves){c.move(m);let v=evaluate();if(level==='hard'&&!c.isGameOver()){let worst=Infinity;for(const reply of c.moves({verbose:true})){c.move(reply);worst=Math.min(worst,evaluate());c.undo();if(worst<=best)break}if(Number.isFinite(worst))v=worst}c.undo();if(v>best){best=v;chosen=m}}return toAction(chosen)}
-function turn(s,level='medium'){let p=s.turn;if(s.id==='classic'&&level==='hard')return classicHard(s);if(s.id==='chess')return chessTurn(s,level);
+
+// Iterative, bounded minimax for public-board strategy games. Root choices
+// are always legal; a completed shallower search is retained on budget exit.
+const connectSegments=[];
+for(let y=0;y<6;y++)for(let x=0;x<7;x++)for(const [dy,dx] of directions){const yy=y+3*dy,xx=x+3*dx;if(yy>=0&&yy<6&&xx>=0&&xx<7)connectSegments.push(Array.from({length:4},(_,k)=>(y+k*dy)*7+x+k*dx))}
+function connectTurn(s,level){
+ const board=s.a.slice(),me=s.turn,order=[3,2,4,1,5,0,6],height=Array.from({length:7},(_,x)=>{let i=35+x;while(i>=0&&board[i])i-=7;return i});
+ const legal=()=>order.filter(c=>height[c]>=0);
+ const put=(c,p)=>{const i=height[c];board[i]=p;height[c]-=7;return i};
+ const undo=c=>{height[c]+=7;board[height[c]]=0};
+ function win(i,p){const row=Math.floor(i/7),col=i%7;for(const [dy,dx] of directions){let n=1;for(const d of [-1,1])for(let k=1;k<4;k++){const y=row+dy*k*d,x=col+dx*k*d;if(y<0||y>=6||x<0||x>=7||board[y*7+x]!==p)break;n++}if(n>=4)return true}return false}
+ function evalBoard(p){let value=0,q=other(p);for(const seg of connectSegments){let a=0,b=0;for(const i of seg){a+=board[i]===p;b+=board[i]===q}if(!b)value+=[0,1,9,65,100000][a];else if(!a)value-=[0,1,9,75,100000][b]}for(let y=0;y<6;y++){const v=board[y*7+3];value+=v===p?4:v===q?-4:0}return value}
+ const available=legal();if(!available.length)return null;
+ const immediate=(p)=>available.filter(c=>{const i=put(c,p),ok=win(i,p);undo(c);return ok});
+ const wins=immediate(me);if(wins.length)return {i:wins[0]};
+ const threats=immediate(other(me));if(threats.length===1)return {i:threats[0]};
+ if(level==='easy'&&Math.random()<.75)return {i:pick(available)};
+ const maxDepth=level==='expert'?8:level==='hard'?6:level==='medium'?4:2,limit=level==='expert'?60000:level==='hard'?24000:7000;
+ let nodes=0,aborted=false;
+ function solve(p,depth,alpha,beta,ply){
+  if(++nodes>limit){aborted=true;return 0}
+  if(!depth)return evalBoard(p);
+  const cols=legal();if(!cols.length)return 0;let best=-Infinity;
+  for(const c of cols){const i=put(c,p);let v=win(i,p)?100000-ply:-solve(other(p),depth-1,-beta,-alpha,ply+1);undo(c);if(aborted)return 0;if(v>best)best=v;if(v>alpha)alpha=v;if(alpha>=beta)break}
+  return best
+ }
+ let chosen=available[0];for(let d=1;d<=maxDepth;d++){let best=-Infinity,next=chosen;for(const c of [chosen,...available.filter(v=>v!==chosen)]){const i=put(c,me),v=-solve(other(me),d-1,-Infinity,-best,1);undo(c);if(aborted)break;if(v>best){best=v;next=c}}if(aborted)break;chosen=next;if(best>99000)break}
+ return {i:chosen}
+}
+function ultimateThreat(s,p){
+ if(s.winner)return s.winner===p;
+ for(let b=0;b<s.boards.length;b++){
+  if(s.claims[b]||s.target>=0&&s.target!==b)continue;
+  const claims=s.claims.slice();claims[b]=p;if(A.ticWin(claims)!==p)continue;
+  const board=s.boards[b].slice();for(let i=0;i<9;i++)if(!board[i]){board[i]=p;const win=A.ticWin(board)===p;board[i]=0;if(win)return true}
+ }return false
+}
+function boundedStrategy(s,level){
+ const me=s.turn,all=moves(s);if(!all.length)return null;
+ const ranked=all.map(m=>({m,t:child(s,m)})).filter(v=>v.t).map(v=>({...v,v:score(v.t,me)}));
+ if(!ranked.length)return null;const win=ranked.find(v=>v.t.winner===me);if(win)return win.m;
+ let candidates=ranked;
+ if(s.id==='ultimate'){
+  const safe=ranked.filter(x=>x.t.winner||x.t.turn===me||!ultimateThreat(x.t,other(me)));
+  if(safe.length)candidates=safe;
+ }
+ candidates.sort((a,b)=>b.v-a.v);
+ if(level==='easy')return pick(candidates.slice(0,Math.min(8,candidates.length))).m;
+ const depth=s.id==='checkers'?(level==='expert'?5:level==='hard'?4:2):(level==='expert'?4:level==='hard'?3:2);
+ let nodes=0,aborted=false;const budget=level==='expert'?10000:level==='hard'?4200:1800;
+ function search(t,d,alpha,beta){
+  if(++nodes>budget){aborted=true;return 0}
+  if(!d||t.winner)return score(t,me);
+  const maximizing=t.turn===me,children=moves(t).map(m=>child(t,m)).filter(Boolean).map(t=>({t,v:score(t,me)})).sort((a,b)=>maximizing?b.v-a.v:a.v-b.v);
+  if(!children.length)return score(t,me);let best=maximizing?-Infinity:Infinity;
+  const width=s.id==='ultimate'?12:children.length;
+  for(const {t:c} of children.slice(0,width)){const v=search(c,d-1,alpha,beta);if(aborted)return 0;if(maximizing){best=Math.max(best,v);alpha=Math.max(alpha,best)}else{best=Math.min(best,v);beta=Math.min(beta,best)}if(beta<=alpha)break}
+  return best
+ }
+ let chosen=candidates[0].m;
+ for(let d=1;d<=depth;d++){let best=-Infinity,next=chosen;for(const x of candidates){const v=search(x.t,d-1,best,Infinity);if(aborted)break;if(v>best){best=v;next=x.m}}if(aborted)break;chosen=next}
+ return chosen
+}
+function chessTurn(s,level){
+ const c=A.chessGame(s);if(!c)return null;const legal=c.moves({verbose:true});if(!legal.length)return null;
+ const idx=q=>'abcdefgh'.indexOf(q[0])+(8-Number(q[1]))*8,toAction=m=>({i:idx(m.from),j:idx(m.to),promotion:m.promotion||'q'});
+ const mate=legal.find(m=>m.san.endsWith('#'));if(mate)return toAction(mate);
+ if(level==='easy'&&Math.random()<.65)return toAction(pick(legal));
+ const values={p:100,n:320,b:330,r:500,q:900,k:0},me=c.turn();
+ function evaluate(){if(c.isCheckmate())return c.turn()===me?-100000:100000;if(c.isDraw())return 0;return c.board().flat().reduce((v,x,i)=>{if(!x)return v;const y=Math.floor(i/8),file=i%8,advance=x.color==='w'?6-y:y-1;let bonus=x.type==='p'?advance*9:x.type==='n'||x.type==='b'?14-3*Math.abs(3.5-file)-3*Math.abs(3.5-y):0;return v+(x.color===me?1:-1)*(values[x.type]+bonus)},0)}
+ const priority=m=>(m.san.endsWith('#')?100000:0)+(m.captured?10*values[m.captured]-values[m.piece]:0)+(m.promotion?values[m.promotion]:0)+(m.san.includes('+')?30:0);
+ const order=a=>a.sort((x,y)=>priority(y)-priority(x)),roots=order(legal);
+ let nodes=0,aborted=false,limit=level==='expert'?1800:level==='hard'?700:180;
+ function walk(d,alpha,beta){
+  if(++nodes>limit){aborted=true;return 0}
+  if(!d)return evaluate();const ms=order(c.moves({verbose:true}));if(!ms.length)return evaluate();
+  const max=c.turn()===me;let best=max?-Infinity:Infinity;
+  for(const m of ms){c.move(m);const v=walk(d-1,alpha,beta);c.undo();if(aborted)return 0;if(max){best=Math.max(best,v);alpha=Math.max(alpha,best)}else{best=Math.min(best,v);beta=Math.min(beta,best)}if(alpha>=beta)break}
+  return best
+ }
+ let chosen=roots[0];for(let depth=1;depth<=(level==='expert'?3:level==='hard'?2:1);depth++){
+  let best=-Infinity,next=chosen;for(const m of [chosen,...roots.filter(x=>x!==chosen)]){c.move(m);const v=walk(depth-1,best,Infinity);c.undo();if(aborted)break;if(v>best){best=v;next=m}}
+  if(aborted)break;chosen=next;if(best>99000)break
+ }
+ return toAction(chosen)
+}
+function turn(s,level='medium'){let p=s.turn;if(s.id==='classic'&&['hard','expert'].includes(level))return classicHard(s);if(s.id==='chess')return chessTurn(s,level);if(s.id==='connect')return connectTurn(s,level);if(s.id==='checkers'||s.id==='ultimate')return boundedStrategy(s,level);if(level==='expert')level='hard';
 if(s.id==='uno'){const all=A.unoMoves(s,p),plays=all.filter(m=>m.type==='play');if(!plays.length)return all[0]||null;if(level==='easy')return pick(plays);const hand=s.hands[p-1],counts=s.counts||s.hands.map(h=>h?.length??7),next=((p-1+(s.direction===-1?-1:1))+s.players)%s.players,threat=counts[next]<=2;
  const weight=m=>{const c=A.unoCard(m.card),color=m.color||c.color,following=hand.filter(id=>id!==m.card&&A.unoCard(id).color===color).length;let value=(c.value==='draw2'?8:c.value==='skip'||c.value==='reverse'?7:c.value==='draw4'?5:c.value==='wild'?1:3)+following*.7;
  if(level==='hard'){if(hand.length===1)return 10000;value+=following*2.1;if(threat&&['draw2','draw4','skip'].includes(c.value))value+=12;if(c.value==='reverse'&&threat&&s.players===2)value+=12;if(['wild','draw4'].includes(c.value)&&hand.length>3&&!threat)value-=5}
@@ -65,8 +150,8 @@ let all=moves(s);if(!all.length)return null;if(level==='easy'&&Math.random()<.7)
 if(s.id==='battleship'){
 const shots=s.shots[p-1],size=A.FLEET_SIZE,sunk=new Set(s.sunk[p-1].flatMap(A.shipCells)),remaining=[5,4,3,3,2];for(const ship of s.sunk[p-1]){const i=remaining.indexOf(ship.len);if(i>=0)remaining.splice(i,1)}
 const known=shots.map((v,i)=>v===2&&!sunk.has(i)?i:-1).filter(i=>i>=0);
-let heat=Array(size*size).fill(0);for(const len of remaining)for(let row=0;row<size;row++)for(let col=0;col<size;col++)for(const dir of ['h','v']){const cells=A.shipCells({row,col,dir,len});if(!cells||cells.some(i=>shots[i]===1||sunk.has(i)))continue;const hits=cells.filter(i=>known.includes(i)).length;const weight=known.length?(hits?4+hits*8:0):1;for(const i of cells)if(!shots[i])heat[i]+=weight}
-let best=-Infinity,choice=all[0];for(const m of all){const v=heat[m.i]+Math.random()*(level==='hard'?.05:1);if(v>best){best=v;choice=m}}return choice}
+let heat=Array(size*size).fill(0);for(const len of remaining)for(let row=0;row<size;row++)for(let col=0;col<size;col++)for(const dir of ['h','v']){const cells=A.shipCells({row,col,dir,len});if(!cells||cells.some(i=>shots[i]===1||sunk.has(i)))continue;const hits=cells.filter(i=>known.includes(i)).length;const weight=known.length?(hits?Math.pow(6,hits):0):1;for(const i of cells)if(!shots[i])heat[i]+=weight}
+let best=-Infinity,choice=all[0];for(const m of all){const parity=!known.length&&level==='hard'&&((Math.floor(m.i/size)+m.i%size)%2===0)?1.5:0;const v=heat[m.i]+parity+Math.random()*(level==='hard'?.05:1);if(v>best){best=v;choice=m}}return choice}
 
 if(s.id==='gomoku'&&s.a.every(v=>!v))return {i:112};
 if(s.id==='gomoku')all=all.filter(({i})=>s.a.some((v,j)=>v&&Math.abs(i%15-j%15)<=2&&Math.abs(Math.floor(i/15)-Math.floor(j/15))<=2));

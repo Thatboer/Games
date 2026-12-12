@@ -105,3 +105,9 @@ test('table tennis enforces net faults, valid serve and win by two',()=>{
 test('all four sports reject invalid controls and stay finite in a bounded simulation',()=>{
  for(const id of P.sportIds){const s=P.sportNew(id);assert.equal(P.sportAim(s,NaN,10),false);assert.equal(P.sportStep(s,-1),false);if(id==='pool')P.sportStrike(s,.3,.8);else P.sportStart(s);for(let i=0;i<1500&&s.running;i++){P.sportAim(s,100,100+Math.sin(i/40)*80);P.sportAction(s);P.sportStep(s);for(const b of s.balls||[s.puck])assert.ok([b.x,b.y,b.vx,b.vy].every(Number.isFinite))}}
 });
+
+test('table tennis can complete a legal serve onto the receiving side',()=>{
+ const s=P.sportNew('tabletennis');P.sportStart(s);let sawOpponentBounce=false;
+ for(let i=0;i<500&&s.running;i++){P.sportStep(s);if(s.lastSide===1&&s.bounces>=1)sawOpponentBounce=true;if(s.rally>0)break}
+ assert.ok(sawOpponentBounce||s.rally>0,'serve must reach the receiving half legally');
+});

@@ -94,7 +94,7 @@ function validView(s,p){
  return false
 }
 function bot(s,p,now=Date.now(),level='medium',seen=new Map()){
- const k=p-1;
+ if(level==='expert')level='hard';const k=p-1;
  if(s.id==='groupReaction'){
   const delay={easy:680,medium:450,hard:260}[level]||450;
   return s.phase==='go'&&s.results[k]===null&&now>s.goAt+delay+k*40?{type:'hit'}:null

@@ -80,3 +80,6 @@ Added an optional automatic quality mode using conservative render-submission ti
 
 ## Table sports batch (pending CI)
 Added four local 2D table sports: fifteen-ball pool practice with cue/ball collision, pockets and scratches; air hockey against computer; top-down table tennis with serve, bounce and net rules; foosball with six rods and kick controls. Fixed-step simulation, pointer/touch/keyboard controls, responsive canvas, offline integration and tests. These are arcade variants, not full competitive simulators; no checklist credit until CI. Production unchanged.
+
+## Strategy AI and Expert batch (pending CI)
+Added bounded iterative Connect Four search with tactical wins/blocks, bounded Checkers and Ultimate search, ordered chess search with mate detection and Expert mode, stronger Battleship heat-map weighting, Expert settings persistence and worker support. Party and real-time non-strategy modes map Expert to their hard behavior. Added legal-action, mate, blocking and CPU response-time tests. Corrected table tennis first-serve bounce and added legal-serve regression. No completion credit until tests pass.

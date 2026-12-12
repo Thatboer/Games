@@ -263,6 +263,7 @@ function tennisStep(s,dt){
  if(s.z<=0){s.z=0;s.vz=Math.abs(s.vz)*.82;const side=p.x>=300?1:0;
   if(side===s.lastHit){if(s.rally>0||s.bounces>0){scoreSport(s,1-s.lastHit);return} // serve must bounce on own side
   }else if(s.bounces>=(s.rally===0?2:1)){scoreSport(s,s.lastHit);return}
+  if(s.rally===0&&s.bounces===0&&side===s.lastHit)s.vz=210;
   s.bounces++;s.lastSide=side;
  }
  const side=p.vx<0?0:1,pad=s.paddles[side],near=side?p.x>=pad.x-10:p.x<=pad.x+10;

@@ -226,7 +226,7 @@ function action(m,p){
 }
 function tick(){
  if(role!=='host'||!state||!model||model.paused()||state.winner)return;
- const level=$p('homeDifficulty').value;
+ const selectedLevel=$p('homeDifficulty').value,level=selectedLevel==='expert'?'hard':selectedLevel;
  const now=performance.now(),delay=['snake','groupSnake'].includes(state.id)?180:['pong','groupPong'].includes(state.id)?30:100;
  if(now-tickClock<delay)return;tickClock=now;let dirty=false;
  for(let p=1;p<=info.active.length;p++){

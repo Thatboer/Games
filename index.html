@@ -18,19 +18,19 @@
 <script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <script>window.chessReady=import("https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js").then(m=>{window.Chess=m.Chess;return true},()=>false)</script>
 <script defer src="arcade-engine.js?v=4.0-rc2"></script>
-<script defer src="arcade-bots.js?v=4.0-ai2"></script>
+<script defer src="arcade-bots.js?v=4.0-ai3"></script>
 <script defer src="arcade-art-v2.js"></script>
 <script defer src="arcade-visuals.js?v=4.0-audio1"></script>
-<script defer src="arcade-profile.js?v=4.0"></script>
-<script defer src="arcade-ui.js?v=4.0-ai2"></script>
+<script defer src="arcade-profile.js?v=4.0-ai3"></script>
+<script defer src="arcade-ui.js?v=4.0-ai3"></script>
 <script defer src="party-lobby.js?v=5"></script>
-<script defer src="party-games.js?v=3"></script>
-<script defer src="arcade-party.js?v=14"></script>
+<script defer src="party-games.js?v=4"></script>
+<script defer src="arcade-party.js?v=15"></script>
 <script defer src="arcade-3d.js?v=16"></script>
 <script defer src="auth-config.js"></script>
 <script defer src="arcade-social.js?v=2"></script>
 <script defer src="arcade-auth.js?v=boer-4"></script>
-<script defer src="arcade-puzzles.js?v=4"></script>
+<script defer src="arcade-puzzles.js?v=5"></script>
 <script defer src="arcade-pwa.js?v=2"></script>
 </head>
 <body>
@@ -47,7 +47,7 @@
 <div id="homeMessage" role="status"></div>
 </div></div>
 <div class="sectionhead" id="libraryHeading"><h2>Game library <span class="count" id="libraryCount">15</span></h2><input id="search" placeholder="Search games" aria-label="Search games" type="search"></div>
-<div class="preferences"><label>Play mode<select id="playMode"><option value="solo">Against computer</option><option value="local">Local multiplayer</option></select></label><label>Difficulty<select id="homeDifficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label></div>
+<div class="preferences"><label>Play mode<select id="playMode"><option value="solo">Against computer</option><option value="local">Local multiplayer</option></select></label><label>Difficulty<select id="homeDifficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option><option value="expert">Expert</option></select></label></div>
 <details class="play-settings" id="playSettings"><summary>Graphics settings</summary><div class="play-settings-grid"><label>Default view<select id="preferredView"><option value="2d">2D</option><option value="3d">3D</option></select></label><label>Graphics quality<select id="preferredQuality"><option value="auto">Auto</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High + shadows</option><option value="ultra">Ultra + shadows</option></select></label><label>Table finish<select id="preferredFinish"><option value="theme">Theme</option><option value="walnut">Walnut</option><option value="slate">Slate</option><option value="onyx">Onyx</option><option value="brass">Brass</option></select></label><label>Ambient music<select id="ambientMusic"><option value="off">Off</option><option value="on">On</option></select></label><label>Match result effects<select id="resultEffects"><option value="on">On</option><option value="off">Off</option></select></label></div><p>Saved on this device. 2D stays available if 3D cannot load.</p><div class="app-actions"><button type="button" class="btn" id="installArcade" hidden>Install arcade</button><span id="arcadeInstallStatus" role="status" hidden></span><button type="button" class="btn" id="updateArcade" hidden>Install update</button><span id="arcadeUpdateStatus" role="status"></span></div><details class="install-help"><summary>Install on your device</summary><p>Use your browser’s install option, or on iPhone use Safari’s Share menu and Add to Home Screen. Online features require internet.</p></details></details>
 <div class="filters" id="filters" aria-label="Game categories"><button data-category="all" aria-pressed="true">All games</button><button data-category="3d" aria-pressed="false">3D games</button><button data-category="strategy" aria-pressed="false">Strategy</button><button data-category="arcade" aria-pressed="false">Arcade</button><button data-category="casual" aria-pressed="false">Casual</button><button data-category="favorites" aria-pressed="false">Saved games</button></div><div id="catalog" class="catalog"></div><p id="emptyLibrary" hidden>No games match your search.</p>
 <section class="puzzle-collection" aria-labelledby="puzzleCollectionTitle">
@@ -73,7 +73,7 @@
 </section>
 <section id="game" class="gamebox" hidden>
 <div class="toolbar"><button id="back" class="btn secondary">All games</button><select id="gameSelect" aria-label="Select game"></select><button id="newRound" class="btn primary">New round</button></div>
-<div class="gameheading"><h1 id="gameName">Tic-Tac-Toe</h1><button type="button" id="view3D" class="btn" aria-pressed="false" hidden>3D view</button><label id="unoSeatWrap" hidden>Seats<select id="unoSeats" aria-label="Number of card players"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></label><label id="difficultyWrap" hidden>Difficulty<select id="difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label></div>
+<div class="gameheading"><h1 id="gameName">Tic-Tac-Toe</h1><button type="button" id="view3D" class="btn" aria-pressed="false" hidden>3D view</button><label id="unoSeatWrap" hidden>Seats<select id="unoSeats" aria-label="Number of card players"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></label><label id="difficultyWrap" hidden>Difficulty<select id="difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option><option value="expert">Expert</option></select></label></div>
 <div id="roomTools" class="roomtools" hidden><div><small id="roomRole">Room code</small><code id="roomText"></code></div><button id="invite" class="btn">Copy invite</button><button id="partyExit" class="btn" hidden>Leave</button></div>
 <div id="message" role="status"></div>
 <div class="scores"><div><span id="playerOneLabel">Player 1</span><b id="session1">0</b></div><div>Draws<b id="sessionD">0</b></div><div><span id="playerTwoLabel">Player 2</span><b id="session2">0</b></div></div>
