@@ -40,6 +40,12 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   await p.screenshot({path:path.join(__dirname,'browser-screenshots','puzzle-backgammon-'+viewport.width+'.png')});
   await p.locator('#puzzleSelect').selectOption('bowling');assert.equal(await p.locator('.bowling-pin[data-standing=true]').count(),10);await p.getByRole('slider',{name:'Delivery power'}).fill('1');await p.getByRole('button',{name:'Bowl',exact:true}).click();assert.match(await p.locator('#puzzleStatus').textContent(),/Frame 2/);await check();
   await p.screenshot({path:path.join(__dirname,'browser-screenshots','puzzle-bowling-'+viewport.width+'.png')});
+  for(const id of ['pool','airhockey','tabletennis','foosball']){
+   await p.locator('#puzzleSelect').selectOption(id);await p.locator('.sport-canvas').waitFor();
+   assert.equal(await p.locator('.sport-canvas').getAttribute('width'),'600');await p.getByRole('button',{name:id==='pool'?'Shoot':'Serve / restart point',exact:true}).click();await check();
+   assert.match(await p.locator('#puzzleStatus').textContent(),id==='pool'?/Shot/:/0 : 0|scored/);
+   await p.screenshot({path:path.join(__dirname,'browser-screenshots','sport-'+id+'-'+viewport.width+'.png')})
+  }
   await p.locator('#puzzleBack').click();assert.equal(await p.locator('#puzzleGame').isVisible(),false);assert.equal(await p.locator('#catalog .tile').count(),15);
   await p.locator('.tile-frame[data-game=classic] .tile').click();assert.equal(await p.locator('#gameName').textContent(),'Classic Tic-Tac-Toe');if(viewport.width===1440){
    await p.evaluate(()=>{startLocal('connect','solo');document.getElementById('difficulty').value='hard';action({i:3})});
@@ -48,6 +54,6 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
    await p.waitForTimeout(250);assert.equal(await p.evaluate(()=>state.rev),0);
    console.log('Solo AI worker and cancellation passed')
   }assert.deepEqual(errors,[]);
-  console.log('Eight solo games and return to main games passed at '+viewport.width+'x'+viewport.height);await c.close()
+  console.log('Twelve solo games and return to main games passed at '+viewport.width+'x'+viewport.height);await c.close()
  }
 }finally{if(browser)await browser.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});

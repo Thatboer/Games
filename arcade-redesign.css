@@ -721,3 +721,5 @@ body:has(#game:not([hidden]) .arcade-three-canvas)>main{max-width:none}
 @media(max-height:500px) and (orientation:landscape){.ludo-board{width:min(100%,47dvh)}.back-board{min-height:80px;max-height:35dvh}.back-moves{max-height:70px}.bowling-board{width:min(100%,30dvh);padding:5px;aspect-ratio:1}.bowling-rack{grid-auto-rows:17px}.bowling-pin{height:15px;width:12px}.bowling-frames{grid-template-columns:repeat(10,minmax(0,1fr))}}
 
 #arcadeInstallStatus{flex-basis:100%;font-size:12px;color:var(--muted);line-height:1.4}
+
+.sport-canvas{display:block;width:100%;max-width:600px;height:auto;aspect-ratio:15/8;border-radius:10px;border:1px solid #755796;touch-action:none;outline-offset:3px}.sport-controls{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;width:100%}.sport-controls label{display:flex;flex-direction:column;font-size:12px;min-width:90px;flex:1;max-width:180px}.sport-controls input{width:100%}.sport-controls .btn{min-height:34px}@media(max-height:500px) and (orientation:landscape){.sport-canvas{max-height:58dvh;width:auto;max-width:100%}.sport-controls .btn{min-height:28px;padding:4px 8px}}

@@ -176,25 +176,126 @@ function bowlingNew(){return {rolls:[],pins:bowlingRack(),frame:0,ball:0,last:nu
 function bowlingDelivery(s,aim,power){if(s.over||!Number.isFinite(aim)||!Number.isFinite(power)||Math.abs(aim)>1||power<.2||power>1)return s;const coords=[[0,0],[-.22,1],[.22,1],[-.44,2],[0,2],[.44,2],[-.66,3],[-.22,3],[.22,3],[.66,3]],standing=new Set(s.pins),hit=new Set();let impact=aim;for(let row=0;row<4;row++){const contacts=s.pins.filter(i=>coords[i][1]===row&&Math.abs(coords[i][0]-impact)<.13+power*.12);for(const n of contacts)hit.add(n);if(contacts.length)break;impact*=.96}for(let pass=0;pass<4;pass++)for(const i of [...hit])for(const j of standing){const [x,y]=coords[i],[a,b]=coords[j];if(b>=y&&b-y<=1&&Math.abs(a-x)<=.23&&power>.45+(b===y?.25:0))hit.add(j)}if(hit.has(0)&&power>=.89&&Math.abs(aim)<.12)for(const i of standing)hit.add(i);return bowlingRecord(s,hit)}
 function bowlingRecord(s,hit){const pins=s.pins.filter(i=>!hit.has(i)),count=s.pins.length-pins.length,rolls=[...s.rolls,count],result=bowlingScore(rolls);let frame=s.frame,ball=s.ball+1,nextPins=pins;if(frame<9&&(count===10&&s.ball===0||ball===2)){frame++;ball=0;nextPins=bowlingRack()}else if(frame===9&&!result.over){if(!pins.length)nextPins=bowlingRack()}return {...s,rolls,pins:nextPins,frame,ball,last:count,over:result.over}}
 
-return {ludoNew,ludoRoll,ludoMoves,ludoMove,ludoBot,ludoSquare,backNew,backRoll,backMoves,backMove,backBot,bowlingNew,bowlingScore,bowlingDelivery,bowlingRecord,mahjongOpen,mahjongNew,mahjongPairs,mahjongMatch,dominoSet,dominoNew,dominoMoves,dominoPlay,dominoDraw,dominoBot,mergeLine,canMove,tileNew,tileMove,countSolutions,sudokuNew,sudokuSet,sudokuConflicts,scoreWord,wordNew,wordGuess}
+
+// Four local table sports. Fixed simulation steps keep motion independent of display rate.
+const SPORT_W=600,SPORT_H=320,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const ball=(x,y,r=9)=>({x,y,vx:0,vy:0,r});
+const speed=b=>Math.hypot(b.vx,b.vy);
+function limitSpeed(b,max){const v=speed(b);if(v>max){b.vx*=max/v;b.vy*=max/v}}
+function collide(a,b,restitution=.96){
+ let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),over=a.r+b.r-d;if(over<=0)return false;
+ if(d<.0001){dx=1;dy=0;d=1}
+ const nx=dx/d,ny=dy/d;a.x-=nx*over/2;b.x+=nx*over/2;a.y-=ny*over/2;b.y+=ny*over/2;
+ const relative=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(relative>0){const impulse=relative*(1+restitution)/2;a.vx-=impulse*nx;a.vy-=impulse*ny;b.vx+=impulse*nx;b.vy+=impulse*ny}
+ return true
+}
+function wall(b,xmin=12,xmax=588,ymin=12,ymax=308,bounce=.94){
+ if(b.x-b.r<xmin){b.x=xmin+b.r;b.vx=Math.abs(b.vx)*bounce}
+ if(b.x+b.r>xmax){b.x=xmax-b.r;b.vx=-Math.abs(b.vx)*bounce}
+ if(b.y-b.r<ymin){b.y=ymin+b.r;b.vy=Math.abs(b.vy)*bounce}
+ if(b.y+b.r>ymax){b.y=ymax-b.r;b.vy=-Math.abs(b.vy)*bounce}
+}
+function moveBall(b,dt,friction=1){b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=friction;b.vy*=friction;if(speed(b)<1)b.vx=b.vy=0}
+function movePaddle(p,x,y,max,dt){const dx=x-p.x,dy=y-p.y,d=Math.hypot(dx,dy),k=d?Math.min(1,max*dt/d):0;p.vx=dt?dx*k/dt:0;p.vy=dt?dy*k/dt:0;p.x+=dx*k;p.y+=dy*k}
+function paddleHit(p,b,boost=1){
+ let dx=b.x-p.x,dy=b.y-p.y,d=Math.hypot(dx,dy),over=p.r+b.r-d;if(over<=0)return false;if(d<.0001){dx=1;dy=0;d=1}
+ const nx=dx/d,ny=dy/d;b.x=p.x+nx*(p.r+b.r+.05);b.y=p.y+ny*(p.r+b.r+.05);
+ const rel=(p.vx-b.vx)*nx+(p.vy-b.vy)*ny;if(rel>0){b.vx+=nx*rel*(1+boost);b.vy+=ny*rel*(1+boost)}
+ return true
+}
+const sportIds=['pool','airhockey','tabletennis','foosball'];
+const pockets=[[16,16],[300,11],[584,16],[16,304],[300,309],[584,304]];
+function sportNew(id){
+ if(!sportIds.includes(id))throw RangeError('Unknown table sport');
+ const s={id,score:[0,0],winner:null,ticks:0,running:false,last:'Ready',target:{x:110,y:160},puck:ball(300,160,9)};
+ if(id==='pool'){
+  s.balls=[{...ball(140,160,8),n:0,down:false}];let n=1;
+  for(let row=0;row<5;row++)for(let col=0;col<=row;col++)s.balls.push({...ball(385+row*14.1,160+(col-row/2)*16.4,8),n:n++,down:false});
+  Object.assign(s,{shots:0,fouls:0,potted:0,aim:0,power:.7,firstHit:null,scratch:false})
+ }else if(id==='airhockey'){s.paddles=[ball(105,160,23),ball(495,160,23)];s.puck.r=10}
+ else if(id==='foosball'){s.rods=[{x:120,y:160,team:0},{x:220,y:160,team:1},{x:280,y:160,team:0},{x:320,y:160,team:1},{x:380,y:160,team:0},{x:480,y:160,team:1}];s.puck.r=7;s.kick=0}
+ else {s.paddles=[{x:48,y:160},{x:552,y:160}];s.puck.r=7;s.bounces=0;s.lastSide=0;s.lastHit=0;s.swing=0;s.z=0;s.vz=0;s.serveSide=0;s.rally=0}
+ return s
+}
+function sportAim(s,x,y){if(!Number.isFinite(x)||!Number.isFinite(y))return false;s.target={x:clamp(x,15,585),y:clamp(y,20,300)};return true}
+function sportStart(s){
+ if(s.winner!==null||s.running||s.id==='pool')return false;
+ if(s.id==='tabletennis'){const p=s.serveSide,dir=p?-1:1;s.puck={...ball(p?510:90,160,7),vx:dir*280,vy:0};s.z=12;s.vz=120;s.bounces=0;s.lastHit=p;s.lastSide=p;s.rally=0}
+ else{s.puck.x=300;s.puck.y=160;s.puck.vx=s.score[0]>s.score[1]?-160:160;s.puck.vy=48}
+ s.running=true;s.last='Playing';return true
+}
+function sportStrike(s,angle,power){
+ if(s.id!=='pool'||s.winner!==null||s.running||!Number.isFinite(angle)||!Number.isFinite(power)||power<.1||power>1)return false;
+ const cue=s.balls[0];cue.vx=Math.cos(angle)*power*650;cue.vy=Math.sin(angle)*power*650;s.shots++;s.firstHit=null;s.scratch=false;s.running=true;s.last='Shot '+s.shots;return true
+}
+function scoreSport(s,p){s.score[p]++;s.running=false;s.last=p?'Computer scored':'You scored';const target=s.id==='tabletennis'?11:7;if(s.score[p]>=target&&(s.id!=='tabletennis'||s.score[p]-s.score[1-p]>=2)){s.winner=p;s.last=p?'Computer wins':'You win'}else if(s.id==='tabletennis')s.serveSide=Math.floor((s.score[0]+s.score[1])/((s.score[0]>=10&&s.score[1]>=10)?1:2))%2}
+function poolStep(s,dt){
+ const live=s.balls.filter(b=>!b.down);
+ for(const b of live)moveBall(b,dt,Math.pow(.985,dt*120));
+ for(let i=0;i<live.length;i++)for(let j=i+1;j<live.length;j++)if(collide(live[i],live[j])&&live[i].n===0&&s.firstHit===null)s.firstHit=live[j].n;
+ for(const b of live){if(pockets.some(([x,y])=>Math.hypot(b.x-x,b.y-y)<15)){b.down=true;b.vx=b.vy=0;if(!b.n)s.scratch=true;else s.potted++}else wall(b,12,588,12,308)}
+ if(s.balls.some(b=>!b.down&&speed(b)>2))return;
+ s.running=false;const cue=s.balls[0];if(s.scratch){s.fouls++;cue.down=false;for(const x of [100,130,70,160,40,190]){cue.x=x;cue.y=160;if(!s.balls.some(b=>b.n&&!b.down&&dist(cue,b)<17))break}}
+ if(s.firstHit===null&&!s.scratch)s.fouls++;
+ s.last='Potted '+s.potted+' / 15 · Fouls '+s.fouls;
+ if(s.potted===15){s.winner=0;s.last='Table cleared in '+s.shots+' shots · Fouls '+s.fouls}
+}
+function hockeyStep(s,dt){
+ const [a,b]=s.paddles,puck=s.puck;movePaddle(a,clamp(s.target.x,35,275),clamp(s.target.y,35,285),510,dt);
+ const attack=puck.x>305&&puck.vx>=-80;movePaddle(b,attack?clamp(puck.x+18,325,550):520,clamp(puck.y,35,285),315,dt);
+ moveBall(puck,dt,Math.pow(.998,dt*120));paddleHit(a,puck,.9);paddleHit(b,puck,.85);limitSpeed(puck,850);
+ if(puck.y>103&&puck.y<217&&(puck.x<8||puck.x>592)){scoreSport(s,puck.x>592?0:1);return}
+ if(puck.y>103&&puck.y<217)wall(puck,-100,700,12,308);else wall(puck,12,588,12,308);
+}
+function foosStep(s,dt){
+ const p=s.puck;s.kick=Math.max(0,s.kick-dt);moveBall(p,dt,Math.pow(.996,dt*120));
+ for(const rod of s.rods){const old=rod.y,want=rod.team?clamp(p.y,75,245):clamp(s.target.y,75,245);rod.y+=clamp(want-rod.y,-(rod.team?220:380)*dt,(rod.team?220:380)*dt);
+  for(const offset of [-65,0,65]){const player={x:rod.x,y:rod.y+offset,r:12,vx:rod.team?(p.x>rod.x?-90:-210):s.kick?430:0,vy:(rod.y-old)/dt};if(paddleHit(player,p,.85)){p.vx+=(rod.team?-1:1)*(rod.team?115:s.kick?260:70)}}
+ }
+ limitSpeed(p,780);if(p.y>105&&p.y<215&&(p.x<8||p.x>592)){scoreSport(s,p.x>592?0:1);return}
+ if(p.y>105&&p.y<215)wall(p,-100,700,12,308);else wall(p,12,588,12,308)
+}
+function tennisStep(s,dt){
+ const p=s.puck,oldX=p.x;s.swing=Math.max(0,s.swing-dt);moveBall(p,dt);s.z+=s.vz*dt;s.vz-=520*dt;
+ s.paddles[0].y+=clamp(s.target.y-s.paddles[0].y,-420*dt,420*dt);
+ s.paddles[1].y+=clamp(p.y-s.paddles[1].y,-240*dt,240*dt);
+ if((oldX<300&&p.x>=300||oldX>300&&p.x<=300)&&s.z<16){scoreSport(s,1-s.lastHit);return}
+ if(s.z<=0){s.z=0;s.vz=Math.abs(s.vz)*.82;const side=p.x>=300?1:0;
+  if(side===s.lastHit){if(s.rally>0||s.bounces>0){scoreSport(s,1-s.lastHit);return} // serve must bounce on own side
+  }else if(s.bounces>=(s.rally===0?2:1)){scoreSport(s,s.lastHit);return}
+  s.bounces++;s.lastSide=side;
+ }
+ const side=p.vx<0?0:1,pad=s.paddles[side],near=side?p.x>=pad.x-10:p.x<=pad.x+10;
+ if(near&&Math.abs(p.y-pad.y)<40&&s.z<65&&s.lastSide===side&&s.bounces>=(s.rally===0?2:1)&&(side===1||s.swing>0)){
+  p.x=side?pad.x-11:pad.x+11;p.vx=(side?-1:1)*Math.min(410,300+s.rally*10);p.vy=clamp((p.y-pad.y)*3,-100,100);s.z=10;s.vz=side?222:232;s.bounces=0;s.lastHit=side;s.rally++;s.swing=0;return
+ }
+ if(p.x<10||p.x>590||p.y<12||p.y>308){scoreSport(s,s.lastSide===1-s.lastHit?s.lastHit:1-s.lastHit)}
+}
+function sportStep(s,dt=1/120){
+ if(!s.running||s.winner!==null||!Number.isFinite(dt)||dt<=0||dt>1/60)return false;s.ticks++;
+ if(s.id==='pool')poolStep(s,dt);else if(s.id==='airhockey')hockeyStep(s,dt);else if(s.id==='foosball')foosStep(s,dt);else tennisStep(s,dt);return true
+}
+function sportAction(s){if(s.id==='foosball')s.kick=.16;else if(s.id==='tabletennis')s.swing=.24;else return false;return true}
+
+return {sportNew,sportStep,sportAim,sportStart,sportStrike,sportAction,sportIds,collide,ludoNew,ludoRoll,ludoMoves,ludoMove,ludoBot,ludoSquare,backNew,backRoll,backMoves,backMove,backBot,bowlingNew,bowlingScore,bowlingDelivery,bowlingRecord,mahjongOpen,mahjongNew,mahjongPairs,mahjongMatch,dominoSet,dominoNew,dominoMoves,dominoPlay,dominoDraw,dominoBot,mergeLine,canMove,tileNew,tileMove,countSolutions,sudokuNew,sudokuSet,sudokuConflicts,scoreWord,wordNew,wordGuess}
 })();
 if(typeof module!=='undefined')module.exports=ArcadePuzzles;
 if(typeof document!=='undefined')(()=>{
 'use strict';
 const panel=document.getElementById('puzzleGame');if(!panel)return;
 const $p=id=>document.getElementById(id),E=ArcadePuzzles,root=$p('puzzleSurface'),status=$p('puzzleStatus');
-const names={tiles:'2048',sudoku:'Sudoku',word:'Word Guess',mahjong:'Mahjong Solitaire',domino:'Draw Dominoes',ludo:'Ludo',backgammon:'Backgammon',bowling:'Ten-pin Bowling'},rules={ludo:'Two-player Ludo: roll a six to enter, move clockwise, capture on unprotected squares, finish all four tokens with exact rolls. Six grants another roll. No blockades.',backgammon:'Single-game backgammon. Move all 15 checkers home and bear off. Enter from the bar first, use both dice when possible, and use the higher die when only one can be played. No doubling cube.',bowling:'Aim and set delivery power. Clear ten pins in each frame. Strikes and spares receive standard bonus balls and scoring, including the tenth frame.',mahjong:'Match identical open tiles. A tile must have nothing above it and at least one free horizontal side. Clear all 68 tiles.',domino:'Match a tile to either open end of the chain. Draw if no tile fits; pass if the stock is empty. Empty your hand to win. If both pass, the lower pip total wins.',tiles:'Slide all tiles. Equal numbers merge once per move. Reach 2048, then keep playing if you like.',sudoku:'Fill the grid with 1–9. Every row, column and outlined 3×3 box must contain each number once.',word:'Find the five-letter word in six guesses. Green means correct position; amber means a different position. Any five letters are accepted.'};
-let kind=null,state=null,selected=0,matchTile=null,level='medium',draft='',best=0;
+const names={tiles:'2048',sudoku:'Sudoku',word:'Word Guess',mahjong:'Mahjong Solitaire',domino:'Draw Dominoes',ludo:'Ludo',backgammon:'Backgammon',bowling:'Ten-pin Bowling',pool:'Pool Practice',airhockey:'Air Hockey',tabletennis:'Table Tennis',foosball:'Foosball'},rules={pool:'Clear all fifteen object balls in as few shots as possible. Aim on the table or use the angle control, choose power and shoot. Scratches and missing every object ball count as fouls. This is solo practice, not competitive eight-ball.',airhockey:'Move your violet striker with your pointer, touch, or arrow keys. Defend your goal and score seven against the computer.',tabletennis:'Move your paddle and press Swing or Space as the ball approaches after a legal bounce. First to 11, winning by two. Top-down arcade adaptation with serves, net and bounce faults.',foosball:'Move your three violet rods up and down together with touch, pointer or arrow keys. Press Kick or Space to strike harder. Score seven against the computer.',ludo:'Two-player Ludo: roll a six to enter, move clockwise, capture on unprotected squares, finish all four tokens with exact rolls. Six grants another roll. No blockades.',backgammon:'Single-game backgammon. Move all 15 checkers home and bear off. Enter from the bar first, use both dice when possible, and use the higher die when only one can be played. No doubling cube.',bowling:'Aim and set delivery power. Clear ten pins in each frame. Strikes and spares receive standard bonus balls and scoring, including the tenth frame.',mahjong:'Match identical open tiles. A tile must have nothing above it and at least one free horizontal side. Clear all 68 tiles.',domino:'Match a tile to either open end of the chain. Draw if no tile fits; pass if the stock is empty. Empty your hand to win. If both pass, the lower pip total wins.',tiles:'Slide all tiles. Equal numbers merge once per move. Reach 2048, then keep playing if you like.',sudoku:'Fill the grid with 1–9. Every row, column and outlined 3×3 box must contain each number once.',word:'Find the five-letter word in six guesses. Green means correct position; amber means a different position. Any five letters are accepted.'};
+let kind=null,state=null,selected=0,matchTile=null,level='medium',draft='',best=0,sportFrame=0,sportKeys=new Set();
 const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
 const btn=(label,fn,cls='btn')=>{const b=make('button',cls,label);b.type='button';b.onclick=fn;return b};
 const getBest=()=>{try{const n=Number(localStorage.getItem('boer.arcade.puzzle.2048.best'));return Number.isSafeInteger(n)&&n>=0?n:0}catch{return 0}};
-function newPuzzle(){selected=0;matchTile=null;draft='';state=kind==='tiles'?E.tileNew():kind==='sudoku'?E.sudokuNew(level):kind==='mahjong'?E.mahjongNew():kind==='domino'?E.dominoNew():kind==='ludo'?E.ludoNew():kind==='backgammon'?E.backNew():kind==='bowling'?E.bowlingNew():E.wordNew();best=getBest();render()}
+function newPuzzle(){stopSport();selected=0;matchTile=null;draft='';state=E.sportIds.includes(kind)?E.sportNew(kind):kind==='tiles'?E.tileNew():kind==='sudoku'?E.sudokuNew(level):kind==='mahjong'?E.mahjongNew():kind==='domino'?E.dominoNew():kind==='ludo'?E.ludoNew():kind==='backgammon'?E.backNew():kind==='bowling'?E.bowlingNew():E.wordNew();best=getBest();render()}
 function open(id){
  if(!Object.hasOwn(names,id))return;
  home();screen='puzzle';$p('home').hidden=true;$p('game').hidden=true;panel.hidden=false;kind=id;
  $p('puzzleName').textContent=names[id];$p('puzzleSelect').value=id;$p('puzzleRules').textContent=rules[id];newPuzzle();window.scrollTo({top:0,behavior:'instant'});$p('puzzleName').focus()
 }
-function close(){panel.hidden=true;kind=null;state=null;root.replaceChildren()}
+function close(){stopSport();panel.hidden=true;kind=null;state=null;root.replaceChildren()}
 function applyTiles(direction){if(kind!=='tiles')return;const next=E.tileMove(state,direction);if(next===state)return;state=next;if(state.score>best){best=state.score;try{localStorage.setItem('boer.arcade.puzzle.2048.best',String(best))}catch{}}render()}
 function selectCell(index,focus=false){selected=index;render();if(focus)root.querySelector('[data-index="'+index+'"]')?.focus()}
 function sudokuNumber(n){if(kind!=='sudoku')return;state=E.sudokuSet(state,selected,n);render();root.querySelector('[data-index="'+selected+'"]')?.focus()}
@@ -203,9 +304,54 @@ function wordSubmit(){
  if(next===state){status.textContent='Enter exactly five letters.';return}
  state=next;draft='';render();root.querySelector('input')?.focus()
 }
+
+function stopSport(){if(sportFrame)cancelAnimationFrame(sportFrame);sportFrame=0;sportKeys.clear()}
+function sportUI(){
+ const s=state,canvas=make('canvas','sport-canvas');canvas.width=600;canvas.height=320;canvas.tabIndex=0;canvas.setAttribute('aria-label',names[kind]+' playing field');const ctx=canvas.getContext('2d'),controls=make('div','sport-controls');
+ const button=btn(s.id==='pool'?'Shoot':'Serve / restart point',()=>{if(s.id==='pool')E.sportStrike(s,s.aim,s.power);else E.sportStart(s);canvas.focus()},'btn primary');
+ const action=btn(s.id==='foosball'?'Kick':'Swing',()=>{E.sportAction(s);canvas.focus()});
+ const statusText=()=>s.id==='pool'?s.last+' · Shots '+s.shots:s.score[0]+' : '+s.score[1]+' · '+s.last;
+ let angle,power;
+ if(s.id==='pool'){
+  angle=make('input');angle.type='range';angle.min=-180;angle.max=180;angle.step=1;angle.value=0;angle.setAttribute('aria-label','Shot angle');angle.oninput=()=>s.aim=Number(angle.value)*Math.PI/180;
+  power=make('input');power.type='range';power.min=.1;power.max=1;power.step=.05;power.value=s.power;power.setAttribute('aria-label','Shot power');power.oninput=()=>s.power=Number(power.value);
+  const a=make('label','','Angle'),b=make('label','','Power');a.append(angle);b.append(power);controls.append(a,b);
+ }else if(s.id!=='airhockey')controls.append(action);
+ controls.append(button);root.append(canvas,controls);
+ const pointer=e=>{const rect=canvas.getBoundingClientRect(),x=(e.clientX-rect.left)*600/rect.width,y=(e.clientY-rect.top)*320/rect.height;if(s.id==='pool'&&!s.running){const cue=s.balls[0];s.aim=Math.atan2(y-cue.y,x-cue.x);angle.value=Math.round(s.aim*180/Math.PI)}else E.sportAim(s,x,y)};
+ canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture?.(e.pointerId);pointer(e);canvas.focus()});canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)pointer(e)});
+ canvas.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)){e.preventDefault();if(e.key===' '){if(!s.running)button.click();else E.sportAction(s)}else sportKeys.add(e.key)}});
+ canvas.addEventListener('keyup',e=>sportKeys.delete(e.key));canvas.addEventListener('blur',()=>sportKeys.clear());
+ function disc(b,color,label){ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#ffffff55';ctx.lineWidth=1;ctx.stroke();if(label){ctx.fillStyle='#fff';ctx.font='bold 9px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,b.x,b.y)}}
+ function paint(){
+  ctx.clearRect(0,0,600,320);ctx.fillStyle=s.id==='pool'?'#174e43':s.id==='tabletennis'?'#294875':s.id==='foosball'?'#236044':'#192337';ctx.fillRect(0,0,600,320);
+  ctx.strokeStyle='#b8abc8';ctx.lineWidth=2;ctx.strokeRect(12,12,576,296);
+  if(s.id==='pool'){
+   ctx.fillStyle='#090d16';for(const [x,y] of [[16,16],[300,11],[584,16],[16,304],[300,309],[584,304]]){ctx.beginPath();ctx.arc(x,y,14,0,Math.PI*2);ctx.fill()}
+   const colors=['#f2e9df','#d9ae31','#386cce','#bf4249','#793bb6','#d48035','#278968','#88423a','#171823'];
+   for(const b of s.balls)if(!b.down)disc(b,colors[b.n>8?b.n-7:b.n]||'#8154b4',b.n?String(b.n):'');
+   if(!s.running&&s.winner===null){const b=s.balls[0];ctx.setLineDash([5,5]);ctx.strokeStyle='#fff9';ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x+Math.cos(s.aim)*200,b.y+Math.sin(s.aim)*200);ctx.stroke();ctx.setLineDash([])}
+  }else{
+   ctx.strokeStyle='#e4dfef88';ctx.beginPath();ctx.moveTo(300,12);ctx.lineTo(300,308);ctx.stroke();
+   if(s.id!=='tabletennis'){ctx.strokeStyle='#bd99ff';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(12,104);ctx.lineTo(12,216);ctx.moveTo(588,104);ctx.lineTo(588,216);ctx.stroke()}
+   if(s.id==='airhockey'){ctx.beginPath();ctx.arc(300,160,48,0,Math.PI*2);ctx.strokeStyle='#c7b7de66';ctx.stroke();s.paddles.forEach((b,i)=>disc(b,i?'#28b9c5':'#8f00ff'))}
+   if(s.id==='foosball')for(const rod of s.rods){ctx.strokeStyle='#b5c2d0aa';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(rod.x,12);ctx.lineTo(rod.x,308);ctx.stroke();for(const d of [-65,0,65])disc({x:rod.x,y:rod.y+d,r:12},rod.team?'#28b9c5':'#8f00ff')}
+   if(s.id==='tabletennis')s.paddles.forEach((p,i)=>{ctx.fillStyle=i?'#28b9c5':'#8f00ff';ctx.fillRect(p.x-5,p.y-36,10,72)});
+   disc(s.puck,'#f3e9dc');
+  }
+  status.textContent=statusText();button.disabled=s.running||s.winner!==null;if(action)action.disabled=!s.running||s.winner!==null;
+ }
+ let last=performance.now(),acc=0;function loop(now){if(state!==s||!canvas.isConnected){sportFrame=0;return}const elapsed=Math.min(.05,Math.max(0,(now-last)/1000));last=now;if(document.hidden){acc=0;sportFrame=requestAnimationFrame(loop);return}
+  if(sportKeys.size){const dx=(sportKeys.has('ArrowRight')?1:0)-(sportKeys.has('ArrowLeft')?1:0),dy=(sportKeys.has('ArrowDown')?1:0)-(sportKeys.has('ArrowUp')?1:0);if(s.id==='pool'){s.aim+=dx*elapsed*1.8;s.power=Math.min(1,Math.max(.1,s.power+dy*elapsed*.6));angle.value=Math.round(s.aim*180/Math.PI);power.value=s.power}else E.sportAim(s,s.target.x+dx*340*elapsed,s.target.y+dy*340*elapsed)}
+  acc+=elapsed;while(acc>=1/120){E.sportStep(s);acc-=1/120}paint();sportFrame=requestAnimationFrame(loop)
+ }
+ paint();sportFrame=requestAnimationFrame(loop)
+}
+
 function render(){
- root.replaceChildren();root.dataset.puzzle=kind;status.textContent='';
+ stopSport();root.replaceChildren();root.dataset.puzzle=kind;status.textContent='';
  $p('puzzleDifficultyWrap').hidden=kind!=='sudoku';$p('puzzleDifficulty').value=level;
+ if(E.sportIds.includes(kind)){sportUI();return}
  if(kind==='tiles'){
   status.textContent=(state.over?'No moves left. ':state.won?'2048 reached! Keep playing. ':'')+'Score '+state.score+' · Best '+best;
   const grid=make('div','puzzle-tile-grid');grid.setAttribute('role','group');grid.setAttribute('aria-label','2048 board');

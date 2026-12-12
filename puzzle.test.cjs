@@ -88,3 +88,20 @@ test('Ten-pin bowling scores perfect, spare and open games including tenth frame
  let s=P.bowlingNew();for(let i=0;i<12;i++)s=P.bowlingDelivery(s,0,1);assert.equal(s.over,true);assert.equal(P.bowlingScore(s.rolls).total,300);assert.equal(P.bowlingDelivery(s,0,1),s);
  s=P.bowlingNew();assert.equal(P.bowlingDelivery(s,3,1),s);for(let i=0;i<20;i++)s=P.bowlingDelivery(s,1,.2);assert.equal(s.over,true);assert.equal(P.bowlingScore(s.rolls).total,0)
 });
+
+test('pool collisions conserve opposing momentum, shots lock while moving and pockets count',()=>{
+ const a={x:0,y:0,r:8,vx:100,vy:0},b={x:15,y:0,r:8,vx:0,vy:0};assert.equal(P.collide(a,b,1),true);assert.ok(Math.abs(a.vx)<1e-6);assert.equal(b.vx,100);
+ const s=P.sportNew('pool');assert.equal(s.balls.length,16);assert.equal(P.sportStrike(s,0,1),true);assert.equal(P.sportStrike(s,0,1),false);
+ for(let i=0;i<3000&&s.running;i++)P.sportStep(s);assert.equal(s.running,false);assert.equal(s.shots,1);assert.ok(s.firstHit!==null);
+ const ball=s.balls[1];ball.x=16;ball.y=16;ball.vx=ball.vy=0;s.running=true;P.sportStep(s);assert.equal(ball.down,true);assert.equal(s.potted,1)
+});
+test('air hockey and foosball goals score, reset and finish at seven',()=>{
+ for(const id of ['airhockey','foosball']){const s=P.sportNew(id);for(let i=0;i<7;i++){assert.ok(P.sportStart(s));s.puck.x=593;s.puck.y=160;s.puck.vx=100;s.puck.vy=0;P.sportStep(s);assert.equal(s.score[0],i+1);assert.equal(s.running,false)}assert.equal(s.winner,0);assert.equal(P.sportStart(s),false)}
+});
+test('table tennis enforces net faults, valid serve and win by two',()=>{
+ const s=P.sportNew('tabletennis');assert.ok(P.sportStart(s));s.puck.x=299;s.puck.vx=300;s.z=1;s.vz=0;P.sportStep(s);assert.equal(s.score[1],1);assert.equal(s.running,false);
+ s.score=[10,10];for(let i=0;i<2;i++){assert.ok(P.sportStart(s));s.lastHit=1;s.puck.x=301;s.puck.vx=-300;s.z=1;s.vz=0;P.sportStep(s);assert.equal(s.score[0],11+i)}assert.equal(s.winner,0)
+});
+test('all four sports reject invalid controls and stay finite in a bounded simulation',()=>{
+ for(const id of P.sportIds){const s=P.sportNew(id);assert.equal(P.sportAim(s,NaN,10),false);assert.equal(P.sportStep(s,-1),false);if(id==='pool')P.sportStrike(s,.3,.8);else P.sportStart(s);for(let i=0;i<1500&&s.running;i++){P.sportAim(s,100,100+Math.sin(i/40)*80);P.sportAction(s);P.sportStep(s);for(const b of s.balls||[s.puck])assert.ok([b.x,b.y,b.vx,b.vy].every(Number.isFinite))}}
+});

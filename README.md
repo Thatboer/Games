@@ -119,3 +119,6 @@ The development branch now has a connected arcade and lounge, host-validated mov
 
 ### Additional local games (development)
 Layered Mahjong Solitaire and draw dominoes versus a computer have been added to the offline collection. New rule and browser tests cover their gameplay; see CI and FINAL_REPORT.md for verification status.
+
+### Local table sports (development)
+Pool Practice, Air Hockey, Table Tennis and Foosball are available in the local game collection. The arcade variants use fixed-step simulations and support keyboard or pointer/touch controls. No online ranking or production database changes.
