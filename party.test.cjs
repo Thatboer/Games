@@ -94,3 +94,13 @@ test('customization slots sanitize corrupt saves, room presets and legacy room c
 });
 
 test('RPS completes five stages with an opaque network match identifier',()=>{const s=G.fresh('rps',2,0);s.round='match-uuid';for(let n=1;n<=5;n++){assert.equal(s.stage,n);move(s,1,{i:0},(n-1)*3000);move(s,2,{i:1},(n-1)*3000);G.tick(s,(n-1)*3000+2500);assert.equal(s.round,'match-uuid')}assert.equal(s.winner,2)});
+
+test('party lobby rejects duplicate seats, unknown active seats, malformed names and secrets',()=>{
+ const model=make();model.join('','Friend');const s=model.snapshot();assert.equal(L.validSnapshot(s,['uno']),true);
+ for(const bad of [{...s,seats:[s.seats[0],s.seats[0]]},{...s,phase:'game',active:[1,6]},{...s,seats:[{...s.seats[0],secret:'private'}]},{...s,seats:[{...s.seats[0],name:'x'.repeat(21)}]}])assert.equal(L.validSnapshot(bad,['uno']),false)
+});
+test('all eight group snapshots accept real public states and reject malformed fields',()=>{
+ for(const id of Object.keys(G.names)){const n=G.min(id),s=G.fresh(id,n,1000,()=>.5);s.round='test-match';const v=G.view(s,2);assert.equal(G.validView(v,2),true,id);assert.equal(G.validView({...v,score:[]},2),false,id)}
+ const draw=G.fresh('groupDraw',2);draw.round='draw';const v=G.view(draw,2);assert.equal(G.validView({...v,word:'apple'},2),false);
+ const mem=G.fresh('memory',2);mem.round='memory';assert.equal(G.validView({...G.view(mem,2),cards:mem.cards},2),false)
+});

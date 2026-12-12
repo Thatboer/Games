@@ -78,3 +78,12 @@ test('network snapshot shape accepts every initial main game and rejects invalid
 });
 
 test('Pong hard opponent predicts wall bounce using public ball state',()=>{const s=A.fresh('pong');s.ball=[560,287,4,7];s.y[1]=270;assert.equal(B.predictPong(s),271);assert.equal(B.pong(s,'hard',0).y,271);assert.equal(B.predictPong({...s,ball:[300,100,-4,2]}),150)});
+
+test('drawing guesser recognizes its public templates without the answer',()=>{
+ for(const word of ['apple','rocket','tree','cat','house','boat','moon','guitar','flower','pizza','kite','robot'])assert.equal(B.guessDrawing(B.drawing(word),'hard',0),word);
+});
+test('Battleship computer can choose legal shots from redacted public state',()=>{
+ const s=A.fresh('battleship');A.apply(s,1,{type:'ready'});A.apply(s,2,{type:'ready'});
+ const publicState=A.view(s,1);assert.equal(publicState.fleets[1],null);
+ const m=B.turn(publicState,'hard');assert.ok(A.apply(s,1,m))
+});

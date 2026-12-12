@@ -56,7 +56,10 @@ function classicHard(s){
 }
 function chessTurn(s,level){const c=A.chessGame(s);if(!c)return null;const moves=c.moves({verbose:true});if(!moves.length)return null;const idx=q=>'abcdefgh'.indexOf(q[0])+(8-Number(q[1]))*8;const toAction=m=>({i:idx(m.from),j:idx(m.to),promotion:m.promotion||'q'});if(level==='easy'&&Math.random()<.55)return toAction(pick(moves));const values={p:100,n:320,b:330,r:500,q:900,k:0},me=c.turn();function evaluate(){if(c.isCheckmate())return c.turn()===me?-100000:100000;if(c.isDraw())return 0;return c.board().flat().reduce((v,x,i)=>v+(x?(x.color===me?1:-1)*(values[x.type]+(x.type!=='k'?8-2*Math.abs(3.5-i%8)-2*Math.abs(3.5-Math.floor(i/8)):0)):0),0)}let best=-Infinity,chosen=moves[0];for(const m of moves){c.move(m);let v=evaluate();if(level==='hard'&&!c.isGameOver()){let worst=Infinity;for(const reply of c.moves({verbose:true})){c.move(reply);worst=Math.min(worst,evaluate());c.undo();if(worst<=best)break}if(Number.isFinite(worst))v=worst}c.undo();if(v>best){best=v;chosen=m}}return toAction(chosen)}
 function turn(s,level='medium'){let p=s.turn;if(s.id==='classic'&&level==='hard')return classicHard(s);if(s.id==='chess')return chessTurn(s,level);
-if(s.id==='uno'){const all=A.unoMoves(s,p),plays=all.filter(m=>m.type==='play');if(!plays.length)return all[0]||null;if(level==='easy')return pick(plays);const hand=s.hands[p-1],weight=m=>{const c=A.unoCard(m.card);return (c.value==='draw2'?8:c.value==='skip'||c.value==='reverse'?7:c.value==='draw4'?5:c.value==='wild'?1:3)+hand.filter(id=>A.unoCard(id).color===(m.color||c.color)).length*.7};return plays.reduce((best,m)=>weight(m)>weight(best)?m:best)}
+if(s.id==='uno'){const all=A.unoMoves(s,p),plays=all.filter(m=>m.type==='play');if(!plays.length)return all[0]||null;if(level==='easy')return pick(plays);const hand=s.hands[p-1],counts=s.counts||s.hands.map(h=>h?.length??7),next=((p-1+(s.direction===-1?-1:1))+s.players)%s.players,threat=counts[next]<=2;
+ const weight=m=>{const c=A.unoCard(m.card),color=m.color||c.color,following=hand.filter(id=>id!==m.card&&A.unoCard(id).color===color).length;let value=(c.value==='draw2'?8:c.value==='skip'||c.value==='reverse'?7:c.value==='draw4'?5:c.value==='wild'?1:3)+following*.7;
+ if(level==='hard'){if(hand.length===1)return 10000;value+=following*2.1;if(threat&&['draw2','draw4','skip'].includes(c.value))value+=12;if(c.value==='reverse'&&threat&&s.players===2)value+=12;if(['wild','draw4'].includes(c.value)&&hand.length>3&&!threat)value-=5}
+ return value};return plays.reduce((best,m)=>weight(m)>weight(best)?m:best)}
 if(s.id==='golf'){let [x,y]=s.balls[p-1],angle=Math.atan2(s.hole[1]-y,s.hole[0]-x),best=null,bestV=Infinity;for(let power=5;power<=250;power+=5){let m={angle,power},t=child(s,m);if(!t)continue;let v=t.holed[p-1]?-1000:Math.hypot(t.balls[p-1][0]-s.hole[0],t.balls[p-1][1]-s.hole[1]);if(v<bestV){bestV=v;best=m}}if(!best)return null;let err=level==='easy'?.18:level==='medium'?.045:.006;return {angle:best.angle+(Math.random()-.5)*err,power:Math.max(5,Math.min(250,best.power+(Math.random()-.5)*err*100))}}
 let all=moves(s);if(!all.length)return null;if(level==='easy'&&Math.random()<.7)return pick(all);
 if(s.id==='battleship'){
@@ -89,5 +92,21 @@ kite:[[[.5,.08],[.75,.4],[.5,.72],[.25,.4],[.5,.08]],[[.25,.4],[.75,.4]],[[.5,.0
 robot:[[[.31,.16],[.69,.16],[.69,.48],[.31,.48],[.31,.16]],[[.5,.16],[.5,.05]],[[.39,.27],[.43,.27]],[[.57,.27],[.61,.27]],[[.4,.39],[.6,.39]],[[.37,.48],[.3,.77],[.7,.77],[.63,.48]],[[.3,.55],[.16,.73]],[[.7,.55],[.84,.73]],[[.4,.77],[.37,.94]],[[.6,.77],[.63,.94]]]
 };
 function drawing(word){return (pictures[word]||pictures.house).flatMap(path=>path.slice(1).map((p,i)=>[...path[i],...p]))}
-return {turn,moves,snake,pong,predictPong,drawing}
+// Lightweight template matching of public drawing strokes. Normalization
+// permits translation and scaling; this is a heuristic, not a vision model.
+function drawingPoints(strokes){
+ const raw=[];for(const v of strokes.slice(-3000)){if(!Array.isArray(v)||v.length!==4||!v.every(Number.isFinite))continue;const [x,y,a,b]=v;for(let k=0;k<=4;k++)raw.push([x+(a-x)*k/4,y+(b-y)*k/4])}
+ if(!raw.length)return [];
+ const xs=raw.map(p=>p[0]),ys=raw.map(p=>p[1]),minX=Math.min(...xs),minY=Math.min(...ys),scale=Math.max(.001,Math.max(...xs)-minX,Math.max(...ys)-minY);
+ const sample=raw.filter((_,i)=>i%Math.max(1,Math.ceil(raw.length/120))===0);
+ return sample.map(([x,y])=>[(x-minX)/scale,(y-minY)/scale])
+}
+function guessDrawing(strokes,level='medium',attempt=0){
+ const names=Object.keys(pictures),pts=drawingPoints(Array.isArray(strokes)?strokes:[]);
+ if(!pts.length||level==='easy')return names[Math.max(0,attempt)%names.length];
+ const nearest=(a,b)=>a.reduce((sum,p)=>sum+Math.min(...b.map(q=>(q[0]-p[0])**2+(q[1]-p[1])**2)),0)/a.length;
+ const ranked=names.map(word=>{const ref=drawingPoints(drawing(word));return {word,value:nearest(pts,ref)+nearest(ref,pts)}}).sort((a,b)=>a.value-b.value);
+ return ranked[Math.max(0,attempt)%ranked.length].word
+}
+return {turn,moves,snake,pong,predictPong,drawing,guessDrawing}
 })(Arcade);

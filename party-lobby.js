@@ -76,6 +76,18 @@ function doorDestination(n,from,style,others=[]){
  for(const x of candidates){const p={...from,x,z:lounge?-4.55:-2.7,heading:lounge?0:2};if(cleanPose(p,style)&&!others.some(o=>Math.hypot(o.x-p.x,o.z-p.z)<.5))return p}
  return null
 }
+// Validate incoming public lobby state before any untrusted data reaches UI.
+function validSnapshot(info,allowed){
+ if(!info||typeof info!=='object'||!Array.isArray(allowed)||!allowed.includes(info.game)||!['lobby','game'].includes(info.phase)||!Array.isArray(info.seats)||info.seats.length<1||info.seats.length>CAP||!Array.isArray(info.active))return false;
+ const seats=new Set();
+ for(const s of info.seats){
+  if(!s||!Number.isInteger(s.seat)||s.seat<1||s.seat>CAP||seats.has(s.seat)||typeof s.name!=='string'||s.name.length>20||['online','bot','ready'].some(k=>typeof s[k]!=='boolean')||s.secret!==undefined||s.appearance!==undefined&&!cleanAppearance(s.appearance))return false;
+  seats.add(s.seat);
+ }
+ if(!seats.has(1)||info.seats.find(s=>s.seat===1).bot||info.roomStyle!==undefined&&!cleanRoomStyle(info.roomStyle))return false;
+ if(info.phase==='lobby')return info.active.length===0;
+ return info.active.length>=2&&info.active.length<=CAP&&info.active[0]===1&&new Set(info.active).size===info.active.length&&info.active.every(n=>seats.has(n));
+}
 function create(makeToken=token){
  const seats=[{seat:1,name:'Host',ready:true,online:true,bot:false,secret:makeToken(),appearance:defaultAppearance()}];
  let game='uno',phase='lobby',active=[],roomStyle=defaultRoomStyle();
@@ -103,5 +115,5 @@ function create(makeToken=token){
  function paused(){return phase==='game'&&active.some(n=>!seats.some(s=>s.seat===n&&s.online))}
  return {join,setReady,rename,bot,remove,disconnect,select,start,back,actor,snapshot,isBot,paused,setAppearance,setRoomStyle};
 }
-return {create,CAP,cleanName,APPEARANCE,ROOM_STYLE,defaultAppearance,cleanAppearance,defaultRoomStyle,cleanRoomStyle,ROOM_PRESETS,furnitureX,cleanSlots,ROOM_NAMES,spawnPose,roomAt,walkable,cleanPose,moveAllowed,doorDestination};
+return {create,validSnapshot,CAP,cleanName,APPEARANCE,ROOM_STYLE,defaultAppearance,cleanAppearance,defaultRoomStyle,cleanRoomStyle,ROOM_PRESETS,furnitureX,cleanSlots,ROOM_NAMES,spawnPose,roomAt,walkable,cleanPose,moveAllowed,doorDestination};
 })();if(typeof module!=='undefined')module.exports=PartyLobby;

@@ -66,3 +66,6 @@ Boer Arcade 4.0 development checkpoint. 78/236 verified checklist items (33.1%),
 
 ## Additional games and application batch (pending CI)
 Added two-seat Ludo versus a computer, standard single-game Backgammon versus a computer without wagers, and ten-pin Bowling with deterministic aim/power, scoring and tenth-frame rules. All three are local/offline 2D games; bowling uses simplified deterministic pin collision, not a physics simulation. Added engine/browser tests, iOS installation guidance and install prompt coverage. Physical-device testing remains open. No new checklist items checked before CI.
+
+## Party validation and AI batch (pending CI)
+Added lobby and eight group-game snapshot validation, active-seat and hidden-state checks, strict reconnect tokens, trivia difficulty using public questions, public-stroke drawing recognition, stronger UNO hard heuristics, and redacted Battleship solo bot inputs. Added unit tests for malformed snapshots, hidden data, templates and legal shots. No broad security or AI checklist completion claimed until verification. Production unchanged.

@@ -106,8 +106,18 @@ function joinHost(ticket){
  c.on('data',d=>{
   if(ticket!==epoch||guestWire!==c||!boundedMessage(d,700000))return;
   if(d.type==='denied'){clearTimeout(handshakeTimer);handshakeTimer=0;joinDenied=true;connected=false;setMessage('Party is full, already playing, or your seat is in use. Leave and try again.');guestRetry=4;return}
-  if(d.type==='welcome'&&Number.isInteger(d.seat)&&d.seat>=2&&d.seat<=6&&typeof d.secret==='string'){clearTimeout(handshakeTimer);handshakeTimer=0;seat=d.seat;secret=d.secret;storage.set(roomKey(),secret);connected=true;guestRetry=0;setMessage('Connected to party');safeSend(c,{type:'appearance',appearance:savedAppearance()})}
-  if(d.type==='snapshot'&&connected&&d.info&&Array.isArray(d.info.seats)&&Array.isArray(d.info.active)){
+  if(d.type==='welcome'&&!connected&&!joinDenied&&Number.isInteger(d.seat)&&d.seat>=2&&d.seat<=6&&typeof d.secret==='string'&&/^[0-9a-f]{48}$/.test(d.secret)){clearTimeout(handshakeTimer);handshakeTimer=0;seat=d.seat;secret=d.secret;storage.set(roomKey(),secret);connected=true;guestRetry=0;setMessage('Connected to party');safeSend(c,{type:'appearance',appearance:savedAppearance()})}
+  if(d.type==='snapshot'&&connected&&PartyLobby.validSnapshot(d.info,Object.keys(choices))){
+   const nextActor=d.info.active.indexOf(seat)+1;
+   const validCounts=Array.isArray(d.session)&&d.session.length===3&&d.session.every(n=>Number.isSafeInteger(n)&&n>=0)&&Array.isArray(d.wins)&&d.wins.length<=6&&d.wins.every(n=>n===null||Number.isSafeInteger(n)&&n>=0)&&Number.isSafeInteger(d.rounds)&&d.rounds>=0&&Number.isSafeInteger(d.draws)&&d.draws>=0;
+   if(!validCounts||!d.info.seats.some(s=>s.seat===seat))return;
+   if(d.info.phase==='game'&&nextActor>0){
+    if(!d.s||d.s.id!==d.info.game||!(group.has(d.s.id)?group.validView(d.s,nextActor):A.validView(d.s)))return;
+    if(d.s.id==='uno'&&(d.s.players!==d.info.active.length||d.s.hands.some((h,i)=>i===nextActor-1?!Array.isArray(h):h!==null)))return;
+    if(d.s.id==='battleship'&&!d.s.winner&&(d.s.fleets[2-nextActor]!==null||d.s.placements[2-nextActor]!==null))return;
+    if(d.s.id==='draw'&&!d.s.winner&&nextActor!==d.s.drawer&&d.s.word!==null)return;
+    if(group.has(d.s.id)&&d.s.players!==d.info.active.length)return;
+   }else if(d.s!==null)return;
    const prev=shown;info=d.info;
    if(d.poses&&typeof d.poses==='object')for(const n of info.seats.map(s=>s.seat)){
     if(poseValid(d.poses[n]))usePose(n,d.poses[n])
@@ -221,13 +231,17 @@ function tick(){
  if(now-tickClock<delay)return;tickClock=now;let dirty=false;
  for(let p=1;p<=info.active.length;p++){
   if(!model.isBot(info.active[p-1]))continue;let m=null;
-  if(group.has(state.id)){if(['groupSnake','groupPong','groupReaction'].includes(state.id)||now-botClock>=400)m=group.bot(view(state,p),p,Date.now(),level,seenCards)}
+  if(group.has(state.id)){
+   if(state.id==='groupDraw'&&p!==state.drawer&&now-drawBotClock>=1800&&state.strokes.length>=3&&state.guesses[p-1]<8){
+    drawBotClock=now;m={type:'guess',text:Bots.guessDrawing(state.strokes,level,state.guesses[p-1])}
+   }else if(['groupSnake','groupPong','groupReaction'].includes(state.id)||now-botClock>=400)m=group.bot(view(state,p),p,Date.now(),level,seenCards)
+  }
   else if(state.id==='pong'&&state.running)m=Bots.pong(state,level,now);
   else if(state.id==='snake'&&state.running)m=Bots.snake(state,level);
   else if(state.id==='reaction'&&state.phase==='go'&&Date.now()-state.started>({easy:620,medium:390,hard:240}[level]||390))m={type:'hit'};
   else if(state.id==='draw'&&p!==state.drawer&&now-drawBotClock>=1200){
    drawBotClock=now;
-   m={type:'guess',text:['apple','tree','cat','house','robot','boat','moon','flower','pizza','kite'][Math.min(state.guesses,9)]}
+   m={type:'guess',text:Bots.guessDrawing(state.strokes,level,state.guesses)}
   }
   else if(state.id==='battleship'&&state.phase==='placement'&&!state.ready[p-1])m={type:'ready'};
   else if(state.turn===p&&now-botClock>=400)m=Bots.turn(view(state,p),level);
