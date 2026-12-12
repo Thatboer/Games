@@ -89,3 +89,6 @@ Added opt-in friend activity and friend-only party invitations with private inbo
 
 ## Cosmetics and progression batch (pending CI)
 Added eight server-owned cosmetic categories with free reset items, earned-coin unlock/equip and validated account scope: avatar bomber/varsity, table finishes, board/card themes, room wall decor, profile backgrounds, private titles and victory effects. 2D and applicable 3D effects and shop previews implemented, existing free customization preserved. Updated casual XP weights without reducing existing earned XP, five progression tiers; added wallet/category isolation tests and browser equip check. Added cancelable rematch requests and cleared stale party invite state. All SQL remains development/staging-only. No completion credit pending CI.
+
+## SQL integrity repair (pending CI)
+The social/cosmetic draft failed SQL parsing because regex end anchors were expanded by a JavaScript string replacement. Rebuilt schema and upgrade from clean baseline with literal replacements; checked unique dispatcher and balanced dollar delimiters. Added a separate isolated database upgrade test from the actual prior schema. No production access. Prior failed SQL run is retained as evidence.

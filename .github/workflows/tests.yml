@@ -48,10 +48,21 @@ jobs:
       PGDATABASE: arcade_test
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Install test database client
         run: command -v psql >/dev/null || (sudo apt-get update && sudo apt-get install -y postgresql-client)
       - name: Test isolated SQL schema and RPC permissions
         run: |
           psql -X -v ON_ERROR_STOP=1 -f sql-ci-bootstrap.sql
           psql -X -v ON_ERROR_STOP=1 -f arcade-social.sql
+          psql -X -v ON_ERROR_STOP=1 -f sql-ci-assertions.sql
+      - name: Test upgrade from previous development schema
+        run: |
+          createdb arcade_upgrade_test
+          git show df0fcfc0b9c03b674ab5b6cd5a33a65de67c998d:arcade-social.sql > /tmp/arcade-legacy.sql
+          export PGDATABASE=arcade_upgrade_test
+          psql -X -v ON_ERROR_STOP=1 -f sql-ci-bootstrap.sql
+          psql -X -v ON_ERROR_STOP=1 -f /tmp/arcade-legacy.sql
+          psql -X -v ON_ERROR_STOP=1 -f arcade-social-upgrade-4.sql
           psql -X -v ON_ERROR_STOP=1 -f sql-ci-assertions.sql

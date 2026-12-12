@@ -1,6 +1,5 @@
 -- Development-only upgrade; review and test on staging before production.
 begin;
-
 alter table arcade_social.profiles add column if not exists presence boolean not null default false;
 alter table arcade_social.profiles add column if not exists party_invites boolean not null default false;
 alter table arcade_social.profiles add column if not exists last_seen timestamptz;
@@ -35,16 +34,6 @@ alter table arcade_social.reports enable row level security;
 alter table arcade_social.rematches enable row level security;
 revoke all on arcade_social.party_invites,arcade_social.reports,arcade_social.rematches from public,anon,authenticated;
 
-create or replace function arcade_social.snapshot(m arcade_social.matches,u uuid)
-returns jsonb language sql stable set search_path='' as $$
-select jsonb_build_object('id',m.id,'game',m.game,'board',m.board,'turn',m.turn,'winner',m.winner,
- 'rev',m.rev,'rated',m.rated,'mode',m.mode,'moves',case when m.winner<>0 then m.moves else '{}'::integer[] end,'seat',case when m.p1=u then 1 else 2 end,
- 'opponent',(select alias from arcade_social.profiles where uid=case when m.p1=u then m.p2 else m.p1 end),
- 'delta',case when m.p1=u then m.delta1 else m.delta2 end,'moved',m.moved)
-where u in (m.p1,m.p2)
-$$;
-
-
 alter table arcade_social.profiles add column if not exists equipped jsonb not null default '{}'::jsonb check(jsonb_typeof(equipped)='object');
 alter table arcade_social.cosmetics drop constraint if exists cosmetics_kind_check;
 alter table arcade_social.cosmetics add constraint cosmetics_kind_check check(kind in ('theme','avatar','clothing','table','board','card','room','background','title','victory'));
@@ -59,10 +48,19 @@ insert into arcade_social.cosmetics(item,kind,label,cost) values
  ('victory-default','victory','Standard victory',0),('victory-comet','victory','Comet burst',125),('victory-confetti','victory','Confetti burst',125)
  on conflict(item) do nothing;
 
+create or replace function arcade_social.snapshot(m arcade_social.matches,u uuid)
+returns jsonb language sql stable set search_path='' as $$
+select jsonb_build_object('id',m.id,'game',m.game,'board',m.board,'turn',m.turn,'winner',m.winner,
+ 'rev',m.rev,'rated',m.rated,'mode',m.mode,'moves',case when m.winner<>0 then m.moves else '{}'::integer[] end,'seat',case when m.p1=u then 1 else 2 end,
+ 'opponent',(select alias from arcade_social.profiles where uid=case when m.p1=u then m.p2 else m.p1 end),
+ 'delta',case when m.p1=u then m.delta1 else m.delta2 end,'moved',m.moved)
+where u in (m.p1,m.p2)
+$$;
+
 create or replace function arcade_social.command(op text,args jsonb default '{}'::jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare u uuid:=auth.uid(); g text:=args->>'game'; mode_wanted text:=coalesce(args->>'mode','ranked'); prof arcade_social.profiles; opponent uuid; friend_id uuid;
- m arcade_social.matches; inv arcade_social.invites; mid uuid; seat integer; pos integer; col integer; i integer; w integer; h integer; n integer; board_cells integer[]; result integer; cosmetic arcade_social.cosmetics; pi arcade_social.party_invites; source_id uuid; reason text; my_rating integer; today date:=(now() at time zone 'UTC')::date;
+ m arcade_social.matches; inv arcade_social.invites; mid uuid; seat integer; pos integer; col integer; i integer; w integer; h integer; n integer; board_cells integer[]; result integer; cosmetic arcade_social.cosmetics; pi arcade_social.party_invites; source_id uuid; report_reason text; my_rating integer; today date:=(now() at time zone 'UTC')::date;
 begin
  if u is null or coalesce(auth.jwt()->>'is_anonymous','false')='true' or not exists(select 1 from auth.users where id=u) then raise exception 'Sign in required' using errcode='42501';end if;
  if args is null or jsonb_typeof(args)<>'object' or octet_length(args::text)>4096 then raise exception 'Invalid request';end if;
@@ -108,7 +106,36 @@ begin
   friend_id:=(args->>'id')::uuid;
   select case when a=u then b else a end into opponent from arcade_social.friends where id=friend_id and u in(a,b);
   if opponent is null or not exists(select 1 from arcade_social.profiles where uid=opponent and party_invites) or exists(select 1 from arcade_social.blocks where (owner=u and target=opponent) or (owner=opponent and target=u)) then raise exception 'Invite unavailable';end if;
-  if coalesce(args->>'code','')!~'^[A-HJ-NP-Z2-9]{6}
+  if coalesce(args->>'code','')!~'^[A-HJ-NP-Z2-9]{6}$' then raise exception 'Invalid party code';end if;
+  perform pg_advisory_xact_lock(62700452);
+  delete from arcade_social.party_invites where expires<=now();
+  if exists(select 1 from arcade_social.party_invites where sender=u and recipient=opponent and created>now()-interval '10 seconds') or (select count(*) from arcade_social.party_invites where sender=u)>=10 then raise exception 'Invite limit reached';end if;
+  insert into arcade_social.party_invites(sender,recipient,code) values(u,opponent,args->>'code') on conflict(sender,recipient) do update set code=excluded.code,created=now(),expires=now()+interval '10 minutes';
+  return jsonb_build_object('ok',true);
+ elsif op='party_inbox' then
+  return coalesce((select jsonb_agg(jsonb_build_object('id',v.id,'alias',p.alias) order by v.created desc) from arcade_social.party_invites v join arcade_social.profiles p on p.uid=v.sender where v.recipient=u and v.expires>now() and prof.party_invites and exists(select 1 from arcade_social.friends f where f.a=least(u,v.sender) and f.b=greatest(u,v.sender)) and not exists(select 1 from arcade_social.blocks z where (z.owner=u and z.target=v.sender) or (z.owner=v.sender and z.target=u))),'[]'::jsonb);
+ elsif op in ('party_accept','party_decline') then
+  select * into pi from arcade_social.party_invites where id=(args->>'id')::uuid and recipient=u and expires>now() for update;
+  if not found then raise exception 'Invite unavailable';end if;
+  if op='party_accept' and (not prof.party_invites or not exists(select 1 from arcade_social.friends f where f.a=least(u,pi.sender) and f.b=greatest(u,pi.sender)) or exists(select 1 from arcade_social.blocks z where (z.owner=u and z.target=pi.sender) or (z.owner=pi.sender and z.target=u))) then raise exception 'Invite unavailable';end if;
+  delete from arcade_social.party_invites where id=pi.id;
+  return case when op='party_accept' then jsonb_build_object('code',pi.code) else jsonb_build_object('ok',true) end;
+ elsif op='blocked' then
+  return coalesce((select jsonb_agg(jsonb_build_object('id',b.block_id,'alias',p.alias) order by p.alias) from arcade_social.blocks b join arcade_social.profiles p on p.uid=b.target where b.owner=u),'[]'::jsonb);
+ elsif op='unblock' then
+  delete from arcade_social.blocks where owner=u and block_id=(args->>'id')::uuid;
+  return jsonb_build_object('ok',true);
+ elsif op in ('report_friend','report_match') then
+  source_id:=(args->>'id')::uuid;report_reason:=args->>'reason';
+  if report_reason is null or report_reason not in ('harassment','cheating','inappropriate_name','other') then raise exception 'Invalid report reason';end if;
+  if op='report_friend' then select case when a=u then b else a end into opponent from arcade_social.friends where id=source_id and u in(a,b);
+  else select case when p1=u then p2 else p1 end into opponent from arcade_social.matches where id=source_id and u in(p1,p2);end if;
+  if opponent is null then raise exception 'Report source unavailable';end if;
+  perform pg_advisory_xact_lock(62700453);
+  if (select count(*) from arcade_social.reports where reporter=u and created>now()-interval '1 day')>=5 then raise exception 'Report limit reached';end if;
+  insert into arcade_social.reports(reporter,target,source,kind,reason) values(u,opponent,source_id,case when op='report_friend' then 'friend' else 'match' end,report_reason) on conflict(reporter,kind,source) do nothing;
+  return jsonb_build_object('ok',true);
+ elsif op='friend_code' then
   insert into arcade_social.invites(owner) values(u) on conflict(owner) do update set token=gen_random_uuid(),expires=now()+interval '1 hour' returning * into inv;
   return jsonb_build_object('code',inv.token,'expires',inv.expires);
  elsif op='friend_accept' then
