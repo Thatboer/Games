@@ -659,3 +659,57 @@ body>header nav{gap:16px}
 .mahjong-tile:disabled{filter:brightness(.63);cursor:default}.mahjong-tile[data-selected=true],.mahjong-tile.hint-pair{outline:3px solid #b46dff;outline-offset:-3px;background:#e6cdff}.mahjong-tile:focus-visible{outline:3px solid #8f00ff}
 .domino-meta{font-size:12px;color:var(--muted);margin:0}.domino-chain{width:100%;display:flex;flex-wrap:wrap;gap:3px;justify-content:center;min-height:44px;padding:6px;border-radius:8px;background:#181320;max-height:110px;overflow:auto}.domino-piece{display:inline-flex;background:#f2eaf8;color:#271b37;border-radius:5px;box-shadow:1px 2px 0 #79678b;min-width:44px;overflow:hidden;flex:none}.domino-half{display:grid;place-items:center;width:24px;height:29px;font-size:16px;font-weight:750}.domino-half+ .domino-half{border-left:1px solid #79678b}.domino-hand{width:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-height:180px;overflow:auto}.domino-hand-item{display:grid;grid-template-columns:1fr 1fr;gap:3px;justify-items:center;padding:5px;background:#282034;border-radius:7px}.domino-hand-item .domino-piece{grid-column:1/-1}.domino-hand-item .btn{padding:2px 4px;font-size:10px;min-height:24px}.domino-hand-item .btn:disabled{opacity:.4}
 @media(max-height:500px) and (orientation:landscape){.mahjong-board{width:min(100%,48dvh)}.domino-hand{max-height:100px}.domino-chain{max-height:66px}}
+
+/* 3D presentation: devote more of the viewport to the active board. The
+   original 2D layout remains unchanged, including during WebGL fallback. */
+body:has(#game:not([hidden]) .arcade-three-canvas)>main{max-width:none}
+#game:not([hidden]):has(.arcade-three-canvas){max-width:none;gap:4px;padding-top:4px}
+#game:has(.arcade-three-canvas) #surface{padding:4px;gap:4px}
+#game:has(.arcade-three-canvas) .gameheading{gap:5px}
+#game:has(.arcade-three-canvas) .toolbar .btn,
+#game:has(.arcade-three-canvas) .toolbar select{min-height:32px;padding:4px 8px}
+#game:has(.arcade-three-canvas) .scores>div{padding:3px 7px}
+#game:has(.arcade-three-canvas) .scores b{font-size:16px}
+#game:has(.arcade-three-canvas) .game-help{min-height:24px;padding:3px 8px}
+#game:has(.arcade-three-canvas) #status{padding:2px 6px;font-size:13px}
+#game:has(.arcade-three-canvas) .roomtools{padding:3px 6px;gap:5px}
+#game:has(.arcade-three-canvas) .roomtools .btn{min-height:30px;padding:3px 6px}
+#game:has(.arcade-three-canvas) .arcade-three-tools{gap:4px}
+#game #surface .has-three-uno{max-width:none}
+#game #surface .has-three-uno .three-uno-stage{flex:1 1 170px}
+#game .party-game:has(.arcade-three-canvas){justify-content:flex-start;gap:4px}
+#game .party-game:has(.arcade-three-canvas) .party-score-grid{gap:3px;flex:none}
+#game .party-game:has(.arcade-three-canvas) .party-score-grid span{padding:2px 5px}
+#game #surface .three-lobby-stage{height:clamp(170px,38dvh,390px)}
+#game #surface .three-lobby-stage.walking{height:clamp(220px,48dvh,490px)}
+@media(min-width:1050px) and (min-height:551px){
+ #game:not([hidden]):has(.arcade-three-canvas):not([data-game=party-lobby]){
+  display:grid;grid-template-columns:minmax(190px,220px) minmax(0,1fr);
+  grid-template-rows:repeat(6,auto) minmax(0,1fr);column-gap:10px;align-content:start
+ }
+ #game:has(.arcade-three-canvas):not([data-game=party-lobby])>.toolbar,
+ #game:has(.arcade-three-canvas):not([data-game=party-lobby])>.gameheading,
+ #game:has(.arcade-three-canvas):not([data-game=party-lobby])>.roomtools,
+ #game:has(.arcade-three-canvas):not([data-game=party-lobby])>#message,
+ #game:has(.arcade-three-canvas):not([data-game=party-lobby])>.scores,
+ #game:has(.arcade-three-canvas):not([data-game=party-lobby])>#status,
+ #game:has(.arcade-three-canvas):not([data-game=party-lobby])>.game-help{grid-column:1;align-self:start}
+ #game:has(.arcade-three-canvas):not([data-game=party-lobby])>.game-stage{grid-column:2;grid-row:1/8;align-self:stretch}
+ #game:has(.arcade-three-canvas) .toolbar,#game:has(.arcade-three-canvas) .gameheading,#game:has(.arcade-three-canvas) .roomtools{flex-wrap:wrap}
+ #game:has(.arcade-three-canvas) .toolbar select{flex:1 0 100%;width:100%}
+ #game:has(.arcade-three-canvas) .scores{display:flex;flex-direction:column;gap:3px}
+ #game:has(.arcade-three-canvas) .gameheading h1{font-size:19px;flex:1 0 100%}
+}
+@media(max-width:700px) and (orientation:portrait){
+ #game:has(.arcade-three-canvas) .gameheading h1{font-size:clamp(16px,4.6vw,21px)}
+ #game:has(.arcade-three-canvas) .toolbar .btn,#game:has(.arcade-three-canvas) .toolbar select{font-size:11px;padding:4px 6px}
+ #game:has(.arcade-three-canvas) .arcade-three-tools .three-hint{flex:1 0 100%;text-align:center;font-size:10px;line-height:1.1}
+ #game:has(.arcade-three-canvas) .roomtools #roomText{font-size:14px}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #game:not([hidden]):has(.arcade-three-canvas){grid-template-columns:minmax(166px,21%) minmax(0,1fr);column-gap:6px}
+ #game:has(.arcade-three-canvas) .toolbar .btn,#game:has(.arcade-three-canvas) .toolbar select{min-height:28px;font-size:11px;padding:3px 5px}
+ #game:has(.arcade-three-canvas) .gameheading h1{font-size:16px}
+ #game #surface .has-three-uno .three-uno-stage{flex:1 1 65px;min-height:45px}
+ #game #surface .three-lobby-stage.walking{height:clamp(180px,58dvh,340px)}
+}

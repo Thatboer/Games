@@ -57,3 +57,6 @@ Boer Arcade 4.0 development checkpoint. 78/236 verified checklist items (33.1%),
 
 ## Pending implementation batch
 - Added layered Mahjong Solitaire and draw dominoes against a computer, with offline integration and rule/browser tests. These two checklist items remain open until full CI passes.
+
+## Isolated expanded-viewport batch
+- Larger desktop 3D board using a compact side control rail, viewport-wide stage, compact mobile controls, expanded lobby and tighter camera framing. Added browser measurements and 3D party viewport checks. Pending CI and integration into arcade-3d; do not mark the roadmap item complete yet.
