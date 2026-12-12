@@ -66,7 +66,7 @@ if([320,390,844,1440].includes(viewport.width)){
    if(op==='buy'){if(!owned){coins-=100;owned=true}return shop()}
    if(op==='equip'){if(owned&&args.item==='ocean')theme='ocean';return shop()}
    if(op==='profile')return {alias:'Player-Test',coins,theme,avatar,leaderboard:false,ratings:[]};
-   if(op==='history'||op==='friends'||op==='leaderboard')return [];
+   if(op==='history'||op==='friends'||op==='leaderboard'||op==='blocked'||op==='party_inbox')return [];
    if(op==='status')return {match:current};
    if(op==='queue'){current={id:'mock-match',game:'classic',board:Array(9).fill(0),winner:0,turn:1,seat:1,rev:0,rated:true,delta:0,opponent:'Player-Example'};return {match:current}}
    if(op==='move'){current.board[args.index]=1;current.turn=2;current.rev++;return {match:current}}
@@ -89,8 +89,9 @@ if([320,390,844,1440].includes(viewport.width)){
  assert.ok(await page.locator('#socialDialog').evaluate(e=>e.scrollWidth<=e.clientWidth+1),'shop fits width');
  await page.screenshot({path:path.join(root,'browser-screenshots','shop-'+viewport.width+'.png'),animations:'disabled'});
  await page.locator('[data-social-tab="profile"]').click();await page.getByText('Player-Test',{exact:true}).waitFor();
- await page.locator('[data-social-tab="friends"]').click();await page.getByText('No friends added yet.',{exact:true}).waitFor();
- await page.locator('[data-social-tab="ranked"]').click();await page.getByRole('button',{name:'Find match',exact:true}).click();
+ await page.getByText('Privacy settings',{exact:true}).waitFor();assert.equal(await page.getByLabel('Allow party invitations from friends').isChecked(),false);
+ await page.locator('[data-social-tab="friends"]').click();await page.getByText('No friends added yet.',{exact:true}).waitFor();await page.getByText('No pending invitations.',{exact:true}).waitFor();await page.getByText('No blocked accounts.',{exact:true}).waitFor();
+ await page.locator('[data-social-tab="ranked"]').click();await page.getByRole('combobox',{name:'Match mode'}).selectOption('casual');await page.getByRole('button',{name:'Find match',exact:true}).click();
  await page.getByRole('button',{name:'Square 1',exact:true}).click();
  await page.waitForFunction(()=>document.querySelector('.rank-square')?.dataset.player==='1');
  assert.ok(await page.getByRole('button',{name:'Square 2',exact:true}).isDisabled());

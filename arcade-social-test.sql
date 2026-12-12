@@ -42,3 +42,44 @@ begin
  if (x->'match'->>'winner')::int<>1 then raise exception 'connect winner';end if;
 end $$;
 select 'All wallet, daily, shop, friends, isolation, ranked rules and history assertions passed' as verification;
+
+-- Private social controls, server-authoritative casual and replay/rematch tests.
+do $$
+declare u1 uuid:=gen_random_uuid();u2 uuid:=gen_random_uuid();u3 uuid:=gen_random_uuid();x jsonb;code text;fid uuid;pid uuid;mid uuid;denied boolean;i integer;
+begin
+ insert into auth.users(id) values(u1),(u2),(u3);
+ perform set_config('request.jwt.claim.sub',u1::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u1,'role','authenticated')::text,true);
+ x:=public.boer_arcade_social('profile');if (x->>'presence')::boolean or (x->>'partyInvites')::boolean then raise exception 'Privacy must be off by default';end if;
+ code:=public.boer_arcade_social('friend_code')->>'code';
+ perform set_config('request.jwt.claim.sub',u2::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u2,'role','authenticated')::text,true);
+ perform public.boer_arcade_social('friend_accept',jsonb_build_object('code',code));
+ x:=public.boer_arcade_social('friends');fid:=(x->0->>'id')::uuid;
+ denied:=false;begin perform public.boer_arcade_social('party_send',jsonb_build_object('id',fid,'code','ABC234'));exception when others then denied:=true;end;if not denied then raise exception 'Party privacy bypass';end if;
+ perform public.boer_arcade_social('social_privacy','{"presence":true,"partyInvites":true}');
+ perform set_config('request.jwt.claim.sub',u1::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u1,'role','authenticated')::text,true);
+ perform public.boer_arcade_social('party_send',jsonb_build_object('id',fid,'code','ABC234'));
+ perform set_config('request.jwt.claim.sub',u2::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u2,'role','authenticated')::text,true);
+ x:=public.boer_arcade_social('party_inbox');pid:=(x->0->>'id')::uuid;if pid is null or x->0 ? 'code' then raise exception 'Inbox visibility';end if;
+ perform set_config('request.jwt.claim.sub',u3::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u3,'role','authenticated')::text,true);
+ denied:=false;begin perform public.boer_arcade_social('party_accept',jsonb_build_object('id',pid));exception when others then denied:=true;end;if not denied then raise exception 'Cross-user invitation access';end if;
+ perform set_config('request.jwt.claim.sub',u2::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u2,'role','authenticated')::text,true);
+ x:=public.boer_arcade_social('party_accept',jsonb_build_object('id',pid));if x->>'code'<>'ABC234' then raise exception 'Private party acceptance';end if;
+ perform public.boer_arcade_social('report_friend',jsonb_build_object('id',fid,'reason','harassment'));
+ if (select count(*) from arcade_social.reports where reporter=u2)<>1 then raise exception 'Private report not stored';end if;
+ perform public.boer_arcade_social('queue','{"game":"classic","mode":"casual"}');
+ perform set_config('request.jwt.claim.sub',u1::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u1,'role','authenticated')::text,true);
+ x:=public.boer_arcade_social('queue','{"game":"classic","mode":"ranked"}');if not (x->>'waiting')::boolean then raise exception 'Ranked/casual separation';end if;
+ x:=public.boer_arcade_social('queue','{"game":"classic","mode":"casual"}');mid:=(x->'match'->>'id')::uuid;if mid is null or (x->'match'->>'rated')::boolean then raise exception 'Casual must be unrated';end if;
+ for i in 0..4 loop
+  perform set_config('request.jwt.claim.sub',case when i%2=0 then u2::text else u1::text end,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',case when i%2=0 then u2 else u1 end,'role','authenticated')::text,true);
+  x:=public.boer_arcade_social('move',jsonb_build_object('id',mid,'rev',i,'index',(array[0,3,1,4,2])[i+1]));
+ end loop;
+ if x->'match'->'moves'<>'[0,3,1,4,2]'::jsonb then raise exception 'Replay log';end if;
+ if exists(select 1 from arcade_social.ratings where uid in(u1,u2)) then raise exception 'Casual changed ratings';end if;
+ x:=public.boer_arcade_social('rematch',jsonb_build_object('id',mid));if not (x->>'rematchWaiting')::boolean then raise exception 'Rematch must wait for consent';end if;
+ perform set_config('request.jwt.claim.sub',u1::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u1,'role','authenticated')::text,true);
+ x:=public.boer_arcade_social('rematch',jsonb_build_object('id',mid));if (x->'match'->>'rated')::boolean or x->'match'->>'id' is null then raise exception 'Rematch creation';end if;
+ perform public.boer_arcade_social('friend_block',jsonb_build_object('id',fid));x:=public.boer_arcade_social('blocked');if jsonb_array_length(x)<>1 then raise exception 'Blocked list';end if;
+ perform public.boer_arcade_social('unblock',jsonb_build_object('id',x->0->>'id'));if jsonb_array_length(public.boer_arcade_social('blocked'))<>0 then raise exception 'Unblock';end if;
+ if has_table_privilege('authenticated','arcade_social.reports','SELECT') or has_table_privilege('authenticated','arcade_social.party_invites','SELECT') then raise exception 'Private data grants';end if;
+end $$;

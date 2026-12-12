@@ -83,3 +83,6 @@ Added four local 2D table sports: fifteen-ball pool practice with cue/ball colli
 
 ## Strategy AI and Expert batch (pending CI)
 Added bounded iterative Connect Four search with tactical wins/blocks, bounded Checkers and Ultimate search, ordered chess search with mate detection and Expert mode, stronger Battleship heat-map weighting, Expert settings persistence and worker support. Party and real-time non-strategy modes map Expert to their hard behavior. Added legal-action, mate, blocking and CPU response-time tests. Corrected table tennis first-serve bounce and added legal-serve regression. No completion credit until tests pass.
+
+## Private social and competitive systems batch (pending CI)
+Added opt-in friend activity and friend-only party invitations with private inbox/expiry/accept/decline, owner-scoped block list/unblock, limited structured reports in non-exposed schema, separate casual queue and widening ranked skill band, consent-based unrated rematches, server move logs and finished-match replay controls. Added disposable PostgreSQL tests and mock-browser controls. New upgrade SQL is for staging review only; no production database access or changes. No completion credit until CI and relevant verification. Moderator review remains an operational requirement; no claim that reports are monitored.

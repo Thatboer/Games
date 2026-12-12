@@ -723,3 +723,5 @@ body:has(#game:not([hidden]) .arcade-three-canvas)>main{max-width:none}
 #arcadeInstallStatus{flex-basis:100%;font-size:12px;color:var(--muted);line-height:1.4}
 
 .sport-canvas{display:block;width:100%;max-width:600px;height:auto;aspect-ratio:15/8;border-radius:10px;border:1px solid #755796;touch-action:none;outline-offset:3px}.sport-controls{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;width:100%}.sport-controls label{display:flex;flex-direction:column;font-size:12px;min-width:90px;flex:1;max-width:180px}.sport-controls input{width:100%}.sport-controls .btn{min-height:34px}@media(max-height:500px) and (orientation:landscape){.sport-canvas{max-height:58dvh;width:auto;max-width:100%}.sport-controls .btn{min-height:28px;padding:4px 8px}}
+
+.social-report{width:100%;font-size:12px;border-top:1px solid var(--line2);padding-top:5px}.social-report summary{cursor:pointer}.social-panel label{display:flex;align-items:center;gap:8px;font-size:13px}.social-panel input[type=checkbox]{accent-color:var(--accent)}.social-history-entry input[type=range]{width:100%;accent-color:var(--accent)}
