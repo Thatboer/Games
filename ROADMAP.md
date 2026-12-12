@@ -36,6 +36,7 @@ Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free compone
 ## Phase 3 — Advanced 3D graphics
 
 - [ ] Improve all 23 existing game experiences
+- [ ] Expand 3D gameplay to maximize available screen space on desktop, mobile portrait and landscape, including party games; keep essential controls compact, preserve board visibility and 2D fallback, and verify viewport fit without unnecessary scrolling
 - [x] Improve lighting
 - [x] Add configurable shadows
 - [ ] Improve material quality
