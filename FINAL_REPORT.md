@@ -72,3 +72,8 @@ Added lobby and eight group-game snapshot validation, active-seat and hidden-sta
 
 ## Graphics, materials and audio batch (pending CI)
 Added an optional automatic quality mode using conservative render-submission timing (not a measured GPU benchmark), improved original chess and fleet meshes, original card-face gradient and geometric details, expanded synthesized effects and opt-in original ambient chords paused in background tabs. Added automatic-quality browser assertion. Audio requires explicit user choice and browser support. No release/production changes.
+
+## Verified December 12 checkpoint
+- 94/237 (39.7%) after checking 13 additional items. Latest code a52b811 passed all 134 unit tests, zero failures, full browser/WebGL suite at four sizes, eight solo games, six-tab mock party transport, PWA tests and isolated database CI. All four recent CI runs passed: 49021959428, 49022245581, 49022471645, 49022747199.
+- Newly checked: Improve material quality; Add original textures; Improve 3D chess models; Improve Battleship game models; Improve UNO card designs; Improve UNO AI; Improve party game AI; Evaluate and implement Bowling; Evaluate and implement Backgammon; Evaluate and implement Ludo; Improve reconnection; Add installation functionality; Add automatic graphics quality.
+- Installation verified via simulated browser prompt, not physical installation. Reconnection verified with mock transport, not real cross-network peers. Original card textures and mesh changes passed browser rendering; automatic quality uses CPU-side timing rather than a GPU benchmark. Audio changes lack dedicated playback verification and remain unchecked. Broad AI privacy, security and final release checks remain open. No production edits in this checkpoint.

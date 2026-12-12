@@ -39,11 +39,11 @@ Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free compone
 - [x] Expand 3D gameplay to maximize available screen space on desktop, mobile portrait and landscape, including party games; keep essential controls compact, preserve board visibility and 2D fallback, and verify viewport fit without unnecessary scrolling
 - [x] Improve lighting
 - [x] Add configurable shadows
-- [ ] Improve material quality
-- [ ] Add original textures
-- [ ] Improve 3D chess models
-- [ ] Improve Battleship game models
-- [ ] Improve UNO card designs
+- [x] Improve material quality
+- [x] Add original textures
+- [x] Improve 3D chess models
+- [x] Improve Battleship game models
+- [x] Improve UNO card designs
 - [x] Add animated card dealing
 - [x] Add animated card placement
 - [x] Add animated board pieces
@@ -162,10 +162,10 @@ Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free compone
 - [ ] Improve chess AI
 - [ ] Improve checkers AI
 - [ ] Improve Ultimate Tic-Tac-Toe AI
-- [ ] Improve UNO AI
+- [x] Improve UNO AI
 - [ ] Improve Battleship AI
 - [ ] Improve Connect Four AI
-- [ ] Improve party game AI
+- [x] Improve party game AI
 - [ ] Keep hidden player information out of bots
 - [ ] Benchmark AI response times
 - [x] Move expensive calculations off the UI thread where appropriate
@@ -174,12 +174,12 @@ Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free compone
 
 - [ ] Evaluate and implement Pool / Billiards
 - [ ] Evaluate and implement Air Hockey
-- [ ] Evaluate and implement Bowling
+- [x] Evaluate and implement Bowling
 - [ ] Evaluate and implement Table Tennis
 - [ ] Evaluate and implement Foosball
 - [x] Evaluate and implement Dominoes
-- [ ] Evaluate and implement Backgammon
-- [ ] Evaluate and implement Ludo
+- [x] Evaluate and implement Backgammon
+- [x] Evaluate and implement Ludo
 - [x] Evaluate and implement Mahjong Solitaire
 - [x] Evaluate and implement Word Guess
 - [x] Evaluate and implement Sudoku
@@ -188,7 +188,7 @@ Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free compone
 ## Phase 12 — Multiplayer reliability
 
 - [ ] Audit connection handling
-- [ ] Improve reconnection
+- [x] Improve reconnection
 - [ ] Handle host disconnections
 - [ ] Evaluate safe host migration
 - [ ] Improve latency handling
@@ -207,7 +207,7 @@ Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free compone
 
 - [x] Implement PWA support
 - [x] Add application icons
-- [ ] Add installation functionality
+- [x] Add installation functionality
 - [x] Add offline support for compatible solo games
 - [x] Add safe update handling
 - [x] Add cache version management
@@ -227,7 +227,7 @@ Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free compone
 - [ ] Implement geometry instancing where beneficial
 - [ ] Implement texture compression where appropriate
 - [ ] Improve adaptive resolution
-- [ ] Add automatic graphics quality
+- [x] Add automatic graphics quality
 - [ ] Improve Low, Medium, High and Ultra presets
 - [ ] Prevent memory leaks
 - [ ] Release unused graphics resources
