@@ -34,6 +34,12 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   await p.locator('#puzzleSelect').selectOption('domino');
   assert.equal(await p.locator('.domino-hand-item').count(),7);await p.locator('.domino-hand-item button:enabled').first().click();assert.ok(await p.locator('.domino-chain .domino-piece').count()>=1);await check();
   await p.screenshot({path:path.join(__dirname,'browser-screenshots','puzzle-domino-'+viewport.width+'.png')});
+  await p.locator('#puzzleSelect').selectOption('ludo');assert.equal(await p.locator('.ludo-token').count(),8);await p.getByRole('button',{name:'Roll die',exact:true}).click();await check();
+  await p.screenshot({path:path.join(__dirname,'browser-screenshots','puzzle-ludo-'+viewport.width+'.png')});
+  await p.locator('#puzzleSelect').selectOption('backgammon');assert.equal(await p.locator('.back-point').count(),24);await p.getByRole('button',{name:'Roll dice',exact:true}).click();assert.ok(await p.locator('.back-moves button').count());await p.locator('.back-moves button').first().click();await check();
+  await p.screenshot({path:path.join(__dirname,'browser-screenshots','puzzle-backgammon-'+viewport.width+'.png')});
+  await p.locator('#puzzleSelect').selectOption('bowling');assert.equal(await p.locator('.bowling-pin[data-standing=true]').count(),10);await p.getByRole('slider',{name:'Delivery power'}).fill('1');await p.getByRole('button',{name:'Bowl',exact:true}).click();assert.match(await p.locator('#puzzleStatus').textContent(),/Frame 2/);await check();
+  await p.screenshot({path:path.join(__dirname,'browser-screenshots','puzzle-bowling-'+viewport.width+'.png')});
   await p.locator('#puzzleBack').click();assert.equal(await p.locator('#puzzleGame').isVisible(),false);assert.equal(await p.locator('#catalog .tile').count(),15);
   await p.locator('.tile-frame[data-game=classic] .tile').click();assert.equal(await p.locator('#gameName').textContent(),'Classic Tic-Tac-Toe');if(viewport.width===1440){
    await p.evaluate(()=>{startLocal('connect','solo');document.getElementById('difficulty').value='hard';action({i:3})});
@@ -42,6 +48,6 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
    await p.waitForTimeout(250);assert.equal(await p.evaluate(()=>state.rev),0);
    console.log('Solo AI worker and cancellation passed')
   }assert.deepEqual(errors,[]);
-  console.log('Five solo games and return to main games passed at '+viewport.width+'x'+viewport.height);await c.close()
+  console.log('Eight solo games and return to main games passed at '+viewport.width+'x'+viewport.height);await c.close()
  }
 }finally{if(browser)await browser.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});

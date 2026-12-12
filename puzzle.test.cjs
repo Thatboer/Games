@@ -64,3 +64,27 @@ test('draw dominoes conserves all 28 tiles and enforces matching ends, draws and
  const blocked={hands:[[[1,1]],[[2,2]]],stock:[],chain:[[6,6]],turn:0,passes:0,winner:null,moves:0};
  assert.equal(P.dominoBot(P.dominoDraw(blocked)).winner,0)
 });
+
+test('Ludo requires six to enter, captures on unprotected squares, exact finish and extra roll',()=>{
+ let s=P.ludoNew();assert.equal(P.ludoRoll(s,()=>0).turn,1);s=P.ludoRoll(s,()=>.99);assert.deepEqual(P.ludoMoves(s),[0,1,2,3]);s=P.ludoMove(s,0);assert.equal(s.turn,0);assert.equal(s.tokens[0][0],0);
+ s={...s,tokens:[[24,-1,-1,-1],[2,-1,-1,-1]],die:4};s=P.ludoMove(s,0);assert.equal(s.tokens[1][0],-1);
+ s={...s,turn:0,tokens:[[55,56,56,56],[-1,-1,-1,-1]],die:2};assert.deepEqual(P.ludoMoves(s),[]);s={...s,die:1};assert.equal(P.ludoMove(s,0).winner,0);
+});
+test('Ludo protected squares and complete game preserve tokens',()=>{
+ const start=P.ludoNew();let s={...start,tokens:[[25,-1,-1,-1],[0,-1,-1,-1]],die:1};s=P.ludoMove(s,0);assert.equal(s.tokens[1][0],0);
+ const r=rng(5);s=start;for(let i=0;i<4000&&s.winner===null;i++){if(s.turn===1)s=P.ludoBot(s,r);else if(s.die===null)s=P.ludoRoll(s,r);else s=P.ludoMove(s,P.ludoMoves(s)[0]);assert.ok(s.tokens.every(a=>a.length===4&&a.every(n=>n>=-1&&n<=56)))}assert.notEqual(s.winner,null)
+});
+test('Backgammon checker conservation, bar entry, hits and exact bearing off',()=>{
+ let s=P.backNew();assert.equal(s.board.filter(n=>n>0).reduce((a,b)=>a+b,0),15);
+ s={...s,board:Array(24).fill(0),bar:[1,0],off:[14,14],dice:[1,2],rolled:true};s.board[22]=-1;const moves=P.backMoves(s);assert.ok(moves.every(m=>m.from===-1));const hit=moves.find(m=>m.to===22);assert.ok(hit);s=P.backMove(s,hit);assert.equal(s.bar[1],1);
+ s={...P.backNew(),board:Array(24).fill(0),off:[14,15],rolled:true,dice:[1,2]};s.board[0]=1;assert.deepEqual(P.backMoves(s),[{from:0,to:24,die:2}]);assert.equal(P.backMove(s,P.backMoves(s)[0]).winner,0)
+});
+test('Backgammon uses maximum legal dice and simulates a full game',()=>{
+ const r=rng(22);let s=P.backNew();for(let i=0;i<6000&&s.winner===null;i++){if(s.turn===1)s=P.backBot(s,r);else if(!s.rolled)s=P.backRoll(s,r);else s=P.backMove(s,P.backMoves(s)[0]);for(let p=0;p<2;p++)assert.equal(s.board.reduce((n,v)=>n+Math.max(0,p?-v:v),0)+s.bar[p]+s.off[p],15)}assert.notEqual(s.winner,null)
+});
+test('Ten-pin bowling scores perfect, spare and open games including tenth frame',()=>{
+ assert.equal(P.bowlingScore(Array(12).fill(10)).total,300);assert.equal(P.bowlingScore(Array(12).fill(10)).over,true);
+ assert.equal(P.bowlingScore(Array(21).fill(5)).total,150);assert.equal(P.bowlingScore(Array.from({length:20},(_,i)=>i%2?0:9)).total,90);
+ let s=P.bowlingNew();for(let i=0;i<12;i++)s=P.bowlingDelivery(s,0,1);assert.equal(s.over,true);assert.equal(P.bowlingScore(s.rolls).total,300);assert.equal(P.bowlingDelivery(s,0,1),s);
+ s=P.bowlingNew();assert.equal(P.bowlingDelivery(s,3,1),s);for(let i=0;i<20;i++)s=P.bowlingDelivery(s,1,.2);assert.equal(s.over,true);assert.equal(P.bowlingScore(s.rolls).total,0)
+});

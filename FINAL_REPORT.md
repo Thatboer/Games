@@ -63,3 +63,6 @@ Boer Arcade 4.0 development checkpoint. 78/236 verified checklist items (33.1%),
 
 ## Integrated verified features
 81/237 (34.2%). Integrated larger 3D viewport, verified by CI 48933972500; Mahjong and Dominoes verified by CI 48832063683. Party recovery and RPS network round fix now ported to 4.0, pending regression checks. No production changes.
+
+## Additional games and application batch (pending CI)
+Added two-seat Ludo versus a computer, standard single-game Backgammon versus a computer without wagers, and ten-pin Bowling with deterministic aim/power, scoring and tenth-frame rules. All three are local/offline 2D games; bowling uses simplified deterministic pin collision, not a physics simulation. Added engine/browser tests, iOS installation guidance and install prompt coverage. Physical-device testing remains open. No new checklist items checked before CI.

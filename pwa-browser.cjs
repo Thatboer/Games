@@ -28,6 +28,9 @@ const server=http.createServer((req,res)=>{
  for(const size of [192,512]){const icon=manifest.icons.find(i=>i.sizes===size+'x'+size);assert.ok(icon);const png=await p.evaluate(async src=>Array.from(new Uint8Array(await (await fetch(src)).arrayBuffer()).slice(0,24)),icon.src);assert.deepEqual(png.slice(0,8),[137,80,78,71,13,10,26,10]);assert.equal((png[16]<<24)|(png[17]<<16)|(png[18]<<8)|png[19],size);assert.equal((png[20]<<24)|(png[21]<<16)|(png[22]<<8)|png[23],size)}
 
  assert.equal(await p.locator('link[rel=manifest]').getAttribute('href'),'manifest.webmanifest');
+ await p.evaluate(()=>{const e=new Event('beforeinstallprompt',{cancelable:true});e.prompt=async()=>{window.testInstallPrompt=true};e.userChoice=Promise.resolve({outcome:'accepted'});window.dispatchEvent(e)});
+ await p.locator('#playSettings summary').first().click();await p.locator('#installArcade').click();assert.equal(await p.evaluate(()=>window.testInstallPrompt),true);
+ await p.locator('#playSettings summary').first().click();
  await p.locator('#playSettings summary').first().click();await p.locator('#preferredQuality').selectOption('low');await p.locator('#preferredFinish').selectOption('onyx');
  assert.equal(await p.evaluate(()=>localStorage.getItem('boer.arcade.3d.quality')),'low');
  assert.equal(await p.evaluate(()=>localStorage.getItem('boer.arcade.3d.finish')),'onyx');
