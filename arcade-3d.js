@@ -236,7 +236,7 @@ function animatePieces(a){
  a.frame=requestAnimationFrame(step)
 }
 const tableFinishes={walnut:0x634331,slate:0x465368,onyx:0x242334,brass:0x865839};
-function tableColor(){if(Object.hasOwn(tableFinishes,finish))return tableFinishes[finish];const c=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();return /^#[0-9a-f]{6}$/i.test(c)?new T.Color(c).multiplyScalar(.35):0x403174}
+function tableColor(){if(Object.hasOwn(tableFinishes,finish))return tableFinishes[finish];const equipped=window.arcadeCosmetic?.('table');if(equipped==='table-carbon')return 0x20252f;if(equipped==='table-copper')return 0x9a593e;const c=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();return /^#[0-9a-f]{6}$/i.test(c)?new T.Color(c).multiplyScalar(.35):0x403174}
 function shell(a,help){
  const layout=element('div','arcade-three-layout'),stage=element('div','arcade-three-stage'),controls=element('div','arcade-three-tools');
  const camera=button('Camera',()=>changeCamera(a));camera.setAttribute('aria-label','Change 3D camera angle');camera.title='Drag the board to orbit; use Camera to reset and change the preset';
@@ -397,7 +397,7 @@ function strategy(root,s,flat){
  try{
   const a=setup(s.id,s.round),source=[...root.querySelectorAll('.checker .cell')];
   if(source.length!==64)return;
-  const light=material(0xc1b4d2,.6,0),dark=material(0x36304d,.5,.1),legal=material(0x27786f),chosen=material(0x8f00ff),rim=material(tableColor());
+  const boardTheme=window.arcadeCosmetic?.('board'),light=material(boardTheme==='board-marble'?0xe3d9ce:boardTheme==='board-graphite'?0x7b8798:0xc1b4d2,.6,0),dark=material(boardTheme==='board-marble'?0x5d7580:boardTheme==='board-graphite'?0x232a33:0x36304d,.5,.1),legal=material(0x27786f),chosen=material(0x8f00ff),rim=material(tableColor());
   const codes=flat?flat.map(p=>p?p.color+p.type:''):s.a.map(v=>v?String(v):''),previous=a.previous,used=new Set();
   const sideOf=v=>s.id==='chess'?v[0]:Math.sign(Number(v));
   const sides=s.id==='chess'?[material(0xf1e9d8,.4,.12),material(0x303445,.35,.3)]:[material(0x9b46f3),material(0x42c8d1)];
@@ -431,6 +431,7 @@ function card(a,x,z,y,color,label,angle=0,back=false){
  ctx.fillStyle=back?'#171225':'#fff';ctx.fillRect(0,0,192,280);
  ctx.fillStyle='#'+new T.Color(color).getHexString();ctx.fillRect(8,8,176,264);
  const sheen=ctx.createLinearGradient(8,8,184,272);sheen.addColorStop(0,'rgba(255,255,255,.18)');sheen.addColorStop(.45,'rgba(255,255,255,0)');sheen.addColorStop(1,'rgba(0,0,0,.28)');ctx.fillStyle=sheen;ctx.fillRect(8,8,176,264);ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;ctx.strokeRect(13,13,166,254);
+ const cardStyle=window.arcadeCosmetic?.('card');if(cardStyle==='card-prism'){const foil=ctx.createLinearGradient(0,0,192,280);foil.addColorStop(0,'#aaffff44');foil.addColorStop(.45,'#ffffff00');foil.addColorStop(.8,'#ffbaff55');ctx.fillStyle=foil;ctx.fillRect(8,8,176,264)}else if(cardStyle==='card-classic'){ctx.strokeStyle='#ffffffdd';ctx.lineWidth=5;ctx.strokeRect(18,18,156,244)}
  for(let i=0;i<5;i++){ctx.strokeStyle='rgba(255,255,255,.13)';ctx.beginPath();ctx.moveTo(15,46+i*12);ctx.lineTo(46+i*12,15);ctx.stroke();ctx.beginPath();ctx.moveTo(177,234-i*12);ctx.lineTo(146-i*12,265);ctx.stroke()}
  ctx.save();ctx.translate(96,140);ctx.rotate(-.28);ctx.fillStyle=back?'#25173e':'rgba(20,15,30,.28)';ctx.beginPath();ctx.ellipse(0,0,64,102,0,0,Math.PI*2);ctx.fill();ctx.restore();
  ctx.fillStyle=back?'#cbb1ff':'#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 60px sans-serif';ctx.fillText(String(label).slice(0,5),96,140,150);
@@ -504,6 +505,7 @@ function avatarModel(a,person,shade,chair){
   else{const leg=cub(.15,.34,.16,pants,side*.095,.29,0),shoe=cub(.16,.10,.25,shoes,side*.095,.075,-.04);limbs.push({arm,leg,shoe,side})}
  }
  if(appearance.shirt==='jacket'){cub(.035,.31,.025,trim,0,bodyY,-.19);cub(.08,.07,.03,trim,.09,bodyY+.07,-.19)}
+ if(['bomber','varsity'].includes(appearance.shirt)){cub(.04,.36,.035,trim,0,bodyY,-.19);cub(.35,.06,.04,trim,0,bodyY-.17,-.17);for(const side of [-1,1])cub(.11,.08,.03,trim,side*.22,bodyY+.04,-.13)}
  if(appearance.shirt==='hoodie'){const hood=part(new T.TorusGeometry(.18,.052,8,22),coat,0,headY-.19,.06);hood.rotation.x=Math.PI/2;cub(.16,.11,.03,trim,0,bodyY-.10,-.18)}
  if(appearance.hair==='crest'){for(let i=0;i<3;i++)part(new T.BoxGeometry(.075,.12,.27),hair,(i-1)*.065,headY+.19,.02)}
  if(appearance.hair==='swept'){const sweep=part(new T.SphereGeometry(.20,16,10),hair,0,headY+.12,.03);sweep.scale.set(1,.55,.92);sweep.rotation.z=-.25}
@@ -592,7 +594,9 @@ function lobby(root,info){
   const fx=PartyLobby.furnitureX(style);
   if(style.decor!=='none'){
    const glow=new T.MeshBasicMaterial({color:style.lighting==='warm'?0xffc798:style.lighting==='cool'?0xc3deff:0x8f00ff});
-   if(style.decor==='neon'){box(a,7.6,.055,.035,0,1.35,-9.02,glow);box(a,3.2,.055,.035,0,.95,-9.02,glow)}
+   if(style.decor==='aurora'){for(let i=0;i<6;i++){const line=new T.MeshBasicMaterial({color:[0x8f00ff,0x3c9fe8,0x58ddbd][i%3]});box(a,7.6-i*.8,.055,.035,0,.55+i*.20,-9.02,line)}}
+   else if(style.decor==='gallery'){for(let i=0;i<4;i++){box(a,1.15,.85,.04,-2.7+i*1.8,1.0,-9.02,material([0x7b489b,0x245f71,0x57547a,0x9a674a][i]));box(a,1.0,.05,.04,-2.7+i*1.8,1.39,-8.98,glow)}}
+   else if(style.decor==='neon'){box(a,7.6,.055,.035,0,1.35,-9.02,glow);box(a,3.2,.055,.035,0,.95,-9.02,glow)}
    else for(const side of [-1,1]){box(a,1.25,.88,.045,side*2.7,.94,-9.02,material(0x443a60,.5,.2));box(a,1.05,.05,.04,side*2.7,1.19,-8.99,glow)}
   }
   if(style.lounge==='sofa'){

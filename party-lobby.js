@@ -5,14 +5,14 @@ const cleanName=(value,fallback)=>typeof value==='string'&&value.trim()?value.tr
 // All cosmetic data is a bounded enum; no remote HTML, URLs, model files or arbitrary colors.
 const APPEARANCE=Object.freeze({
  hair:Object.freeze(['none','crest','swept']),hat:Object.freeze(['none','cap','beanie']),
- shirt:Object.freeze(['classic','jacket','hoodie']),shirtColor:Object.freeze(['seat','violet','teal','navy','ivory']),
+ shirt:Object.freeze(['classic','jacket','hoodie','bomber','varsity']),shirtColor:Object.freeze(['seat','violet','teal','navy','ivory']),
  trousers:Object.freeze(['charcoal','denim','sand']),shoes:Object.freeze(['black','white','violet']),
  accessory:Object.freeze(['none','headphones','backpack'])
 });
 const ROOM_STYLE=Object.freeze({
  walls:Object.freeze(['violet','onyx','midnight']),floor:Object.freeze(['slate','walnut','grid']),
  lighting:Object.freeze(['violet','warm','cool']),table:Object.freeze(['theme','onyx','brass','walnut']),
- lounge:Object.freeze(['minimal','sofa','plants']),furniture:Object.freeze(['center','left','right']),decor:Object.freeze(['none','neon','panels'])
+ lounge:Object.freeze(['minimal','sofa','plants']),furniture:Object.freeze(['center','left','right']),decor:Object.freeze(['none','neon','panels','aurora','gallery'])
 });
 function defaults(schema){return Object.fromEntries(Object.entries(schema).map(([key,values])=>[key,values[0]]))}
 function cleanOptions(value,schema){

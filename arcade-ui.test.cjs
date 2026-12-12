@@ -1,4 +1,5 @@
 const test=require('node:test');
+const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const {Chess}=require('chess.js');
@@ -48,3 +49,11 @@ role='guest';shown=null;events.data({type:'state',s:{id:'classic',round:'x',rev:
 const valid=A.fresh('classic');valid.round='ok';events.data({type:'state',s:A.view(valid,2),session:[0,0,0]});verify(shown?.id==='classic','valid snapshot accepted');
 events.data({type:'state',s:{...shown,rev:-1},session:[0,0,0]});verify(shown.rev===0,'invalid revision ignored');
 `)(ids,Chess));
+
+test('casual levels preserve previous XP, reduce outcome gap and unlock tier names',()=>{
+ const make=new Function(read('arcade-profile.js')+'\nreturn createArcadeProfile')();
+ const p=make(null,['classic']);for(let i=0;i<20;i++)p.record('classic','losses','loss'+i);
+ assert.equal(p.progression().xp,300);assert.equal(p.progression().level,4);assert.equal(p.progression().tier,'Rookie');
+ for(let i=0;i<4;i++)p.record('classic','wins','win'+i);
+ assert.equal(p.progression().level,5);assert.equal(p.progression().tier,'Regular');
+});

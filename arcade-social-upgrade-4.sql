@@ -44,6 +44,21 @@ select jsonb_build_object('id',m.id,'game',m.game,'board',m.board,'turn',m.turn,
 where u in (m.p1,m.p2)
 $$;
 
+
+alter table arcade_social.profiles add column if not exists equipped jsonb not null default '{}'::jsonb check(jsonb_typeof(equipped)='object');
+alter table arcade_social.cosmetics drop constraint if exists cosmetics_kind_check;
+alter table arcade_social.cosmetics add constraint cosmetics_kind_check check(kind in ('theme','avatar','clothing','table','board','card','room','background','title','victory'));
+insert into arcade_social.cosmetics(item,kind,label,cost) values
+ ('clothing-default','clothing','Standard wardrobe',0),('clothing-bomber','clothing','Violet bomber',100),('clothing-varsity','clothing','Teal varsity',100),
+ ('table-default','table','Standard finish',0),('table-carbon','table','Carbon weave',125),('table-copper','table','Copper trim',125),
+ ('board-default','board','Standard board',0),('board-marble','board','Marble board',125),('board-graphite','board','Graphite board',125),
+ ('card-default','card','Standard cards',0),('card-prism','card','Prism foil',125),('card-classic','card','Classic border',100),
+ ('room-default','room','Standard room decor',0),('room-aurora','room','Aurora wall lights',150),('room-gallery','room','Gallery wall',125),
+ ('background-default','background','Standard profile',0),('background-nebula','background','Nebula profile',100),('background-sunrise','background','Sunrise profile',100),
+ ('title-default','title','No title',0),('title-strategist','title','Strategist',100),('title-arcade','title','Arcade regular',100),
+ ('victory-default','victory','Standard victory',0),('victory-comet','victory','Comet burst',125),('victory-confetti','victory','Confetti burst',125)
+ on conflict(item) do nothing;
+
 create or replace function arcade_social.command(op text,args jsonb default '{}'::jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare u uuid:=auth.uid(); g text:=args->>'game'; mode_wanted text:=coalesce(args->>'mode','ranked'); prof arcade_social.profiles; opponent uuid; friend_id uuid;
@@ -70,14 +85,15 @@ begin
    else
     if cosmetic.cost>0 and not exists(select 1 from arcade_social.owned o where o.uid=u and o.item=cosmetic.item) then raise exception 'Cosmetic not owned';end if;
     if cosmetic.kind='theme' then update arcade_social.profiles set theme=cosmetic.item where uid=u;
-    else update arcade_social.profiles set avatar=cosmetic.item where uid=u;end if;
+    elsif cosmetic.kind='avatar' then update arcade_social.profiles set avatar=cosmetic.item where uid=u;
+    else update arcade_social.profiles set equipped=jsonb_set(equipped,array[cosmetic.kind],to_jsonb(cosmetic.item),true) where uid=u;end if;
    end if;
   end if;
   select * into strict prof from arcade_social.profiles where uid=u;
   return jsonb_build_object('coins',prof.coins,'dailyAvailable',prof.last_daily is null or prof.last_daily<today,
-    'theme',prof.theme,'avatar',prof.avatar,'items',(select jsonb_agg(jsonb_build_object('id',c.item,'kind',c.kind,'name',c.label,'price',c.cost,'owned',c.cost=0 or exists(select 1 from arcade_social.owned o where o.uid=u and o.item=c.item)) order by c.kind desc,c.cost,c.item) from arcade_social.cosmetics c));
+    'theme',prof.theme,'avatar',prof.avatar,'equipped',prof.equipped,'items',(select jsonb_agg(jsonb_build_object('id',c.item,'kind',c.kind,'name',c.label,'price',c.cost,'owned',c.cost=0 or exists(select 1 from arcade_social.owned o where o.uid=u and o.item=c.item)) order by c.kind desc,c.cost,c.item) from arcade_social.cosmetics c));
  elsif op='profile' then
-  return jsonb_build_object('alias',prof.alias,'leaderboard',prof.leaderboard,'coins',prof.coins,'theme',prof.theme,'avatar',prof.avatar,'presence',prof.presence,'partyInvites',prof.party_invites,'ratings',coalesce((select jsonb_agg(jsonb_build_object('game',game,'rating',rating,'played',played,'wins',wins)) from arcade_social.ratings where uid=u),'[]'::jsonb));
+  return jsonb_build_object('alias',prof.alias,'leaderboard',prof.leaderboard,'coins',prof.coins,'theme',prof.theme,'avatar',prof.avatar,'equipped',prof.equipped,'presence',prof.presence,'partyInvites',prof.party_invites,'ratings',coalesce((select jsonb_agg(jsonb_build_object('game',game,'rating',rating,'played',played,'wins',wins)) from arcade_social.ratings where uid=u),'[]'::jsonb));
  elsif op='privacy' then
   if jsonb_typeof(args->'enabled') is distinct from 'boolean' then raise exception 'Invalid preference';end if;
   update arcade_social.profiles set leaderboard=(args->>'enabled')::boolean where uid=u;
@@ -128,8 +144,11 @@ begin
   return jsonb_build_object('ok',true);
  end if;
  -- Mutating matchmaking operations share a transactional lock, so two requests cannot claim one seat.
- if op is null or op not in ('queue','cancel','status','move','resign','rematch') then raise exception 'Unknown command';end if;
+ if op is null or op not in ('queue','cancel','status','move','resign','rematch','cancel_rematch') then raise exception 'Unknown command';end if;
  perform pg_advisory_xact_lock(62700451);
+ if op='cancel_rematch' then
+  delete from arcade_social.rematches where uid=u and match_id=(args->>'id')::uuid;return jsonb_build_object('ok',true);
+ end if;
  if op='rematch' then
   mid:=(args->>'id')::uuid;select * into m from arcade_social.matches where id=mid and u in(p1,p2) and winner<>0 and moved>now()-interval '30 minutes';
   if not found then raise exception 'Rematch unavailable';end if;

@@ -6,6 +6,18 @@ let account=false,generation=0,tab='profile',wallet=null,match=null,queued=false
 const labels={classic:'Tic-Tac-Toe',connect:'Connect Four'};
 const themes={violet:['#8f00ff','#110e18','#08070b'],ocean:['#2775de','#101c2a','#080d16'],forest:['#13864e','#10231b','#080f0c'],ember:['#bc4055','#27151b','#12090e'],gold:['#a67920','#262014','#121008'],midnight:['#586bc7','#161b30','#090c19']};
 const avatars={springbok:'S',crown:'♛',star:'★',bolt:'ϟ'};
+const categories={theme:'Themes',avatar:'Profile avatars',clothing:'Avatar clothing',table:'Table finishes',board:'Board themes',card:'Card styles',room:'Room decorations',background:'Profile backgrounds',title:'Player titles',victory:'Victory animations'};
+const cosmeticItems={
+ clothing:['clothing-default','clothing-bomber','clothing-varsity'],
+ table:['table-default','table-carbon','table-copper'],board:['board-default','board-marble','board-graphite'],
+ card:['card-default','card-prism','card-classic'],room:['room-default','room-aurora','room-gallery'],
+ background:['background-default','background-nebula','background-sunrise'],title:['title-default','title-strategist','title-arcade'],
+ victory:['victory-default','victory-comet','victory-confetti']
+};
+const cosmeticLabels={'title-strategist':'Strategist','title-arcade':'Arcade regular'};
+let equipped=Object.create(null);
+window.arcadeCosmetic=kind=>Object.hasOwn(cosmeticItems,kind)?equipped[kind]||kind+'-default':'';
+window.arcadeCosmeticOwned=id=>!!wallet?.items?.some(item=>item.id===id&&item.owned);
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n}
 function message(t=''){notice.textContent=t;notice.hidden=!t}
 function row(...children){const n=el('div',undefined,'social-row');n.append(...children);return n}
@@ -14,7 +26,23 @@ function btn(text,fn,primary=false,disabled=false){
  const b=el('button',text,primary?'btn primary':'btn');b.type='button';b.disabled=disabled;
  b.onclick=fn;return b;
 }
-function setWallet(data){wallet=data;document.documentElement.dataset.arcadeTheme=Object.hasOwn(themes,data?.theme)?data.theme:'violet';$('socialBalance').textContent=data?data.coins+' coins':'Profile'}
+function setWallet(data){
+ wallet=data;document.documentElement.dataset.arcadeTheme=Object.hasOwn(themes,data?.theme)?data.theme:'violet';
+ equipped=Object.create(null);for(const [kind,ids] of Object.entries(cosmeticItems)){
+  const id=data?.equipped?.[kind];equipped[kind]=ids.includes(id)&&data?.items?.some(v=>v.id===id&&v.owned)?id:ids[0];document.documentElement.setAttribute('data-cosmetic-'+kind,equipped[kind])
+ }
+ $('socialBalance').textContent=data?data.coins+' coins':'Profile';
+}
+function previewCosmetic(item){
+ const box=el('div',undefined,'cosmetic-shop-preview');box.dataset.item=item.id;
+ if(item.kind==='title')box.append(el('span',cosmeticLabels[item.id]||'Player'));
+ else if(item.kind==='clothing'){const shape=el('span',undefined,'cosmetic-shirt');box.append(shape)}
+ else if(item.kind==='card'){const sample=el('span','7','cosmetic-card-sample');box.append(sample)}
+ else if(item.kind==='board'){const board=el('div',undefined,'cosmetic-board-sample');for(let i=0;i<9;i++)board.append(el('i',i===2||i===4?'×':''));box.append(board)}
+ else if(item.kind==='victory'){for(let i=0;i<7;i++){const ray=el('i',undefined,'cosmetic-ray');ray.style.setProperty('--r',String(i));box.append(ray)}box.append(el('span','Victory','cosmetic-victory-label'))}
+ else box.append(el('span',item.kind==='room'?'Room':item.kind==='table'?'Table':'Profile'));
+ return box
+}
 async function req(op,args={}){if(!account||!window.arcadeSocialRequest)throw Error('Sign in to use your Arcade account.');return window.arcadeSocialRequest(op,args)}
 async function run(fn){
  if(busy)return;const g=generation;busy=true;dialog.setAttribute('aria-busy','true');message();
@@ -33,7 +61,7 @@ function progressPanel(){
  const p=panel('Solo progression','Casual results and achievements, separate from ranked ratings and Arcade Coins.');
  const progress=window.arcadeLocalProgress?.();if(!progress)return p;
  const meter=el('progress');meter.max=100;meter.value=progress.xp%100;meter.setAttribute('aria-label','Experience toward next level');
- p.append(el('strong','Level '+progress.level+' · '+progress.xp+' XP'),meter,el('p',(100-progress.xp%100)+' XP to the next level'));
+ p.append(el('strong','Level '+progress.level+' · '+progress.xp+' XP'),el('small',progress.tier+' · '+progress.nextTier),meter,el('p',(100-progress.xp%100)+' XP to the next level'));
  const list=el('div',undefined,'social-milestones');for(const m of progress.milestones){const item=el('div',undefined,'social-milestone');item.dataset.earned=String(m.earned);item.append(el('strong',m.name),el('small',m.earned?'Earned':m.current+' / '+m.target));list.append(item)}p.append(list);return p
 }
 function themePreview(id){
@@ -49,12 +77,13 @@ function shop(){
  p.append(claim,el('p','One free claim per UTC day. No streak penalties. Coins have no cash value.'));body.append(p);
  const filter=el('select');filter.setAttribute('aria-label','Shop inventory filter');for(const [id,name] of [['all','All cosmetics'],['owned','Owned inventory'],['locked','Not yet owned']]){const o=el('option',name);o.value=id;filter.append(o)}filter.value=shopFilter;filter.onchange=()=>{shopFilter=filter.value;shop()};
  body.append(row(el('strong',wallet.items.filter(i=>i.owned).length+' / '+wallet.items.length+' owned'),filter));
- for(const kind of ['theme','avatar']){
-  body.append(el('h3',kind==='theme'?'Themes':'Avatars'));const list=el('div',undefined,'social-items');
+ for(const kind of Object.keys(categories)){
+  if(!wallet.items.some(i=>i.kind===kind))continue;
+  body.append(el('h3',categories[kind]));const list=el('div',undefined,'social-items');
   for(const item of wallet.items.filter(i=>i.kind===kind&&(shopFilter==='all'||(shopFilter==='owned'?i.owned:!i.owned)))){
    const card=el('article',undefined,'social-item'),preview=el('div',undefined,'social-preview');
-   if(kind==='theme')preview.append(themePreview(item.id));else preview.append(previewAvatar(item.id));
-   const equipped=wallet[kind]===item.id,op=item.owned?'equip':'buy';
+   if(kind==='theme')preview.append(themePreview(item.id));else if(kind==='avatar')preview.append(previewAvatar(item.id));else preview.append(previewCosmetic(item));
+   const equipped=(kind==='theme'||kind==='avatar'?wallet[kind]:window.arcadeCosmetic(kind))===item.id,op=item.owned?'equip':'buy';
    card.append(preview,el('strong',item.name),el('small',equipped?'Equipped':item.owned?'Owned':item.price+' coins'));
    card.append(btn(equipped?'Equipped':item.owned?'Equip':'Unlock',()=>run(async g=>{const d=await req(op,{item:item.id});if(live(g)){setWallet(d);shop();message(op==='buy'?'Added to inventory.':'Cosmetic equipped.')}}),!equipped,equipped||(!item.owned&&wallet.coins<item.price)));
    list.append(card)
@@ -64,7 +93,7 @@ function shop(){
 }
 async function profile(g){
  const [p,h]=await Promise.all([req('profile'),req('history')]);if(!live(g))return;body.replaceChildren();
- const info=panel(p.alias,'Your private player profile');info.prepend(previewAvatar(p.avatar));info.append(row(el('strong',p.coins+' Arcade Coins'),btn('Customize',()=>open('shop'))));body.append(info,progressPanel());
+ const info=panel(p.alias,'Your private player profile');info.classList.add('cosmetic-profile');info.prepend(previewAvatar(p.avatar));const title=cosmeticLabels[p.equipped?.title];if(title)info.append(el('span',title,'cosmetic-profile-title'));info.append(row(el('strong',p.coins+' Arcade Coins'),btn('Customize',()=>open('shop'))));body.append(info,progressPanel());
  const scores=panel('Ranked ratings','Server-validated results, separate from casual room scores.');
  for(const k of Object.keys(labels)){const r=p.ratings.find(v=>v.game===k);scores.append(el('p',labels[k]+': '+(r?.rating??1000)+' · '+(r?.played??0)+' matches'))}
  scores.append(btn(p.leaderboard?'Hide from leaderboards':'Show my alias on leaderboards',()=>run(async gen=>{await req('privacy',{enabled:!p.leaderboard});await profile(gen)})),el('p','Private by default. Only your generated alias and ranked statistics appear when you opt in.'));body.append(scores);
@@ -128,6 +157,7 @@ function ranked(){
    b.className='rank-square';b.dataset.player=String(value);b.setAttribute('aria-label',m.game==='classic'?'Square '+(i+1):'Column '+(i%7+1));board.append(b)
   }p.append(board);
   if(!m.winner)p.append(btn('Resign match',()=>run(async g=>{const r=await req('resign',{id:m.id});if(live(g)){applyMatch(r);ranked()}})));
+  if(m.winner&&rematchWaiting)p.append(btn('Cancel rematch request',()=>run(async gen=>{await req('cancel_rematch',{id:m.id});if(live(gen)){rematchWaiting=false;ranked()}})));
   if(m.winner)p.append(btn(rematchWaiting?'Rematch requested':'Request casual rematch',()=>run(async gen=>{const result=await req('rematch',{id:m.id});if(live(gen)){applyMatch(result);ranked()}}),false,rematchWaiting));
   p.append(reportControl('report_match',m.id));p.append(btn('Block opponent',()=>run(async()=>{await req('block_match',{id:m.id});message('Opponent blocked from future matches.')})));body.append(p)
  }
@@ -157,6 +187,7 @@ function open(next='profile'){
  tab=next;generation++;busy=false;stopPoll();message();for(const b of dialog.querySelectorAll('[data-social-tab]'))b.setAttribute('aria-pressed',String(b.dataset.socialTab===tab));
  if(!dialog.open)dialog.showModal();run(content)
 }
+window.arcadeClearPartyInvite=()=>{inviteCode=''};
 window.arcadeInviteFriends=code=>{if(!account){message('Sign in to invite saved friends.');return false}inviteCode=normalizeRoomCode(code);if(inviteCode)open('friends');return !!inviteCode};
 window.arcadeSocialAccount=signed=>{
  generation++;account=!!signed;wallet=match=null;shopFilter='all';queueMode='ranked';rematchWaiting=false;inviteCode='';queued=busy=false;stopPoll();setWallet(null);

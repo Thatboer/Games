@@ -20,8 +20,9 @@ function milestones(){
  ].map(([name,current,target])=>({name,current:Math.min(current,target),target,earned:current>=target}))
 }
 function progression(){
- const {wins,losses,draws}=totals(),xp=wins*25+draws*15+losses*10;
- return {xp,level:Math.floor(xp/100)+1,achievements:milestones().filter(m=>m.earned).map(m=>m.name)}
+ const {wins,losses,draws}=totals(),xp=wins*25+draws*20+losses*15,level=Math.floor(xp/100)+1;
+ const tiers=[{min:1,name:'Rookie'},{min:5,name:'Regular'},{min:15,name:'Veteran'},{min:30,name:'Arcade master'},{min:60,name:'Arcade legend'}],current=tiers.findLast(t=>level>=t.min),next=tiers.find(t=>level<t.min);
+ return {xp,level,tier:current.name,nextTier:next?next.name+' at level '+next.min:'Highest tier reached',achievements:milestones().filter(m=>m.earned).map(m=>m.name)}
 }
 function setting(k,v){if(k==='sound'&&typeof v==='boolean'||k==='difficulty'&&['easy','medium','hard','expert'].includes(v)||k==='mode'&&['solo','local'].includes(v)){data.settings[k]=v;save();onEvent?.({type:'setting',key:k,value:v})}}
 return {data,favorite,visit,record,totals,progression,milestones,setting}

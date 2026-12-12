@@ -15,8 +15,14 @@ const cosmeticStorage={
  get(key,clean,fallback){try{return clean(JSON.parse(localStorage.getItem(key)))||fallback()}catch{return fallback()}},
  set(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
 };
-const savedAppearance=()=>cosmeticStorage.get('boer.arcade.avatar.v1',PartyLobby.cleanAppearance,PartyLobby.defaultAppearance);
-const savedRoomStyle=()=>cosmeticStorage.get('boer.arcade.roomstyle.v1',PartyLobby.cleanRoomStyle,PartyLobby.defaultRoomStyle);
+const savedAppearance=()=>{
+ const base=cosmeticStorage.get('boer.arcade.avatar.v1',PartyLobby.cleanAppearance,PartyLobby.defaultAppearance),item=window.arcadeCosmetic?.('clothing');
+ return {...base,...(item==='clothing-bomber'?{shirt:'bomber',shirtColor:'violet'}:item==='clothing-varsity'?{shirt:'varsity',shirtColor:'teal'}:{shirt:['bomber','varsity'].includes(base.shirt)?'classic':base.shirt})}
+};
+const savedRoomStyle=()=>{
+ const base=cosmeticStorage.get('boer.arcade.roomstyle.v1',PartyLobby.cleanRoomStyle,PartyLobby.defaultRoomStyle),item=window.arcadeCosmetic?.('room');
+ return {...base,decor:item==='room-aurora'?'aurora':item==='room-gallery'?'gallery':['aurora','gallery'].includes(base.decor)?'none':base.decor}
+};
 function updateAppearance(value){
  const clean=PartyLobby.cleanAppearance(value);if(!clean||info?.phase!=='lobby'||!online())return false;
  cosmeticStorage.set('boer.arcade.avatar.v1',clean);
@@ -77,7 +83,7 @@ const capacity=id=>id==='uno'?6:group.has(id)?group.limit(id):2;
 const required=id=>group.has(id)?group.min(id):2;
 function setMessage(t){msg(t)}
 function close(){
- pauseAt=0;clearTimeout(handshakeTimer);handshakeTimer=0;joinDenied=false;clearTimeout(retryTimer);retryTimer=0;epoch++;const old=net;net=null;wires.clear();poses.clear();guestWire=null;model=null;info=null;seat=0;secret='';connected=false;guestRetry=0;code='';lastRound=null;soundedRound=null;
+ window.arcadeClearPartyInvite?.();pauseAt=0;clearTimeout(handshakeTimer);handshakeTimer=0;joinDenied=false;clearTimeout(retryTimer);retryTimer=0;epoch++;const old=net;net=null;wires.clear();poses.clear();guestWire=null;model=null;info=null;seat=0;secret='';connected=false;guestRetry=0;code='';lastRound=null;soundedRound=null;
  if(old)try{old.destroy()}catch{}
  const exit=$p('partyExit');if(exit)exit.hidden=true;
  const back=$p('back');if(back){back.textContent='All games';back.disabled=false}
@@ -257,13 +263,13 @@ function avatarPreview(v){
  const c={seat:'#b463ff',violet:'#8f00ff',teal:'#28afa5',navy:'#2a3b68',ivory:'#e6e2d8'}[v.shirtColor],pants={charcoal:'#34313e',denim:'#345676',sand:'#9e8664'}[v.trousers],shoe={black:'#171921',white:'#e5e5ec',violet:'#8f00ff'}[v.shoes];
  const hair=v.hair==='crest'?'<path d="M52 30V19H60V15H68V30Z" fill="#40364f"/>':v.hair==='swept'?'<path d="M42 31Q47 10 75 20L77 33Z" fill="#40364f"/>':'';
  const hat=v.hat==='cap'?'<path d="M40 26Q44 12 60 12Q76 12 79 26L88 29H40Z" fill="#57506e"/>':v.hat==='beanie'?'<path d="M40 28Q40 8 60 8Q80 8 80 28Z" fill="#57506e"/><path d="M40 26H80V32H40Z" fill="#c7bbdf"/>':'';
- const shirt=v.shirt==='jacket'?'<path d="M60 58V96M68 66H75" stroke="#c7bbdf" stroke-width="2"/>':v.shirt==='hoodie'?'<path d="M47 57Q60 70 73 57M51 83H69V91H51Z" stroke="#c7bbdf" fill="none" stroke-width="2"/>':'';
+ const shirt=v.shirt==='bomber'||v.shirt==='varsity'?'<path d="M60 54V95M42 69H50M70 69H78M42 91H78" stroke="#ead9ff" stroke-width="3"/>':v.shirt==='jacket'?'<path d="M60 58V96M68 66H75" stroke="#c7bbdf" stroke-width="2"/>':v.shirt==='hoodie'?'<path d="M47 57Q60 70 73 57M51 83H69V91H51Z" stroke="#c7bbdf" fill="none" stroke-width="2"/>':'';
  const accessory=v.accessory==='headphones'?'<path d="M38 38Q38 14 60 14Q82 14 82 38" stroke="#c7bbdf" stroke-width="3" fill="none"/><rect x="35" y="33" width="8" height="17" rx="3" fill="#171123"/><rect x="77" y="33" width="8" height="17" rx="3" fill="#171123"/>':v.accessory==='backpack'?'<path d="M48 57L43 90M72 57L77 90" stroke="#171123" stroke-width="5"/>':'';
  return '<svg viewBox="0 0 120 144" role="img" aria-label="Avatar appearance preview"><rect width="120" height="144" rx="12" fill="#171421"/><ellipse cx="60" cy="133" rx="35" ry="7" fill="#0d0c13"/><rect x="45" y="91" width="13" height="34" rx="4" fill="'+pants+'"/><rect x="62" y="91" width="13" height="34" rx="4" fill="'+pants+'"/><rect x="42" y="120" width="17" height="10" rx="4" fill="'+shoe+'"/><rect x="61" y="120" width="17" height="10" rx="4" fill="'+shoe+'"/><rect x="30" y="56" width="13" height="39" rx="6" fill="'+c+'"/><rect x="77" y="56" width="13" height="39" rx="6" fill="'+c+'"/><rect x="41" y="53" width="38" height="46" rx="12" fill="'+c+'"/>'+shirt+'<circle cx="60" cy="36" r="19" fill="#aeb7cf"/><rect x="45" y="32" width="30" height="10" rx="4" fill="#171123"/>'+hair+hat+accessory+'</svg>'
 }
 function roomPreview(v){
  const walls={violet:'#332148',onyx:'#20232b',midnight:'#1a2947'}[v.walls],floor={slate:'#28283b',walnut:'#5a4036',grid:'#202332'}[v.floor],light={violet:'#c18bff',warm:'#ffc798',cool:'#c3deff'}[v.lighting],table={theme:'#403174',onyx:'#242334',brass:'#865839',walnut:'#634331'}[v.table],x=({center:60,left:27,right:93})[v.furniture];
- const decor=v.decor==='neon'?'<path d="M15 18H105" stroke="'+light+'" stroke-width="4"/>':v.decor==='panels'?'<path d="M16 14H35V32H16ZM85 14H104V32H85Z" fill="'+light+'" opacity=".65"/>':'';
+ const decor=v.decor==='aurora'?'<path d="M15 18H105M22 24H98M30 30H90" stroke="#7edbe9" stroke-width="2"/>':v.decor==='gallery'?'<path d="M16 14H35V32H16ZM43 14H62V32H43ZM70 14H89V32H70Z" fill="'+light+'" opacity=".65"/>':v.decor==='neon'?'<path d="M15 18H105" stroke="'+light+'" stroke-width="4"/>':v.decor==='panels'?'<path d="M16 14H35V32H16ZM85 14H104V32H85Z" fill="'+light+'" opacity=".65"/>':'';
  const lounge=v.lounge==='sofa'?'<rect x="'+(x-15)+'" y="42" width="30" height="12" rx="3" fill="#625079"/><rect x="'+(x-15)+'" y="39" width="30" height="5" rx="2" fill="#84729b"/>':v.lounge==='plants'?'<circle cx="'+(x-9)+'" cy="48" r="6" fill="#477e64"/><circle cx="'+(x+9)+'" cy="48" r="6" fill="#477e64"/>':'';
  return '<svg viewBox="0 0 120 110" role="img" aria-label="Room style preview"><rect width="120" height="110" rx="9" fill="#14111d"/><rect x="8" y="8" width="104" height="36" fill="'+walls+'"/><path d="M8 44H112L119 101H1Z" fill="'+floor+'"/>'+decor+lounge+'<ellipse cx="60" cy="81" rx="23" ry="13" fill="'+table+'" stroke="'+light+'" stroke-width="2"/><path d="M5 100H115" stroke="'+light+'" stroke-width="2" opacity=".6"/></svg>'
 }
@@ -281,7 +287,7 @@ function cosmeticPanel(title,schema,value,save,label){
  for(const [k,values] of Object.entries(schema)){
   const field=document.createElement('label');field.textContent=name(k);
   const select=document.createElement('select');select.setAttribute('aria-label',title+' '+name(k));
-  for(const v of values){const o=document.createElement('option');o.value=v;o.textContent=v[0].toUpperCase()+v.slice(1);select.append(o)}
+  for(const v of values){const item=({bomber:'clothing-bomber',varsity:'clothing-varsity',aurora:'room-aurora',gallery:'room-gallery'})[v];if(item&&!window.arcadeCosmeticOwned?.(item)&&v!==value[k])continue;const o=document.createElement('option');o.value=v;o.textContent=v[0].toUpperCase()+v.slice(1);select.append(o)}
   select.value=value[k];select.onchange=refresh;inputs[k]=select;field.append(select);fields.append(field)
  }
  panel.append(fields);

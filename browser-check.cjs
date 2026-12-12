@@ -56,15 +56,15 @@ if([320,390,844,1440].includes(viewport.width)){
  assert.ok(await page.locator('#socialBody').getByRole('button',{name:'Sign in',exact:true}).isVisible());
  await page.locator('#closeSocial').click();
  await page.evaluate(()=>{
-  let coins=100,daily=true,theme='violet',owned=false,avatar='springbok';
-  const items=()=>[{id:'violet',kind:'theme',name:'Electric Violet',price:0,owned:true},{id:'ocean',kind:'theme',name:'Ocean Blue',price:100,owned},{id:'springbok',kind:'avatar',name:'Springbok',price:0,owned:true}];
-  const shop=()=>({coins,dailyAvailable:daily,theme,avatar,items:items()});
+  let coins=100,daily=true,theme='violet',owned=false,avatar='springbok',equipped={};
+  const items=()=>[{id:'violet',kind:'theme',name:'Electric Violet',price:0,owned:true},{id:'ocean',kind:'theme',name:'Ocean Blue',price:100,owned},{id:'springbok',kind:'avatar',name:'Springbok',price:0,owned:true},{id:'card-default',kind:'card',name:'Standard cards',price:0,owned:true},{id:'card-prism',kind:'card',name:'Prism foil',price:0,owned:true}];
+  const shop=()=>({coins,dailyAvailable:daily,theme,avatar,equipped,items:items()});
   let current=null;
   window.arcadeSocialRequest=async(op,args={})=>{
    if(op==='shop')return shop();
    if(op==='daily'){if(daily){daily=false;coins+=50}return shop()}
    if(op==='buy'){if(!owned){coins-=100;owned=true}return shop()}
-   if(op==='equip'){if(owned&&args.item==='ocean')theme='ocean';return shop()}
+   if(op==='equip'){if(owned&&args.item==='ocean')theme='ocean';if(args.item==='card-prism')equipped.card='card-prism';return shop()}
    if(op==='profile')return {alias:'Player-Test',coins,theme,avatar,leaderboard:false,ratings:[]};
    if(op==='history'||op==='friends'||op==='leaderboard'||op==='blocked'||op==='party_inbox')return [];
    if(op==='status')return {match:current};
@@ -86,6 +86,7 @@ if([320,390,844,1440].includes(viewport.width)){
  await ocean.getByRole('button',{name:'Equip',exact:true}).click();
  await page.waitForFunction(()=>document.documentElement.dataset.arcadeTheme==='ocean');
  assert.equal(await page.locator('#socialBalance').textContent(),'50 coins');
+ await page.locator('.social-item').filter({hasText:'Prism foil'}).getByRole('button',{name:'Equip',exact:true}).click();await page.waitForFunction(()=>document.documentElement.dataset.cosmeticCard==='card-prism');
  assert.ok(await page.locator('#socialDialog').evaluate(e=>e.scrollWidth<=e.clientWidth+1),'shop fits width');
  await page.screenshot({path:path.join(root,'browser-screenshots','shop-'+viewport.width+'.png'),animations:'disabled'});
  await page.locator('[data-social-tab="profile"]').click();await page.getByText('Player-Test',{exact:true}).waitFor();

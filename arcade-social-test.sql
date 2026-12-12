@@ -83,3 +83,19 @@ begin
  perform public.boer_arcade_social('unblock',jsonb_build_object('id',x->0->>'id'));if jsonb_array_length(public.boer_arcade_social('blocked'))<>0 then raise exception 'Unblock';end if;
  if has_table_privilege('authenticated','arcade_social.reports','SELECT') or has_table_privilege('authenticated','arcade_social.party_invites','SELECT') then raise exception 'Private data grants';end if;
 end $$;
+
+do $$
+declare u1 uuid:=gen_random_uuid();u2 uuid:=gen_random_uuid();x jsonb;denied boolean;kind text;item text;
+begin
+ insert into auth.users(id) values(u1),(u2);
+ perform set_config('request.jwt.claim.sub',u1::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u1,'role','authenticated')::text,true);
+ perform public.boer_arcade_social('shop');update arcade_social.profiles set coins=2000 where uid=u1;
+ for kind,item in select c.kind,c.item from arcade_social.cosmetics c where c.item in ('clothing-bomber','table-carbon','board-marble','card-prism','room-aurora','background-nebula','title-strategist','victory-comet') loop
+  denied:=false;begin perform public.boer_arcade_social('equip',jsonb_build_object('item',item));exception when others then denied:=true;end if;if not denied then raise exception 'Unowned cosmetic equipped: %',item;end if;
+  x:=public.boer_arcade_social('buy',jsonb_build_object('item',item,'price',0));
+  x:=public.boer_arcade_social('equip',jsonb_build_object('item',item));if x->'equipped'->>kind<>item then raise exception 'Cosmetic equip missing: %',kind;end if;
+ end loop;
+ x:=public.boer_arcade_social('equip','{"item":"table-default"}');if x->'equipped'->>'table'<>'table-default' then raise exception 'Free reset missing';end if;
+ perform set_config('request.jwt.claim.sub',u2::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u2,'role','authenticated')::text,true);
+ x:=public.boer_arcade_social('shop');if x->'equipped'<>'{}'::jsonb then raise exception 'Cross-account cosmetic leaked';end if;
+end $$;
