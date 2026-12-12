@@ -156,6 +156,12 @@ for(const k of ['groupReaction','groupGolf','groupDraw','groupSnake','groupPong'
  {
   await host.locator('#view3D').click();
   const scene=host.locator('.party-game .arcade-three-canvas');await scene.waitFor();
+  for(const v of [{width:390,height:844},{width:320,height:740},{width:844,height:390}]){
+   await host.setViewportSize(v);
+   const size=await scene.boundingBox();
+   assert.ok(size&&size.width>100&&size.height>50,k+' 3D canvas too small '+JSON.stringify(v));
+   assert.ok(await host.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1&&document.documentElement.scrollWidth<=innerWidth+1),k+' 3D viewport overflow '+v.width)
+  }
   if(k==='groupGolf'){
    await host.setViewportSize({width:390,height:844});
    await scene.click();await host.waitForFunction(()=>state.score[0]===1);

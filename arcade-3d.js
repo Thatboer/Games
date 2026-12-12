@@ -175,7 +175,7 @@ function fit(a){
  for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z]){
   const v=new T.Vector3(x,y,z).applyMatrix4(a.camera.matrixWorldInverse);minX=Math.min(minX,v.x);maxX=Math.max(maxX,v.x);minY=Math.min(minY,v.y);maxY=Math.max(maxY,v.y)
  }
- const hh=Math.max((maxY-minY)/2,(maxX-minX)/(2*aspect))*1.10,hw=hh*aspect;
+ const hh=Math.max((maxY-minY)/2,(maxX-minX)/(2*aspect))*1.07,hw=hh*aspect;
  const mx=(minX+maxX)/2,my=(minY+maxY)/2;
  a.camera.left=mx-hw;a.camera.right=mx+hw;a.camera.top=my+hh;a.camera.bottom=my-hh;a.camera.updateProjectionMatrix();a.renderer.render(a.scene,a.camera)
 }

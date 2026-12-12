@@ -17,6 +17,10 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  await p.evaluate(()=>startLocal('connect','local'));
  await p.locator('#view3D').click();await p.locator('.arcade-three-canvas').waitFor({timeout:20000});
  await fit('connect '+viewport.width);
+ const dimensions=await p.evaluate(()=>{const c=document.querySelector('.arcade-three-canvas').getBoundingClientRect(),s=document.getElementById('surface').getBoundingClientRect();return {canvasWidth:c.width,canvasHeight:c.height,surfaceWidth:s.width,viewHeight:innerHeight,viewWidth:innerWidth}});
+ assert.ok(dimensions.canvasWidth>=dimensions.surfaceWidth*.88,'expanded canvas width '+JSON.stringify(dimensions));
+ assert.ok(dimensions.canvasHeight>=dimensions.viewHeight*(viewport.width===1440?.72:viewport.width>viewport.height?.55:.42),'expanded canvas height '+JSON.stringify(dimensions));
+ console.log('Expanded 3D viewport '+viewport.width+'x'+viewport.height+': '+Math.round(dimensions.canvasWidth)+'x'+Math.round(dimensions.canvasHeight));
  for(const i of [0,1,0,1,0,1,0])await p.getByRole('button',{name:'Drop in column '+(i+1),exact:true}).click();
  await p.locator('#roundActions:not([hidden])').waitFor();assert.equal(await p.evaluate(()=>state.winner),1);
  if(viewport.width===1440){
