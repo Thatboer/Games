@@ -1,8 +1,8 @@
 -- CI-only minimal Supabase auth fixtures. Never run against a deployed database.
 \set ON_ERROR_STOP on
 do $$ begin
- if current_database()<>'arcade_test' or current_user<>'arcade_test' then
-  raise exception 'This fixture may only run in the disposable arcade_test database';
+ if current_database() not in ('arcade_test','arcade_upgrade_test') or current_user<>'arcade_test' then
+  raise exception 'This fixture may only run in the disposable arcade test databases';
  end if;
 end $$;
 do $$ begin if not exists(select 1 from pg_roles where rolname='anon') then create role anon nologin;end if;end $$;

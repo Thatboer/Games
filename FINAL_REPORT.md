@@ -92,3 +92,7 @@ Added eight server-owned cosmetic categories with free reset items, earned-coin 
 
 ## SQL integrity repair (pending CI)
 The social/cosmetic draft failed SQL parsing because regex end anchors were expanded by a JavaScript string replacement. Rebuilt schema and upgrade from clean baseline with literal replacements; checked unique dispatcher and balanced dollar delimiters. Added a separate isolated database upgrade test from the actual prior schema. No production access. Prior failed SQL run is retained as evidence.
+
+## Verified table-sports checkpoint
+- Run 49037955253 passed both jobs. Four remaining local sports tested and verified; Phase 11 is now 12/12. Roadmap 98/237 (41.4%). Table tennis and pool are documented local arcade adaptations, not competitive or 3D modes. Later AI/social/cosmetic batches await their own regressions.
+- Corrected disposable fixture database allowlist for the separate legacy-upgrade test, retaining strict test-only user/database guards.

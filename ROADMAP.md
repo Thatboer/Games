@@ -172,11 +172,11 @@ Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free compone
 
 ## Phase 11 — Additional games
 
-- [ ] Evaluate and implement Pool / Billiards
-- [ ] Evaluate and implement Air Hockey
+- [x] Evaluate and implement Pool / Billiards
+- [x] Evaluate and implement Air Hockey
 - [x] Evaluate and implement Bowling
-- [ ] Evaluate and implement Table Tennis
-- [ ] Evaluate and implement Foosball
+- [x] Evaluate and implement Table Tennis
+- [x] Evaluate and implement Foosball
 - [x] Evaluate and implement Dominoes
 - [x] Evaluate and implement Backgammon
 - [x] Evaluate and implement Ludo
