@@ -69,3 +69,6 @@ Added two-seat Ludo versus a computer, standard single-game Backgammon versus a 
 
 ## Party validation and AI batch (pending CI)
 Added lobby and eight group-game snapshot validation, active-seat and hidden-state checks, strict reconnect tokens, trivia difficulty using public questions, public-stroke drawing recognition, stronger UNO hard heuristics, and redacted Battleship solo bot inputs. Added unit tests for malformed snapshots, hidden data, templates and legal shots. No broad security or AI checklist completion claimed until verification. Production unchanged.
+
+## Graphics, materials and audio batch (pending CI)
+Added an optional automatic quality mode using conservative render-submission timing (not a measured GPU benchmark), improved original chess and fleet meshes, original card-face gradient and geometric details, expanded synthesized effects and opt-in original ambient chords paused in background tabs. Added automatic-quality browser assertion. Audio requires explicit user choice and browser support. No release/production changes.

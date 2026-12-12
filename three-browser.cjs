@@ -45,6 +45,7 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
    assert.equal(await p.locator('.arcade-three-canvas').getAttribute('data-shadows'),shadows);
   }
  }
+ if(viewport.width===1440){await quality.selectOption('auto');assert.ok(['low','medium','high'].includes(await p.locator('.arcade-three-canvas').getAttribute('data-effective-quality')))}
  await quality.selectOption('low');
  assert.equal(await p.locator('.arcade-three-canvas').getAttribute('data-shadows'),'off');await p.waitForTimeout(500);
  await fit('connect camera '+viewport.width);await p.screenshot({path:path.join(root,'browser-screenshots','3d-connect-'+viewport.width+'.png')});
