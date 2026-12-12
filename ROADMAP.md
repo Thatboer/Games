@@ -36,7 +36,7 @@ Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free compone
 ## Phase 3 — Advanced 3D graphics
 
 - [ ] Improve all 23 existing game experiences
-- [ ] Expand 3D gameplay to maximize available screen space on desktop, mobile portrait and landscape, including party games; keep essential controls compact, preserve board visibility and 2D fallback, and verify viewport fit without unnecessary scrolling
+- [x] Expand 3D gameplay to maximize available screen space on desktop, mobile portrait and landscape, including party games; keep essential controls compact, preserve board visibility and 2D fallback, and verify viewport fit without unnecessary scrolling
 - [x] Improve lighting
 - [x] Add configurable shadows
 - [ ] Improve material quality
@@ -177,10 +177,10 @@ Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free compone
 - [ ] Evaluate and implement Bowling
 - [ ] Evaluate and implement Table Tennis
 - [ ] Evaluate and implement Foosball
-- [ ] Evaluate and implement Dominoes
+- [x] Evaluate and implement Dominoes
 - [ ] Evaluate and implement Backgammon
 - [ ] Evaluate and implement Ludo
-- [ ] Evaluate and implement Mahjong Solitaire
+- [x] Evaluate and implement Mahjong Solitaire
 - [x] Evaluate and implement Word Guess
 - [x] Evaluate and implement Sudoku
 - [x] Evaluate and implement 2048

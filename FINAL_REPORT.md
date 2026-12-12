@@ -60,3 +60,6 @@ Boer Arcade 4.0 development checkpoint. 78/236 verified checklist items (33.1%),
 
 ## Isolated expanded-viewport batch
 - Larger desktop 3D board using a compact side control rail, viewport-wide stage, compact mobile controls, expanded lobby and tighter camera framing. Added browser measurements and 3D party viewport checks. Pending CI and integration into arcade-3d; do not mark the roadmap item complete yet.
+
+## Integrated verified features
+81/237 (34.2%). Integrated larger 3D viewport, verified by CI 48933972500; Mahjong and Dominoes verified by CI 48832063683. Party recovery and RPS network round fix now ported to 4.0, pending regression checks. No production changes.
