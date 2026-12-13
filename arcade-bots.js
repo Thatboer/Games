@@ -155,11 +155,38 @@ let best=-Infinity,choice=all[0];for(const m of all){const parity=!known.length&
 
 if(s.id==='gomoku'&&s.a.every(v=>!v))return {i:112};
 if(s.id==='gomoku')all=all.filter(({i})=>s.a.some((v,j)=>v&&Math.abs(i%15-j%15)<=2&&Math.abs(Math.floor(i/15)-Math.floor(j/15))<=2));
-let depth=s.id==='classic'?2:s.id==='connect'?(level==='hard'?3:2):['checkers','reversi','chess'].includes(s.id)&&level==='hard'?1:0;
+const depth=s.id==='classic'?2:s.id==='reversi'&&level==='hard'?1:0;
 let ranked=all.map(m=>({m,t:child(s,m)})).filter(x=>x.t).map(x=>({...x,v:score(x.t,p)})).sort((a,b)=>b.v-a.v);if(!ranked.length)return null;if(ranked[0].v>=100000)return ranked[0].m;
-if(s.id==='gomoku'||s.id==='ultimate'){let threats=ranked.slice(0,level==='hard'?10:5);for(const x of threats){if(x.t.turn!==p&&!x.t.winner){let replies=moves(x.t);let loses=replies.some(m=>{const t=child(x.t,m);return t&&t.winner===other(p)});if(loses)x.v-=200000}}return threats.sort((a,b)=>b.v-a.v)[0].m}
+if(s.id==='gomoku'){let threats=ranked.slice(0,level==='hard'?10:5);for(const x of threats){if(x.t.turn!==p&&!x.t.winner){let replies=moves(x.t);let loses=replies.some(m=>{const t=child(x.t,m);return t&&t.winner===other(p)});if(loses)x.v-=200000}}return threats.sort((a,b)=>b.v-a.v)[0].m}
 let best=ranked[0].m,bestV=-Infinity;for(const x of ranked){let v=depth?search(x.t,p,depth,-Infinity,Infinity):x.v;if(v>bestV){bestV=v;best=x.m}}return best}
-function snake(s,level){let p=1,head=s.snakes[p][0],dirs=[[0,-1],[1,0],[0,1],[-1,0]],best=-Infinity,choice=null;for(let i=0;i<4;i++){let d=dirs[i];if(d[0]===-s.dir[p][0]&&d[1]===-s.dir[p][1])continue;let x=head[0]+d[0],y=head[1]+d[1];const occupied=new Set(s.snakes.flat().map(([x,y])=>x+','+y));const ok=(x,y)=>x>=0&&x<20&&y>=0&&y<16&&!occupied.has(x+','+y);if(!ok(x,y))continue;let seen=new Set([x+','+y]),queue=[[x,y]];for(let j=0;j<queue.length;j++){let [a,b]=queue[j];for(const [dx,dy] of dirs){let xx=a+dx,yy=b+dy,k=xx+','+yy;if(ok(xx,yy)&&!seen.has(k)){seen.add(k);queue.push([xx,yy])}}}let v=Math.min(seen.size,55)*.2-Math.abs(x-s.food[0])-Math.abs(y-s.food[1])+Math.random()*(level==='easy'?8:level==='medium'?2:.3);if(v>best){best=v;choice=i}}return choice===null?null:{type:'dir',i:choice}}
+function snake(s,level) {
+ const player=1,width=20,height=16,areaLimit=55;
+ const [headX,headY]=s.snakes[player][0];
+ const [dirX,dirY]=s.dir[player];
+ const directions=[[0,-1],[1,0],[0,1],[-1,0]];
+ const occupied=new Set(s.snakes.flat().map(([x,y])=>y*width+x));
+ const open=(x,y)=>x>=0&&x<width&&y>=0&&y<height&&!occupied.has(y*width+x);
+ let best=-Infinity,choice=null;
+ for(const [direction,[dx,dy]] of directions.entries()){
+  if(dx===-dirX&&dy===-dirY)continue;
+  const x=headX+dx,y=headY+dy;
+  if(!open(x,y))continue;
+  const start=y*width+x,seen=new Set([start]),queue=[start];
+  // A larger open region gives the same score once it reaches this cap.
+  for(let i=0;i<queue.length&&queue.length<areaLimit;i++){
+   const cell=queue[i], column=cell%width,row=Math.floor(cell/width);
+   for(const [stepX,stepY] of directions){
+    const nextX=column+stepX,nextY=row+stepY,next=nextY*width+nextX;
+    if(queue.length>=areaLimit)break;
+    if(open(nextX,nextY)&&!seen.has(next)){seen.add(next);queue.push(next);}
+   }
+  }
+  const value=queue.length*.2-Math.abs(x-s.food[0])-Math.abs(y-s.food[1])+
+   Math.random()*(level==='easy'?8:level==='medium'?2:.3);
+  if(value>best){best=value;choice=direction;}
+ }
+ return choice===null?null:{type:'dir',i:choice};
+}
 function predictPong(s){let [x,y,vx,vy]=s.ball;if(![x,y,vx,vy].every(Number.isFinite)||vx<=0)return 150;for(let i=0;i<200&&x<576;i++){x+=vx;y+=vy;if(y<8||y>292){y=Math.max(8,Math.min(292,y));vy=-vy}}return y}
 function pong(s,level,now){let target=150;if(s.ball[2]>0){const impact=predictPong(s);target=level==='hard'?impact:level==='medium'?(impact+s.ball[1])/2+Math.sin(now/480)*18:s.ball[1]+Math.sin(now/480)*48}let delta=target-s.y[1],speed=level==='easy'?2.8:level==='medium'?4.8:6.8;return {type:'paddle',y:Math.max(28,Math.min(272,s.y[1]+Math.max(-speed,Math.min(speed,delta))))}}
 const pictures={

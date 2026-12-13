@@ -106,3 +106,15 @@ test('record public-board AI response-time benchmark (not a device guarantee)',(
  const output=[];for(const id of ['connect','ultimate','checkers','chess']){const s=A.fresh(id);const start=performance.now();assert.ok(B.turn(s,'hard'));output.push(id+' '+(performance.now()-start).toFixed(1)+'ms')}
  console.log('AI benchmark: '+output.join(', '))
 });
+
+test('Snake opponents avoid walls and occupied cells at every difficulty', () => {
+ const state = A.fresh('snake');
+ state.snakes = [[[10,6],[11,6],[11,7]], [[10,7],[9,7]]];
+ state.dir = [[-1,0],[1,0]];
+ state.food = [12,6];
+ const original = JSON.stringify(state);
+ for (const level of ['easy','medium','hard','expert']) {
+  assert.deepEqual(B.snake(state,level),{type:'dir',i:2});
+ }
+ assert.equal(JSON.stringify(state),original);
+});

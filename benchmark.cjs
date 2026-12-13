@@ -21,3 +21,22 @@ for (const game of ['classic', 'ultimate', 'connect', 'chess', 'checkers', 'reve
  const samples = Array.from({length: 31}, measure).sort((a, b) => a - b);
  console.log(game.padEnd(10), 'p50', samples[15].toFixed(2), 'p95', samples[29].toFixed(2));
 }
+
+console.log('Hard Snake decisions on seeded board positions (milliseconds)');
+const snakePositions = Array.from({length:24}, (_, index) => {
+ const x=4+index%12,y=3+index%9;
+ const opponent=Array.from({length:12}, (_, segment) => [segment+3,14]);
+ return {
+  snakes:[opponent,[[x,y],[x-1,y],[x-2,y]]],
+  dir:[[1,0],[1,0]],
+  food:[(index*5+3)%20,(index*7+4)%16]
+ };
+});
+const measureSnake = () => {
+ const start=performance.now();
+ for(let i=0;i<5;i++)for(const board of snakePositions)bots.snake(board,'hard');
+ return (performance.now()-start)/(5*snakePositions.length);
+};
+for(let i=0;i<5;i++)measureSnake();
+const snakeSamples=Array.from({length:31},measureSnake).sort((a,b)=>a-b);
+console.log('snake     ', 'p50', snakeSamples[15].toFixed(4), 'p95', snakeSamples[29].toFixed(4));
