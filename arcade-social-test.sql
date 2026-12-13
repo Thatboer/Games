@@ -140,3 +140,88 @@ begin
  x:=public.boer_arcade_social('shop');
  if (x->'equipped') is distinct from '{}'::jsonb then raise exception 'Cross-account cosmetic leaked';end if;
 end $$;
+
+-- Ranked queue widening, repeat-opponent rating limits and opt-in visibility.
+do $$
+declare
+ a uuid := gen_random_uuid();
+ b uuid := gen_random_uuid();
+ current_match uuid;
+ first_match uuid;
+ x jsonb;
+ a_rating integer;
+ b_rating integer;
+ i integer;
+begin
+ insert into auth.users(id) values(a),(b);
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',a,'role','authenticated')::text,true);
+ perform public.boer_arcade_social('profile');
+ perform set_config('request.jwt.claim.sub',b::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',b,'role','authenticated')::text,true);
+ perform public.boer_arcade_social('profile');
+ insert into arcade_social.ratings(uid,game,rating,played)
+ values(a,'connect',1000,3),(b,'connect',1200,3);
+ if public.boer_arcade_social('leaderboard','{"game":"connect"}') is distinct from '[]'::jsonb then
+  raise exception 'Leaderboard is not private by default';
+ end if;
+ perform public.boer_arcade_social('privacy','{"enabled":true}');
+ x:=public.boer_arcade_social('leaderboard','{"game":"connect"}');
+ if jsonb_array_length(x)<>1 or (x->0->>'rating')::int is distinct from 1200
+    or x->0 ? 'uid' or x->0 ? 'email' then
+  raise exception 'Opt-in leaderboard exposed incorrect entries';
+ end if;
+ perform public.boer_arcade_social('privacy','{"enabled":false}');
+
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',a,'role','authenticated')::text,true);
+ perform public.boer_arcade_social('queue','{"game":"connect"}');
+ perform set_config('request.jwt.claim.sub',b::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',b,'role','authenticated')::text,true);
+ x:=public.boer_arcade_social('queue','{"game":"connect"}');
+ if (x->>'waiting')::boolean is distinct from true then
+  raise exception 'New ranked queue ignored starting skill band';
+ end if;
+ update arcade_social.queue set joined=now()-interval '4 seconds' where uid=a;
+ x:=public.boer_arcade_social('queue','{"game":"connect"}');
+ if (x->>'waiting')::boolean is distinct from true then
+  raise exception 'Ranked queue widened too early';
+ end if;
+ update arcade_social.queue set joined=now()-interval '5 seconds' where uid=a;
+ x:=public.boer_arcade_social('queue','{"game":"connect"}');
+ first_match:=(x->'match'->>'id')::uuid;
+ if first_match is null or (x->'match'->>'rated')::boolean is distinct from true then
+  raise exception 'Skill band failed to widen to include the first rated opponent';
+ end if;
+ for i in 0..1 loop
+  perform set_config('request.jwt.claim.sub',case when i=0 then a::text else b::text end,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',case when i=0 then a else b end,'role','authenticated')::text,true);
+  perform public.boer_arcade_social('move',jsonb_build_object('id',first_match,'rev',i,'index',i));
+ end loop;
+ perform public.boer_arcade_social('resign',jsonb_build_object('id',first_match));
+ select rating into strict a_rating from arcade_social.ratings where uid=a and game='connect';
+ select rating into strict b_rating from arcade_social.ratings where uid=b and game='connect';
+ if not (a_rating>1000 and b_rating<1200) then raise exception 'Rated finish did not change both ratings';end if;
+ perform public.boer_arcade_social('queue','{"game":"connect"}');
+ update arcade_social.queue set joined=now()-interval '30 seconds' where uid=b;
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',a,'role','authenticated')::text,true);
+ x:=public.boer_arcade_social('queue','{"game":"connect"}');
+ current_match:=(x->'match'->>'id')::uuid;
+ if current_match is null or current_match=first_match or (x->'match'->>'rated')::boolean is distinct from false then
+  raise exception 'Immediate repeat ranked opponent was rated';
+ end if;
+ for i in 0..1 loop
+  perform set_config('request.jwt.claim.sub',case when i=0 then b::text else a::text end,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',case when i=0 then b else a end,'role','authenticated')::text,true);
+  perform public.boer_arcade_social('move',jsonb_build_object('id',current_match,'rev',i,'index',i));
+ end loop;
+ perform public.boer_arcade_social('resign',jsonb_build_object('id',current_match));
+ if (select rating from arcade_social.ratings where uid=a and game='connect') is distinct from a_rating
+    or (select rating from arcade_social.ratings where uid=b and game='connect') is distinct from b_rating then
+  raise exception 'Repeat pairing changed ranked ratings';
+ end if;
+ if public.boer_arcade_social('leaderboard','{"game":"connect"}') is distinct from '[]'::jsonb then
+  raise exception 'Leaderboard opt-out not respected';
+ end if;
+end $$;
