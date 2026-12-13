@@ -123,6 +123,29 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   assert.equal(await p.evaluate(read).then(x=>x.offset),0);
   const refreshed=await p.evaluate(()=>{render();const d=document.querySelector('.arcade-three-canvas').dataset;return {count:Number(d.animationCount),offset:Number(d.animationOffset)}});
   assert.deepEqual(refreshed,{count:0,offset:0});
+  const cardTextureRasters=await p.evaluate(()=>{
+   const original=HTMLCanvasElement.prototype.getContext,cosmetic=window.arcadeCosmetic;
+   let count=0;
+   HTMLCanvasElement.prototype.getContext=function(kind,...args){
+    if(kind==='2d'&&this.width===192&&this.height===280)count++;
+    return original.call(this,kind,...args);
+   };
+   try{
+    render();
+    const same=count;
+    window.arcadeCosmetic=kind=>kind==='card'?'card-prism':cosmetic?.(kind);
+    render();
+    const changed=count-same;
+    render();
+    return {same,changed,repeat:count-same-changed};
+   }finally{
+    window.arcadeCosmetic=cosmetic;
+    HTMLCanvasElement.prototype.getContext=original;
+   }
+  });
+  assert.equal(cardTextureRasters.same,0);
+  assert.ok(cardTextureRasters.changed>0);
+  assert.equal(cardTextureRasters.repeat,0);
   // A deterministic, legal hand; the card engine remains responsible for applying the move.
   const placement=await p.evaluate(()=>{
    startLocal('uno','local');

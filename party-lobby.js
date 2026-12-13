@@ -59,6 +59,30 @@ function walkable(x,z,style=defaultRoomStyle()){
  }
  return true
 }
+const LOBBY_HEADING = [[0,-1],[1,0],[0,1],[-1,0]];
+function walkCameraPosition({x,z,heading}, style) {
+ const [dx,dz]=LOBBY_HEADING[heading]||LOBBY_HEADING[0];
+ const distanceMax=2.15, clearance=.08;
+ const free=distance=>{
+  const cx=x-dx*distance, cz=z-dz*distance;
+  return walkable(cx,cz,style)&&walkable(cx+dz*clearance,cz-dx*clearance,style)
+   &&walkable(cx-dz*clearance,cz+dx*clearance,style);
+ };
+ let distance=0;
+ for(let i=1;i<=16;i++){
+  const next=distanceMax*i/16;
+  if(free(next)){distance=next;continue}
+  let edge=next;
+  for(let j=0;j<4;j++){
+   const middle=(distance+edge)/2;
+   if(free(middle))distance=middle;
+   else edge=middle;
+  }
+  distance=Math.max(0,distance-clearance);
+  break;
+ }
+ return {x:x-dx*distance,z:z-dz*distance};
+}
 function cleanPose(p,style){
  if(!p||!Number.isInteger(p.heading)||p.heading<0||p.heading>3||!POSE_OUTFITS.includes(p.outfit??'seat')||!walkable(p.x,p.z,style))return null;
  return {x:p.x,z:p.z,heading:p.heading,outfit:p.outfit??'seat'}
@@ -142,5 +166,5 @@ function spectatorSummary(state, active, draw) {
   .map(player => active[player - 1]) : [];
  return cleanSpectatorSummary({board, turn, winners, draw: Boolean(draw)}, state.id, active);
 }
-return {create,validSnapshot,spectatorSummary,cleanSpectatorSummary,CAP,cleanName,APPEARANCE,ROOM_STYLE,defaultAppearance,cleanAppearance,defaultRoomStyle,cleanRoomStyle,ROOM_PRESETS,furnitureX,cleanSlots,ROOM_NAMES,spawnPose,roomAt,walkable,cleanPose,moveAllowed,doorDestination};
+return {create,validSnapshot,spectatorSummary,cleanSpectatorSummary,CAP,cleanName,APPEARANCE,ROOM_STYLE,defaultAppearance,cleanAppearance,defaultRoomStyle,cleanRoomStyle,ROOM_PRESETS,furnitureX,cleanSlots,ROOM_NAMES,spawnPose,roomAt,walkable,walkCameraPosition,cleanPose,moveAllowed,doorDestination};
 })();if(typeof module!=='undefined')module.exports=PartyLobby;

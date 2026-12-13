@@ -114,7 +114,7 @@ async function profile(g){
  const privacy=panel('Privacy settings','Your recent activity and friend-only party invitations are off by default. No public messaging or real names.');
  const presence=el('input'),invites=el('input');presence.type=invites.type='checkbox';presence.checked=p.presence===true;invites.checked=p.partyInvites===true;
  const presenceLabel=el('label','Show recent activity to friends'),inviteLabel=el('label','Allow party invitations from friends');presenceLabel.prepend(presence);inviteLabel.prepend(invites);
- privacy.append(presenceLabel,inviteLabel,btn('Save privacy settings',()=>run(async gen=>{await req('social_privacy',{presence:presence.checked,partyInvites:invites.checked});await profile(gen);message('Privacy saved.')})));body.append(privacy);
+ privacy.append(presenceLabel,inviteLabel,btn('Save privacy settings',()=>run(async gen=>{await req('social_privacy',{presence:presence.checked,partyInvites:invites.checked});await profile(gen);if(live(gen))message('Privacy saved.')})));body.append(privacy);
  const history=panel('Recent online matches');if(!h.length)history.append(el('p','No completed ranked matches.'));
  for(const m of h){
   const details=el('details',undefined,'social-history-entry');details.append(el('summary',labels[m.game]+' · '+(m.winner===3?'Draw':m.winner===m.seat?'Win':'Loss')+' · '+(m.rated?(m.delta>=0?'+':'')+m.delta+' rating':'Unrated')));

@@ -130,3 +130,16 @@ test('all eight group snapshots accept real public states and reject malformed f
  const draw=G.fresh('groupDraw',2);draw.round='draw';const v=G.view(draw,2);assert.equal(G.validView({...v,word:'apple'},2),false);
  const mem=G.fresh('memory',2);mem.round='memory';assert.equal(G.validView({...G.view(mem,2),cards:mem.cards},2),false)
 });
+
+test('following camera clears the room edge, doorway sides and configured furniture', () => {
+ const mainEdge = L.walkCameraPosition({x: 0, z: 2.55, heading: 0}, L.defaultRoomStyle());
+ assert.ok(mainEdge.z >= 2.55 && mainEdge.z < 2.65);
+ const openDoor = L.walkCameraPosition({x: .75, z: -2.9, heading: 2}, L.defaultRoomStyle());
+ assert.ok(openDoor.z < -4.9, 'follow camera uses the open part of the doorway');
+ const doorJamb = L.walkCameraPosition({x: 1.02, z: -2.9, heading: 2}, L.defaultRoomStyle());
+ assert.ok(doorJamb.z > -3.16, 'camera shoulders clear the edge of the doorway');
+ const sofa = {...L.defaultRoomStyle(), lounge: 'sofa', furniture: 'right'};
+ const nearSofa = L.walkCameraPosition({x: 2.55, z: -7.4, heading: 2}, sofa);
+ assert.ok(nearSofa.z < -7.4 && nearSofa.z > -7.65);
+ assert.ok(L.walkable(nearSofa.x, nearSofa.z, sofa));
+});

@@ -29,7 +29,7 @@ function label(){
 function begin(s){if(active?.id==='battleship'&&active.coordInputs?.every(e=>e.isConnected)){const [r,c]=active.coordInputs;active.coordIndex=Number(r.value)*10+Number(c.value)}toggle.hidden=!s||!supported.has(s.id);label();if(!s||!supported.has(s.id)||!preferred||failed||active&&active.id!==s.id)dispose()}
 function dispose(){
  const a=active;active=null;if(!a)return;
- cancelAnimationFrame(a.frame);cancelAnimationFrame(a.autoFrame||0);cancelCamera(a);stopMovement(a);a.observer?.disconnect();clearWorld(a);
+ cancelAnimationFrame(a.frame);cancelAnimationFrame(a.autoFrame||0);cancelCamera(a);stopMovement(a);a.observer?.disconnect();clearWorld(a);trimCardTextures(a,0);
  if(a.arena){a.arena.layout.remove();if(a.arena.source)a.arena.source.hidden=false}
  a.key.shadow.dispose();a.renderer.dispose();a.renderer.forceContextLoss();a.canvas.remove();
 }
@@ -42,7 +42,7 @@ function clearWorld(a){
   if (!object.material) return;
   for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
    materials.add(material);
-   if (material.map) textures.add(material.map);
+   if (material.map && !material.map.userData?.boerCardFace) textures.add(material.map);
   }
  });
  for (const geometry of geometries) geometry.dispose();
@@ -106,7 +106,7 @@ function pick(a,m,value){m.userData.pick=value;a.targets.push(m);return m}
 function setup(id,round){
  if(!T){ensure();return null}
  if(!active||active.id!==id){dispose();active=makeActive(id)}
- const a=active;cancelAnimationFrame(a.frame);cancelAnimationFrame(a.autoFrame||0);cancelCamera(a);stopMovement(a);a.observer?.disconnect();clearWorld(a);
+ const a=active;cancelAnimationFrame(a.frame);cancelAnimationFrame(a.autoFrame||0);cancelCamera(a);stopMovement(a);a.observer?.disconnect();clearWorld(a);trimCardTextures(a,32);
  if(a.round!==round){a.previous=null;a.round=round;a.unoPresentation=null}
  a.world=new T.Group();a.scene.add(a.world);a.targets=[];a.animations=[];a.boxes=new Map();a.click=null;a.onResize=null;a.avatars=null;return a
 }
@@ -211,9 +211,8 @@ function fit(a){
   const dir=[0,Math.PI/2,Math.PI,-Math.PI/2][heading],dx=Math.sin(dir),dz=-Math.cos(dir);
   const cam=a.walkCamera;cam.aspect=aspect;cam.updateProjectionMatrix();
   if(a.walkMode===1){
-   let distance=2.15;
-   for(let d=.2;d<=2.15;d+=.2){const cx=x-dx*d,cz=z-dz*d;if(!PartyLobby.walkable(cx,cz,a.roomStyle)){distance=Math.max(.24,d-.2);break}}
-   cam.position.set(Math.max(-4.55,Math.min(4.55,x-dx*distance)),2.1,Math.max(-8.65,Math.min(2.65,z-dz*distance)));cam.lookAt(x+dx*1.7,.33,z+dz*1.7)
+   const cameraPosition=PartyLobby.walkCameraPosition({x,z,heading},a.roomStyle);
+   cam.position.set(cameraPosition.x,2.1,cameraPosition.z);cam.lookAt(x+dx*1.7,.33,z+dz*1.7)
   }
   else{cam.position.set(x,1.15,z);cam.lookAt(x+dx,1.06,z+dz)}
   cam.updateMatrixWorld(true);a.viewCamera=cam;paint(a,cam);return
@@ -456,18 +455,40 @@ function strategy(root,s,flat){
   attach(a,root,layout,stage)
  }catch(e){console.warn('3D strategy board unavailable',e);fallback()}
 }
-function card(a,x,z,y,color,label,angle=0,back=false){
- const m=material(color,.55,.05),base=box(a,1.15,.085,1.7,x,y,z,m);base.rotation.y=angle;
+function trimCardTextures(a, keep) {
+ const cache=a.cardTextures;
+ while(cache&&cache.size>keep){
+  const [key,texture]=cache.entries().next().value;
+  cache.delete(key);
+  texture.dispose();
+ }
+}
+function cardTexture(a,color,label,back) {
+ const cardStyle=window.arcadeCosmetic?.('card');
+ const cache=a.cardTextures||(a.cardTextures=new Map());
+ const key=JSON.stringify([cardStyle,color,label,back]),cached=cache.get(key);
+ if(cached){
+  cache.delete(key);
+  cache.set(key,cached);
+  return cached;
+ }
  const c=document.createElement('canvas');c.width=192;c.height=280;const ctx=c.getContext('2d');
  ctx.fillStyle=back?'#171225':'#fff';ctx.fillRect(0,0,192,280);
  ctx.fillStyle='#'+new T.Color(color).getHexString();ctx.fillRect(8,8,176,264);
  const sheen=ctx.createLinearGradient(8,8,184,272);sheen.addColorStop(0,'rgba(255,255,255,.18)');sheen.addColorStop(.45,'rgba(255,255,255,0)');sheen.addColorStop(1,'rgba(0,0,0,.28)');ctx.fillStyle=sheen;ctx.fillRect(8,8,176,264);ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;ctx.strokeRect(13,13,166,254);
- const cardStyle=window.arcadeCosmetic?.('card');if(cardStyle==='card-prism'){const foil=ctx.createLinearGradient(0,0,192,280);foil.addColorStop(0,'#aaffff44');foil.addColorStop(.45,'#ffffff00');foil.addColorStop(.8,'#ffbaff55');ctx.fillStyle=foil;ctx.fillRect(8,8,176,264)}else if(cardStyle==='card-classic'){ctx.strokeStyle='#ffffffdd';ctx.lineWidth=5;ctx.strokeRect(18,18,156,244)}
+ if(cardStyle==='card-prism'){const foil=ctx.createLinearGradient(0,0,192,280);foil.addColorStop(0,'#aaffff44');foil.addColorStop(.45,'#ffffff00');foil.addColorStop(.8,'#ffbaff55');ctx.fillStyle=foil;ctx.fillRect(8,8,176,264)}else if(cardStyle==='card-classic'){ctx.strokeStyle='#ffffffdd';ctx.lineWidth=5;ctx.strokeRect(18,18,156,244)}
  for(let i=0;i<5;i++){ctx.strokeStyle='rgba(255,255,255,.13)';ctx.beginPath();ctx.moveTo(15,46+i*12);ctx.lineTo(46+i*12,15);ctx.stroke();ctx.beginPath();ctx.moveTo(177,234-i*12);ctx.lineTo(146-i*12,265);ctx.stroke()}
  ctx.save();ctx.translate(96,140);ctx.rotate(-.28);ctx.fillStyle=back?'#25173e':'rgba(20,15,30,.28)';ctx.beginPath();ctx.ellipse(0,0,64,102,0,0,Math.PI*2);ctx.fill();ctx.restore();
  ctx.fillStyle=back?'#cbb1ff':'#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 60px sans-serif';ctx.fillText(String(label).slice(0,5),96,140,150);
  if(!back){ctx.font='bold 24px sans-serif';ctx.textAlign='left';ctx.fillText(String(label).slice(0,4),15,28,95);ctx.save();ctx.translate(177,252);ctx.rotate(Math.PI);ctx.fillText(String(label).slice(0,4),0,0,95);ctx.restore()}
  const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;
+ texture.userData.boerCardFace=true;
+ cache.set(key,texture);
+ return texture;
+}
+function card(a,x,z,y,color,label,angle=0,back=false){
+ const m=material(color,.55,.05),base=box(a,1.15,.085,1.7,x,y,z,m);base.rotation.y=angle;
+ const texture=cardTexture(a,color,label,back);
  const face=mesh(a,new T.PlaneGeometry(1.12,1.66),new T.MeshBasicMaterial({map:texture}),x,y+.046,z);face.rotation.x=-Math.PI/2;face.rotateZ(angle);
  const pivot=new T.Group();a.world.add(pivot);pivot.add(base,face);
  return base

@@ -186,7 +186,7 @@ function graphicsHarness() {
   const window = eventTarget({matchMedia: () => ({matches: false})});
   const source = fs.readFileSync(path.join(__dirname, 'arcade-3d.js'), 'utf8').replace(
     'window.arcade3D={arena',
-    'window.graphicsTest = {clearWorld, paint, holdMovement, setActive: value => { active = value; }};\nwindow.arcade3D={arena'
+    'window.graphicsTest = {clearWorld, trimCardTextures, paint, holdMovement, setActive: value => { active = value; }};\nwindow.arcade3D={arena'
   );
   vm.runInNewContext(source, {
     document, window, threeGames: [],
@@ -279,4 +279,21 @@ test('lobby touch controls move immediately, repeat while held and preserve keyb
   document.hidden = true;
   button.emit('pointerdown', touch);
   assert.equal(moves, 5);
+});
+
+test('cached UNO faces survive scene refresh and evict before the cache grows', () => {
+  const {clearWorld, trimCardTextures} = graphicsHarness();
+  const disposed = [];
+  const cached = id => ({userData: {boerCardFace: true}, dispose() { disposed.push(id); }});
+  const first = cached('first'), current = cached('current');
+  const cache = new Map([['first', first], ['current', current]]);
+  const world = {traverse(visitor) { visitor({material: {map: current, dispose() { disposed.push('material'); }}}); }};
+  const active = {world, scene: {remove() {}}, cardTextures: cache};
+  clearWorld(active);
+  assert.deepEqual(disposed, ['material']);
+  trimCardTextures(active, 1);
+  assert.deepEqual(disposed, ['material', 'first']);
+  assert.equal(cache.get('current'), current);
+  trimCardTextures(active, 0);
+  assert.deepEqual(disposed, ['material', 'first', 'current']);
 });
