@@ -1,49 +1,50 @@
 # Boer Arcade 4.0 development checkpoint
 
-**148/237 verified (62.4%).** Started from 98/237 (41.4%) and verified 50 more items. 89 checklist items are still open. All work is on `arcade-3d` in [draft PR #2](https://github.com/Thatboer/Games/pull/2).
+**172/237 verified (72.6%).** Progress moved from 98/237 (41.4%) to 172/237. 74 more items are verified, and 65 are open. Changes are on `arcade-3d` in [draft PR #2](https://github.com/Thatboer/Games/pull/2).
 
 ## Verified phase totals
 
 | Phase | Verified | Completion |
 | --- | ---: | ---: |
 | 1 — Existing system audit | 6/11 | 54.5% |
-| 2 — Professional visual overhaul | 10/14 | 71.4% |
-| 3 — Advanced 3D graphics | 15/18 | 83.3% |
-| 4 — Immersive multiplayer world | 13/16 | 81.3% |
+| 2 — Professional visual overhaul | 11/14 | 78.6% |
+| 3 — Advanced 3D graphics | 17/18 | 94.4% |
+| 4 — Immersive multiplayer world | 15/16 | 93.8% |
 | 5 — Avatar customization | 12/12 | 100.0% |
 | 6 — Personalized arcade rooms | 12/12 | 100.0% |
-| 7 — Item shop and progression | 6/17 | 35.3% |
-| 8 — Social features | 6/11 | 54.5% |
+| 7 — Item shop and progression | 16/17 | 94.1% |
+| 8 — Social features | 8/11 | 72.7% |
 | 9 — Competitive gameplay | 8/12 | 66.7% |
 | 10 — Advanced AI opponents | 11/15 | 73.3% |
 | 11 — Additional games | 12/12 | 100.0% |
 | 12 — Multiplayer reliability | 6/15 | 40.0% |
 | 13 — Installable application | 7/11 | 63.6% |
-| 14 — Performance optimization | 2/15 | 13.3% |
+| 14 — Performance optimization | 6/15 | 40.0% |
 | 15 — Security | 1/14 | 7.1% |
-| 16 — Complete quality assurance | 13/19 | 68.4% |
-| 17 — Release preparation | 8/13 | 61.5% |
+| 16 — Complete quality assurance | 15/19 | 78.9% |
+| 17 — Release preparation | 9/13 | 69.2% |
 
-## Delivered in this checkpoint
+## Implemented and verified
 
-- Fixed PostgreSQL procedural syntax and outdated profile expectations. Tested all eight server cosmetic categories for exact prices, unowned rejection, repeated buys, private equipment and free reset items.
-- Verified private invitations and activity controls, blocking, private report creation, separate casual matchmaking, skill-band widening, replay logs, unrated consent rematches, opt-in leaderboards and repeat-opponent rating limits.
-- Fixed the queue race when leaving matchmaking and verified it with a delayed real-browser mock RPC.
-- Fixed 3D avatar walking and GPU resource cleanup, disabled hidden-tab draws, improved touch movement and fullscreen controls, and tightened audio lifecycle handling.
-- Added public live Classic and Connect Four spectator boards plus round status. Player-only cards, ships, clues and picks stay out of spectator messages.
-- Verified upgraded Hard and Expert strategy behavior, legal moves, immediate chess mates, Connect Four tactics and public-information Battleship.
-- Replaced an unbounded Mahjong solver test with a capped, solution-preserving top-down search. Added a 4.0 changelog, staging and rollback guidance.
+- Fixed the invalid PostgreSQL test block and profile progression assertions. Clean and previous-schema PostgreSQL jobs passed. Two concurrent authenticated requests claimed one daily reward and bought one cosmetic for the correct server price. The final wallet retained 50 coins and one unlock.
+- Verified eight equipment categories in isolated PostgreSQL and Chromium. The wallet rejects unpaid equipment and duplicate charges. Added level tiers and progression assertions.
+- Verified one-use friend invitations, opt-in recent activity with expiration, private party invitations, blocking, private reports, casual and ranked isolation, widening skill bands, opt-in leaderboards, repeat-match rating limits, consent rematches and move-by-move replay.
+- Fixed matchmaking cancellation while a queue write was in flight. Scoped social responses to the active view and corrected a stale privacy confirmation after changing tabs.
+- Added live, read-only party spectator boards for Classic and Connect Four and public round status for other games. Hidden cards, fleets and secret choices stay out of spectator data. Skipped identical spectator packets, with a browser assertion covering 20 repeated snapshots.
+- Added reduced-motion-aware party transitions, faster touch controls, better camera collision, audio lifecycle cleanup, native fullscreen on supported browsers, hidden-tab render suspension, and game ticks that stop when no match is playable.
+- Reused rendered card textures across equivalent 3D UNO frames and bounded the cache. Released old instance buffers and verified real 3D UNO refresh avoids rerasterizing unchanged card faces.
+- Verified upgraded Expert and Hard strategy decisions. Reduced Snake opponent CPU work while preserving 72 seeded decisions across Easy, Medium and Hard. The bounded Mahjong test verified eight solvable boards without a long search.
 
-## Tests and screenshots
+## Test and screenshot evidence
 
-- [Last fully verified implementation and SQL run](https://github.com/Thatboer/Games/actions/runs/49044104455) at [b55bdb4](https://github.com/Thatboer/Games/commit/b55bdb4f3ca953bc67a38f73a105e14925184854) passed **152 unit tests**, zero failures. It passed the full browser suite, six-tab mock party including spectator controls, 15 main and eight party games, 12 offline games, software WebGL at four viewports, and clean and prior-schema PostgreSQL.
-- Windows / Node 26.14.0 locally passed **61 tests** across profile/auth, media and movement, party and spectator state, UNO, puzzles and legacy rules. Browser runtime and networked integration were covered by CI.
-- [Screenshots from the verified implementation](https://github.com/Thatboer/Games/actions/runs/49044104455/artifacts/16646710890) include boards, mobile and desktop, the 3D party and the connected lounge.
-- Follow-up coverage for duplicate spectator packets, eight equipment controls, and real Web Audio is in [run 49044362001](https://github.com/Thatboer/Games/actions/runs/49044362001). The new motion-aware match transition and concurrent-wallet test are pending in the next development run.
+- [Latest fully verified implementation](https://github.com/Thatboer/Games/actions/runs/49045606736) at [a0c3123](https://github.com/Thatboer/Games/commit/a0c31233c81899d82d9f88fe13e39248e01ae293) passed **156 unit tests**, the full browser and WebGL suites, 15 main games, eight party variants, 12 offline games, six mock network clients, both isolated database jobs and the locked npm package audit. The locked audit reported zero vulnerabilities.
+- [Current verified screenshots](https://github.com/Thatboer/Games/actions/runs/49045606736/artifacts/16647540448) include 3D games, mobile and desktop, the party spectator board, and the connected lounge. Browsers ran at 1440×900, 390×844, 320×740 and 844×390 for 3D.
+- Windows / Node 26.14.0 locally passed **63 ordinary regression tests**, plus three targeted UI and three targeted bot tests that do not use the Chess dependency. Playwright and PostgreSQL verification used CI because the Windows environment lacked those dependencies and could not resolve the registry.
+- [d0b2026](https://github.com/Thatboer/Games/commit/d0b20266fa7a9989d798de05aae75b1b8dc9a7e0) adds immediate manual reconnect, additional 3D board themes, and an audit of npm-resolved browser CDN dependencies. Those follow-up browser tests and runtime audit are pending on the implementation commit.
 
-## Local CPU benchmark
+## CPU benchmarks
 
-Windows x64, Node 26.14.0. Each number uses 31 Hard opening moves after five warmups. Every sampled move was accepted by the engine. Chess was omitted locally because the package registry was inaccessible. This measures CPU time and does not represent frame rate.
+Windows x64, Node 26.14.0. The Hard opening benchmark used 31 samples after five warmups. Moves had to be accepted by the engine. Chess was excluded from Windows measurements because the package registry was inaccessible.
 
 | Game | Median | p95 |
 | --- | ---: | ---: |
@@ -54,11 +55,32 @@ Windows x64, Node 26.14.0. Each number uses 31 Hard opening moves after five war
 | Reversi | 0.33 ms | 0.52 ms |
 | Golf | 0.20 ms | 0.96 ms |
 
-Mahjong's eight-seed solvability check took about 41 ms locally after bounding its search. The original test was stopped after running for multiple minutes on the PC.
+| Local regression benchmark | Before | After |
+| --- | ---: | ---: |
+| Snake move median | 0.2608 ms | 0.0156 ms |
+| Snake move p95 | 0.2774 ms | 0.0174 ms |
+| Eight seeded Mahjong boards | Stopped after several minutes | ~41 ms |
 
-## Outstanding work
+Snake measurements averaged 120 decisions per sample across 31 batches. Software WebGL validates rendering, while physical GPU, mobile installation, battery and network benchmarks remain open.
 
-Real cross-network peer testing, live staging authentication, physical-device installation and performance, operational report review, tournaments, and final release checks remain open. See the exact unchecked items below. There was no merge, production deployment, or production Supabase work.
+## Implementation commits
+
+- [fdaa341](https://github.com/Thatboer/Games/commit/fdaa341ba8e0048cd460dbcb9939e89ba6dead7e) repaired SQL and profile tests.
+- [870d3f4](https://github.com/Thatboer/Games/commit/870d3f4205582f1afb19568767e8379696f0fe29) fixed queue cancellation, 3D teardown, fullscreen and audio.
+- [9c76410](https://github.com/Thatboer/Games/commit/9c764105e3405d6e2b691af7a2f97cca1038a97a) improved lobby touch input and repaired the event harness.
+- [0285b54](https://github.com/Thatboer/Games/commit/0285b54784f62c4d3f7c41189114ec4bbb29465c) added live spectator boards.
+- [b55bdb4](https://github.com/Thatboer/Games/commit/b55bdb4f3ca953bc67a38f73a105e14925184854) tested ranked widening, repeat pairing and leaderboard privacy.
+- [394a9ea](https://github.com/Thatboer/Games/commit/394a9ea913ed2cba74881e8c93a3fc12a30d4ba1) deduplicated spectator traffic and expanded browser coverage for eight equipment categories and actual Web Audio.
+- [31e1a8b](https://github.com/Thatboer/Games/commit/31e1a8b418bc4671171a623311da67fe185e19d4) added match transitions, concurrent wallet verification and release documentation.
+- [497d1a0](https://github.com/Thatboer/Games/commit/497d1a00f130eaea3aa6945d04244c5eb828dbe2) stopped idle match timers.
+- [93a1ea5](https://github.com/Thatboer/Games/commit/93a1ea5402f88bd37beb0e8e28d71de12bcffba0) added presence and invite regression coverage and scoped social callbacks.
+- [e47cb2d](https://github.com/Thatboer/Games/commit/e47cb2d2f157f2800f823b701b853c42c83f2b38) fixed the stale toast, reused 3D UNO textures and improved camera collision.
+- [a0c3123](https://github.com/Thatboer/Games/commit/a0c31233c81899d82d9f88fe13e39248e01ae293) optimized Snake AI and added the lockfile audit.
+- [d0b2026](https://github.com/Thatboer/Games/commit/d0b20266fa7a9989d798de05aae75b1b8dc9a7e0) added manual reconnect, more 3D board styles and a browser dependency audit.
+
+## Open work
+
+Real cross-network multiplayer, live staging auth, physical platform testing, moderation operations, tournaments, full security review, and final release verification remain open. Production Pages, main, Windows settings and production Supabase received no changes.
 
 ### 1 — Existing system audit
 
@@ -73,39 +95,22 @@ Real cross-network peer testing, live staging authentication, physical-device in
 - Redesign the homepage
 - Create consistent loading screens
 - Remove inconsistent or unfinished visual elements
-- Avoid emojis in the interface
 
 ### 3 — Advanced 3D graphics
 
 - Improve all 23 existing game experiences
-- Add improved sound effects
-- Add optional ambient music
 
 ### 4 — Immersive multiplayer world
 
-- Improve camera collision
 - Add game invitations inside the lobby
-- Add smooth transitions into matches
 
 ### 7 — Item shop and progression
 
-- Add avatar clothing
-- Add table finishes
-- Add board themes
-- Add card themes
-- Add room decorations
-- Add profile backgrounds
-- Add player titles
-- Add victory animations
-- Expand player levels
 - Improve XP balancing
-- Prevent currency duplication
 
 ### 8 — Social features
 
 - Improve friend lists
-- Add private friend invitations
-- Add online presence controls
 - Add moderation controls
 - Protect personal information
 
@@ -145,17 +150,13 @@ Real cross-network peer testing, live staging authentication, physical-device in
 ### 14 — Performance optimization
 
 - Optimize GPU usage
-- Optimize CPU usage
 - Optimize memory usage
 - Optimize asset loading
-- Optimize network traffic
 - Implement geometry instancing where beneficial
 - Implement texture compression where appropriate
 - Improve adaptive resolution
 - Improve Low, Medium, High and Ultra presets
 - Prevent memory leaks
-- Release unused graphics resources
-- Reduce background resource use
 - Compare against the original baseline
 
 ### 15 — Security
@@ -177,8 +178,6 @@ Real cross-network peer testing, live staging authentication, physical-device in
 ### 16 — Complete quality assurance
 
 - Test every difficulty
-- Test multiplayer modes
-- Test all cosmetic categories
 - Test account creation and authentication
 - Test keyboard accessibility
 - Fix regressions
@@ -189,7 +188,6 @@ Real cross-network peer testing, live staging authentication, physical-device in
 - Remove unused code
 - Remove abandoned prototypes
 - Remove unnecessary dependencies
-- Update draft PR #2
 
 ## Previous checkpoint
 

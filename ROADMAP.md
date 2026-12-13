@@ -2,7 +2,7 @@
 
 Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free components and earned cosmetic currency. Test each change before checking it off. Keep credentials, production data, and deployment outside development.
 
-Current checkpoint: **148/237 verified (62.4%)**. Unit, browser, software WebGL, and both isolated PostgreSQL suites passed at `b55bdb4`. See [FINAL_REPORT.md](FINAL_REPORT.md) for current verification and scope.
+Current checkpoint: **172/237 verified (72.6%)**. Full unit, browser, software WebGL, isolated PostgreSQL and locked dependency checks last passed at `a0c3123`. Follow-up checks and the exact remaining work are in [FINAL_REPORT.md](FINAL_REPORT.md).
 
 ## Phase 1 — Existing system audit
 
@@ -33,7 +33,7 @@ Current checkpoint: **148/237 verified (62.4%)**. Unit, browser, software WebGL,
 - [x] Eliminate unnecessary scrolling during gameplay
 - [x] Maintain Electric Violet (#8F00FF) and premium black styling
 - [x] Preserve Boer branding
-- [ ] Avoid emojis in the interface
+- [x] Avoid emojis in the interface
 
 ## Phase 3 — Advanced 3D graphics
 
@@ -52,8 +52,8 @@ Current checkpoint: **148/237 verified (62.4%)**. Unit, browser, software WebGL,
 - [x] Add smooth camera transitions
 - [x] Add optional particle effects
 - [x] Add victory animations
-- [ ] Add improved sound effects
-- [ ] Add optional ambient music
+- [x] Add improved sound effects
+- [x] Add optional ambient music
 - [x] Preserve accessible 2D alternatives
 
 ## Phase 4 — Immersive multiplayer world
@@ -67,11 +67,11 @@ Current checkpoint: **148/237 verified (62.4%)**. Unit, browser, software WebGL,
 - [x] Add lounge areas
 - [x] Improve avatar movement
 - [x] Add walking and sitting animations
-- [ ] Improve camera collision
+- [x] Improve camera collision
 - [x] Add avatar collision
 - [x] Improve mobile movement controls
 - [ ] Add game invitations inside the lobby
-- [ ] Add smooth transitions into matches
+- [x] Add smooth transitions into matches
 - [x] Improve spectator experiences
 - [x] Synchronize multiplayer interactions
 
@@ -110,27 +110,27 @@ Current checkpoint: **148/237 verified (62.4%)**. Unit, browser, software WebGL,
 - [x] Improve the existing cosmetic shop
 - [x] Improve inventory management
 - [x] Add cosmetic previews
-- [ ] Add avatar clothing
-- [ ] Add table finishes
-- [ ] Add board themes
-- [ ] Add card themes
-- [ ] Add room decorations
-- [ ] Add profile backgrounds
-- [ ] Add player titles
-- [ ] Add victory animations
+- [x] Add avatar clothing
+- [x] Add table finishes
+- [x] Add board themes
+- [x] Add card themes
+- [x] Add room decorations
+- [x] Add profile backgrounds
+- [x] Add player titles
+- [x] Add victory animations
 - [x] Expand achievements
-- [ ] Expand player levels
+- [x] Expand player levels
 - [ ] Improve XP balancing
 - [x] Add optional daily free rewards without missed-day penalties
-- [ ] Prevent currency duplication
+- [x] Prevent currency duplication
 - [x] Prevent unauthorized purchases
 
 ## Phase 8 — Social features
 
 - [x] Improve player profiles
 - [ ] Improve friend lists
-- [ ] Add private friend invitations
-- [ ] Add online presence controls
+- [x] Add private friend invitations
+- [x] Add online presence controls
 - [x] Add private party invitations
 - [x] Add privacy settings
 - [x] Add blocking functionality
@@ -222,18 +222,18 @@ Current checkpoint: **148/237 verified (62.4%)**. Unit, browser, software WebGL,
 ## Phase 14 — Performance optimization
 
 - [ ] Optimize GPU usage
-- [ ] Optimize CPU usage
+- [x] Optimize CPU usage
 - [ ] Optimize memory usage
 - [ ] Optimize asset loading
-- [ ] Optimize network traffic
+- [x] Optimize network traffic
 - [ ] Implement geometry instancing where beneficial
 - [ ] Implement texture compression where appropriate
 - [ ] Improve adaptive resolution
 - [x] Add automatic graphics quality
 - [ ] Improve Low, Medium, High and Ultra presets
 - [ ] Prevent memory leaks
-- [ ] Release unused graphics resources
-- [ ] Reduce background resource use
+- [x] Release unused graphics resources
+- [x] Reduce background resource use
 - [x] Preserve reduced-motion settings
 - [ ] Compare against the original baseline
 
@@ -262,9 +262,9 @@ Current checkpoint: **148/237 verified (62.4%)**. Unit, browser, software WebGL,
 - [x] Run every WebGL test
 - [x] Test every game
 - [ ] Test every difficulty
-- [ ] Test multiplayer modes
+- [x] Test multiplayer modes
 - [x] Test all graphics presets
-- [ ] Test all cosmetic categories
+- [x] Test all cosmetic categories
 - [x] Test database transactions
 - [ ] Test account creation and authentication
 - [x] Test mobile portrait
@@ -289,7 +289,7 @@ Current checkpoint: **148/237 verified (62.4%)**. Unit, browser, software WebGL,
 - [x] Prepare rollback instructions
 - [x] Prepare deployment instructions
 - [x] Verify GitHub Actions results
-- [ ] Update draft PR #2
+- [x] Update draft PR #2
 - [x] Confirm production remains unchanged
 
 ## Checkpoint for the next development session
