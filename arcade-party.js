@@ -4,12 +4,16 @@
 const group=PartyGames, choices={...A.names,...group.names};
 let handshakeTimer=0,joinDenied=false;
 let spectator=null;
+let spectatorPackets=new WeakMap();
 let net=null,model=null,info=null,pauseAt=0,seat=0,secret='',wires=new Map(),guestWire=null,code='',epoch=0,connected=false,botClock=0,tickClock=0,partyRounds=0,partyWins=[],partyDraws=0,guestRetry=0,retryTimer=0,actionSequence=0,drawBotClock=0,lastRound=null,soundedRound=null;
 const $p=id=>document.getElementById(id), actor=()=>info?.active.indexOf(seat)+1||0;
 const online=()=>connected;
 const paused=()=>!!info&&info.phase==='game'&&info.active.some(n=>!info.seats.some(s=>s.seat===n&&s.online));
 const canPlay=()=>online()&&!paused()&&actor()>0;
-const safeSend=(c,d)=>{try{if(c?.open)c.send(d)}catch{}};
+const safeSend=(c,d)=>{
+ try{if(c?.open){c.send(d);return true}}catch{}
+ return false
+};
 const storage={get(k){try{return sessionStorage.getItem(k)||''}catch{return ''}},set(k,v){try{sessionStorage.setItem(k,v)}catch{}}};
 const poses=new Map(),seenCards=new Map();
 const cosmeticStorage={
@@ -84,7 +88,7 @@ const capacity=id=>id==='uno'?6:group.has(id)?group.limit(id):2;
 const required=id=>group.has(id)?group.min(id):2;
 function setMessage(t){msg(t)}
 function close(){
- window.arcadeClearPartyInvite?.();pauseAt=0;spectator=null;clearTimeout(handshakeTimer);handshakeTimer=0;joinDenied=false;clearTimeout(retryTimer);retryTimer=0;epoch++;const old=net;net=null;wires.clear();poses.clear();guestWire=null;model=null;info=null;seat=0;secret='';connected=false;guestRetry=0;code='';lastRound=null;soundedRound=null;
+ window.arcadeClearPartyInvite?.();pauseAt=0;spectator=null;spectatorPackets=new WeakMap();clearTimeout(handshakeTimer);handshakeTimer=0;joinDenied=false;clearTimeout(retryTimer);retryTimer=0;epoch++;const old=net;net=null;wires.clear();poses.clear();guestWire=null;model=null;info=null;seat=0;secret='';connected=false;guestRetry=0;code='';lastRound=null;soundedRound=null;
  if(old)try{old.destroy()}catch{}
  const exit=$p('partyExit');if(exit)exit.hidden=true;
  const back=$p('back');if(back){back.textContent='All games';back.disabled=false}
@@ -195,10 +199,15 @@ function sendSeat(n,c){
  const player=model.actor(n),playing=info.phase==='game'&&state;
  const game=playing&&player>0?view(state,player):null;
  const summary=playing&&player===0?PartyLobby.spectatorSummary(state,info.active,drawn(state)):undefined;
- safeSend(c,{type:'snapshot',info,s:game,spectator:summary,poses:info.phase==='lobby'?Object.fromEntries(poses):undefined,
-  session,wins:partyWins,rounds:partyRounds,draws:partyDraws})
+ // Position-only game ticks do not change the read-only spectator panel.
+ const signature=summary?JSON.stringify([state.round,summary]):null;
+ if(signature!==null&&spectatorPackets.get(c)===signature)return;
+ const sent=safeSend(c,{type:'snapshot',info,s:game,spectator:summary,poses:info.phase==='lobby'?Object.fromEntries(poses):undefined,
+  session,wins:partyWins,rounds:partyRounds,draws:partyDraws});
+ if(sent&&signature!==null)spectatorPackets.set(c,signature);
+ else spectatorPackets.delete(c)
 }
-function publish(){if(!model)return;snapshot();if(model.paused()){if(!pauseAt)pauseAt=Date.now()}else if(pauseAt){const elapsed=Date.now()-pauseAt;pauseAt=0;if(state&&!state.winner){for(const key of ['goAt','started','deadline','revealUntil'])if(Number.isFinite(state[key])&&state[key]>0)state[key]+=elapsed}}if(info.phase==='lobby'){shown=null;state=null;render();for(const [n,c] of wires)sendSeat(n,c)}else sync()}
+function publish(){if(!model)return;spectatorPackets=new WeakMap();snapshot();if(model.paused()){if(!pauseAt)pauseAt=Date.now()}else if(pauseAt){const elapsed=Date.now()-pauseAt;pauseAt=0;if(state&&!state.winner){for(const key of ['goAt','started','deadline','revealUntil'])if(Number.isFinite(state[key])&&state[key]>0)state[key]+=elapsed}}if(info.phase==='lobby'){shown=null;state=null;render();for(const [n,c] of wires)sendSeat(n,c)}else sync()}
 function view(s,p){return group.has(s.id)?group.view(s,p):A.view(s,p)}
 function apply(s,p,m){return group.has(s.id)?group.apply(s,p,m):A.apply(s,p,m)}
 function drawn(s){return s.id==='uno'?s.drawGame||s.winner===-1||(s.players===2&&s.winner===3):group.has(s.id)?s.drawGame||s.winner===-1:s.winner===3}

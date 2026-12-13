@@ -122,6 +122,22 @@ assert.equal(await spectator.locator('.spectator-board button').count(),0);
 assert.equal(await spectator.locator('.spectator-board [data-player="1"]').textContent(),'X');
 assert.equal(await spectator.locator('.spectator-board [data-player="2"]').textContent(),'O');
 assert.equal(await spectator.evaluate(()=>shown),null);
+const repeatedPackets=await host.evaluate(()=>{
+ let spectatorPackets=0, playerPackets=0;
+ const open=[...window.testPeer.wires.values()].filter(c=>c.open);
+ const originals=open.map(c=>c.send);
+ open.forEach((c,i)=>{c.send=function(message){
+  if(message.type==='snapshot'&&message.info.phase==='game'){
+   if(message.s===null)spectatorPackets++;else playerPackets++;
+  }
+  return originals[i].call(this,message);
+ }});
+ try{for(let i=0;i<20;i++)window.arcadeParty.sync();}
+ finally{open.forEach((c,i)=>{c.send=originals[i]})}
+ return {spectatorPackets,playerPackets};
+});
+assert.equal(repeatedPackets.spectatorPackets,0);
+assert.ok(repeatedPackets.playerPackets>=20);
 await host.locator('#back').click();
 await host.getByRole('combobox',{name:'Party game'}).selectOption('pong');
 for(const p of guests)await p.getByRole('button',{name:'Ready up',exact:true}).click();

@@ -18,6 +18,29 @@ await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm
 await page.goto(url,{waitUntil:'load'});await page.locator('#catalog .tile').first().waitFor();assert.equal(await page.locator('#catalog .tile').count(),15);
 const noOverflow=async label=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),label+' horizontal overflow '+viewport.width);
 const fitsGame=async label=>{const violations=await page.evaluate(()=>{const errors=[];const game=document.getElementById('game'),surface=document.getElementById('surface');const r=surface.getBoundingClientRect();if(document.documentElement.scrollHeight>innerHeight+1)errors.push('document scroll');if(game.getBoundingClientRect().bottom>innerHeight+1)errors.push('game outside screen');if(surface.scrollHeight>surface.clientHeight+2)errors.push('surface overflow '+surface.scrollHeight+'/'+surface.clientHeight);for(const e of surface.querySelectorAll('button:not([hidden]),canvas,select,input,.fleet-grid,.promotion-control')){if(!e.getClientRects().length)continue;const b=e.getBoundingClientRect();if(b.height&&b.width&&(b.top<r.top-2||b.bottom>r.bottom+2||b.left<r.left-2||b.right>r.right+2))errors.push((e.id||e.className||e.tagName)+' outside stage');}return errors.slice(0,6)});assert.deepEqual(violations,[],label+' '+viewport.width+'x'+viewport.height)};
+if(viewport.width===1440){
+ await page.evaluate(()=>{
+  const trace=window.testArcadeAudio={frequencies:[],stoppedEarly:0};
+  const create=AudioContext.prototype.createOscillator;
+  AudioContext.prototype.createOscillator=function(){
+   const node=create.call(this),start=node.start.bind(node),stop=node.stop.bind(node);
+   node.start=(...args)=>{trace.frequencies.push(node.frequency.value);return start(...args)};
+   node.stop=(...args)=>{if(args.length===0)trace.stoppedEarly++;return stop(...args)};
+   return node;
+  };
+ });
+ await page.locator('#playSettings summary').first().click();
+ await page.locator('#ambientMusic').selectOption('on');
+ await page.waitForFunction(()=>window.testArcadeAudio.frequencies.length>=3);
+ assert.deepEqual(await page.evaluate(()=>window.testArcadeAudio.frequencies.slice(0,3)),[Math.fround(130.81),196,Math.fround(261.63)]);
+ await page.locator('#ambientMusic').selectOption('off');
+ await page.waitForFunction(()=>window.testArcadeAudio.stoppedEarly>=3);
+ assert.equal(await page.evaluate(()=>localStorage.getItem('boer.arcade.ambient')),'off');
+ await page.locator('#playSettings summary').first().click();
+ await page.locator('label.sound-toggle').click();
+ await page.waitForFunction(()=>window.testArcadeAudio.frequencies.includes(523.25));
+ await page.locator('label.sound-toggle').click();
+}
 if(viewport.width===390){
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.keyboard.press('Tab');
@@ -55,17 +78,26 @@ if([320,390,844,1440].includes(viewport.width)){
  await page.locator('#socialDialog[open]').waitFor();
  assert.ok(await page.locator('#socialBody').getByRole('button',{name:'Sign in',exact:true}).isVisible());
  await page.locator('#closeSocial').click();
- await page.evaluate(()=>{
+ const extraCosmetics=viewport.width===1440?[
+  ['clothing','clothing-bomber','Violet bomber'],
+  ['table','table-carbon','Carbon table'],
+  ['board','board-marble','Marble board'],
+  ['room','room-aurora','Aurora wall'],
+  ['background','background-nebula','Nebula profile'],
+  ['title','title-strategist','Strategist'],
+  ['victory','victory-comet','Comet victory']
+ ]:[];
+ await page.evaluate(extraCosmetics=>{
   let coins=100,daily=true,theme='violet',owned=false,avatar='springbok',equipped={};
-  const items=()=>[{id:'violet',kind:'theme',name:'Electric Violet',price:0,owned:true},{id:'ocean',kind:'theme',name:'Ocean Blue',price:100,owned},{id:'springbok',kind:'avatar',name:'Springbok',price:0,owned:true},{id:'card-default',kind:'card',name:'Standard cards',price:0,owned:true},{id:'card-prism',kind:'card',name:'Prism foil',price:0,owned:true}];
+  const items=()=>[{id:'violet',kind:'theme',name:'Electric Violet',price:0,owned:true},{id:'ocean',kind:'theme',name:'Ocean Blue',price:100,owned},{id:'springbok',kind:'avatar',name:'Springbok',price:0,owned:true},{id:'card-default',kind:'card',name:'Standard cards',price:0,owned:true},{id:'card-prism',kind:'card',name:'Prism foil',price:0,owned:true},...extraCosmetics.map(([kind,id,name])=>({kind,id,name,price:0,owned:true}))];
   const shop=()=>({coins,dailyAvailable:daily,theme,avatar,equipped,items:items()});
   let current=null;
   window.arcadeSocialRequest=async(op,args={})=>{
    if(op==='shop')return shop();
    if(op==='daily'){if(daily){daily=false;coins+=50}return shop()}
    if(op==='buy'){if(!owned){coins-=100;owned=true}return shop()}
-   if(op==='equip'){if(owned&&args.item==='ocean')theme='ocean';if(args.item==='card-prism')equipped.card='card-prism';return shop()}
-   if(op==='profile')return {alias:'Player-Test',coins,theme,avatar,leaderboard:false,ratings:[]};
+   if(op==='equip'){if(owned&&args.item==='ocean')theme='ocean';const cosmetic=items().find(item=>item.id===args.item&&item.owned);if(cosmetic&&cosmetic.kind!=='theme'&&cosmetic.kind!=='avatar')equipped[cosmetic.kind]=cosmetic.id;return shop()}
+   if(op==='profile')return {alias:'Player-Test',coins,theme,avatar,equipped,leaderboard:false,ratings:[]};
    if(op==='history'||op==='friends'||op==='leaderboard'||op==='blocked'||op==='party_inbox')return [];
    if(op==='status')return {match:current};
    if(op==='queue'){current={id:'mock-match',game:'classic',board:Array(9).fill(0),winner:0,turn:1,seat:1,rev:0,rated:true,delta:0,opponent:'Player-Example'};return {match:current}}
@@ -73,7 +105,7 @@ if([320,390,844,1440].includes(viewport.width)){
    return {ok:true}
   };
   window.arcadeSocialAccount(true)
- });
+ },extraCosmetics);
  await page.locator('[data-open-social="shop"]').click();
  await page.getByRole('button',{name:'Claim 50 free coins',exact:true}).click();
  await page.getByRole('button',{name:'Daily reward collected',exact:true}).waitFor();
@@ -87,9 +119,19 @@ if([320,390,844,1440].includes(viewport.width)){
  await page.waitForFunction(()=>document.documentElement.dataset.arcadeTheme==='ocean');
  assert.equal(await page.locator('#socialBalance').textContent(),'50 coins');
  await page.locator('.social-item').filter({hasText:'Prism foil'}).getByRole('button',{name:'Equip',exact:true}).click();await page.waitForFunction(()=>document.documentElement.dataset.cosmeticCard==='card-prism');
+ for(const [kind,id] of extraCosmetics){
+  const item=page.locator('.social-item').filter({has:page.locator('.cosmetic-shop-preview[data-item="'+id+'"]')});
+  assert.equal(await item.count(),1);
+  await item.getByRole('button',{name:'Equip',exact:true}).click();
+  await page.waitForFunction(([kind,id])=>document.documentElement.getAttribute('data-cosmetic-'+kind)===id,[kind,id]);
+ }
  assert.ok(await page.locator('#socialDialog').evaluate(e=>e.scrollWidth<=e.clientWidth+1),'shop fits width');
  await page.screenshot({path:path.join(root,'browser-screenshots','shop-'+viewport.width+'.png'),animations:'disabled'});
  await page.locator('[data-social-tab="profile"]').click();await page.getByText('Player-Test',{exact:true}).waitFor();
+ if(extraCosmetics.length){
+  assert.equal(await page.locator('.cosmetic-profile-title').textContent(),'Strategist');
+  assert.match(await page.locator('.cosmetic-profile').evaluate(el=>getComputedStyle(el).backgroundImage),/radial-gradient/);
+ }
  await page.getByText('Privacy settings',{exact:true}).waitFor();assert.equal(await page.getByLabel('Allow party invitations from friends').isChecked(),false);
  await page.locator('[data-social-tab="friends"]').click();await page.getByText('No friends added yet.',{exact:true}).waitFor();await page.getByText('No pending invitations.',{exact:true}).waitFor();await page.getByText('No blocked accounts.',{exact:true}).waitFor();
  await page.locator('[data-social-tab="ranked"]').click();await page.getByRole('combobox',{name:'Match mode'}).selectOption('casual');await page.getByRole('button',{name:'Find match',exact:true}).click();
@@ -129,6 +171,7 @@ if([320,390,844,1440].includes(viewport.width)){
   assert.deepEqual(await page.evaluate(()=>({events:window.testQueueRace.events,active:window.testQueueRace.active})),{events:['queue','inserted','cancel'],active:false},'closing matchmaking removes the search after an outstanding queue request');
  }else await page.locator('#closeSocial').click();
  await page.evaluate(()=>window.arcadeSocialAccount(false));assert.equal(await page.locator('html').getAttribute('data-arcade-theme'),'violet');
+ for(const [kind] of [['card'],...extraCosmetics])assert.equal(await page.locator('html').getAttribute('data-cosmetic-'+kind),kind+'-default');
  assert.deepEqual(errors,[]);console.log('Account shop, daily, theme, private profile and ranked UI passed at '+viewport.width+'px (mock RPC).');
 }
 await context.close();
