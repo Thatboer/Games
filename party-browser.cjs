@@ -138,6 +138,12 @@ const repeatedPackets=await host.evaluate(()=>{
 });
 assert.equal(repeatedPackets.spectatorPackets,0);
 assert.ok(repeatedPackets.playerPackets>=20);
+const matchStage=host.locator('#game[data-party-stage="match"] .game-stage');
+assert.equal(await matchStage.evaluate(el=>getComputedStyle(el).animationName),'arcade-stage-in');
+await host.emulateMedia({reducedMotion:'reduce'});
+assert.equal(await matchStage.evaluate(el=>getComputedStyle(el).animationName),'none');
+await host.emulateMedia({reducedMotion:'no-preference'});
+await spectator.screenshot({path:path.join(__dirname,'browser-screenshots','party-spectator-classic.png')});
 await host.locator('#back').click();
 await host.getByRole('combobox',{name:'Party game'}).selectOption('pong');
 for(const p of guests)await p.getByRole('button',{name:'Ready up',exact:true}).click();

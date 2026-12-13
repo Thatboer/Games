@@ -92,6 +92,7 @@ function close(){
  if(old)try{old.destroy()}catch{}
  const exit=$p('partyExit');if(exit)exit.hidden=true;
  const back=$p('back');if(back){back.textContent='All games';back.disabled=false}
+ delete $p('game').dataset.partyStage;
 }
 function launch(asHost,roomCode,attempt=0){
  home();partyMode=true;role=asHost?'host':'guest';code=roomCode;room=code;seat=asHost?1:0;session=[0,0,0];partyWins=[];partyRounds=partyDraws=0;connected=false;guestRetry=0;lastRound=null;
@@ -418,7 +419,10 @@ function beforeRender(){
   Visuals.sound(drawn(shown)?'move':(shown.winners?.length?shown.winners.includes(player):shown.winner===player)?'win':'lose')
  }
 
- const root=$p('surface');$p('partyExit').hidden=false;$p('back').textContent=role==='host'&&info?.phase==='game'?'Lobby':'Leave';$p('back').disabled=role==='guest'&&info?.phase==='game';
+ const root=$p('surface');
+ const nextStage=info?.phase!=='game'?'lobby':player===0?'spectator':'match';
+ if($p('game').dataset.partyStage!==nextStage)$p('game').dataset.partyStage=nextStage;
+ $p('partyExit').hidden=false;$p('back').textContent=role==='host'&&info?.phase==='game'?'Lobby':'Leave';$p('back').disabled=role==='guest'&&info?.phase==='game';
  $p('gameSelect').disabled=true;$p('gameSelect').value=info?.game||id;$p('roomTools').hidden=false;$p('roomText').textContent=code;$p('roomRole').textContent=role==='host'?'Party host':'Party guest';
  $p('difficultyWrap').hidden=true;$p('unoSeatWrap').hidden=true;$p('newRound').disabled=role==='guest'||info?.phase!=='game'||!shown?.winner;
  $p('newRound').textContent='New round';

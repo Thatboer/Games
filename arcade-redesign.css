@@ -796,3 +796,10 @@ body:has(#game:not([hidden]) .arcade-three-canvas)>main{max-width:none}
 .spectator-cell[data-player="1"] { color: #eedbff; background: #552197; }
 .spectator-cell[data-player="2"] { color: #d1fff1; background: #205e57; }
 .spectator-board[data-columns="7"] .spectator-cell { border-radius: 50%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  #game[data-party-stage="match"] > .game-stage,
+  #game[data-party-stage="spectator"] > .game-stage {
+    animation: arcade-stage-in 160ms ease-out;
+  }
+}

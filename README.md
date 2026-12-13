@@ -110,15 +110,31 @@ Keep changes on the development branch until its checks pass. No production publ
 
 ## 4.0 development checkpoint
 
-The development branch includes configurable 3D avatars and host-owned room styles, tested UNO animations, and persistent graphics settings. The PWA caches a public static application shell and supports compatible offline games. Online services and uncached external dependencies still need a connection. Install via the supported browser controls; physical-device installation is not yet verified. Bump the service-worker version whenever releasing changed public assets. Update installation waits for other arcade tabs to close. CI also runs disposable PostgreSQL security and transaction regressions. See [ROADMAP.md](ROADMAP.md) and [FINAL_REPORT.md](FINAL_REPORT.md) for verified scope and outstanding work. This is not a production release.
+The [development branch](https://github.com/Thatboer/Games/tree/arcade-3d) and [draft PR #2](https://github.com/Thatboer/Games/pull/2) contain the 4.0 work. See the [changelog](CHANGELOG.md), [roadmap](ROADMAP.md), and [verification report](FINAL_REPORT.md).
 
+- **Play.** Use Graphics settings to choose a default 2D or 3D view, graphics quality, table finish, optional music, and result effects. In a supported game, use How to play to enter or exit fullscreen. Keep the original 2D board available when the 3D renderer cannot start.
+- **Parties.** In a private lobby, select 3D view and choose Walk for movement controls. The host can choose the game, invite friends, adjust the room, and start once the active seats are ready. Extra seats can see the Classic and Connect Four boards and public round status. Hands, fleets, secret choices, and drawing answers stay out of the spectator packet.
+- **Local collection.** The offline library includes 2048, Sudoku, Word Guess, Mahjong Solitaire, Draw Dominoes, Ludo, Backgammon, Ten-pin Bowling, Pool Practice, Air Hockey, Table Tennis, and Foosball. The local collection uses arcade rules and supports keyboard or touch where applicable.
+- **Accounts.** Use earned Arcade Coins to unlock optional cosmetics. Daily claims reset on UTC dates without streak penalties. Friend presence, party inbox invitations, and leaderboard listing have opt-in controls. Casual matchmaking and consent-based rematches leave ratings alone. Reports need an operational review process.
+- **Install.** On compatible desktop and Android browsers, open Graphics settings and use Install arcade when offered. In Safari on iPhone or iPad, choose Share → Add to Home Screen. The PWA stores the public shell. Accounts, network games, and uncached dependencies require a connection.
 
-### Connected world and puzzle collection
+### Verify a release candidate
 
-The development branch now has a connected arcade and lounge, host-validated movement, interactive cabinets, saved wardrobe and room slots, accessible previews, room presets and fixed furniture positions. Three original 2D solo puzzles (2048, Sudoku and Word Guess) are available from the library and public offline shell. Board and camera animations, walking/sitting motion and optional victory particles respect reduced-motion settings. Inventory filters, achievements and final-board history extend existing account UI. Medium/Hard public-board solo AI has a cancellable worker with a synchronous fallback; see FINAL_REPORT.md for verification status. Production remains unchanged.
+Run these commands from the repository root in a development checkout. Use the isolated [GitHub Actions workflow](.github/workflows/tests.yml) for the clean and prior-schema PostgreSQL tests.
 
-### Additional local games (development)
-Layered Mahjong Solitaire and draw dominoes versus a computer have been added to the offline collection. New rule and browser tests cover their gameplay; see CI and FINAL_REPORT.md for verification status.
+```text
+npm ci --ignore-scripts --no-audit --no-fund
+npm test
+npx playwright install chromium
+npm run test:browser
+npm run benchmark
+```
 
-### Local table sports (development)
-Pool Practice, Air Hockey, Table Tennis and Foosball are available in the local game collection. The arcade variants use fixed-step simulations and support keyboard or pointer/touch controls. No online ranking or production database changes.
+The browser scripts serve the checkout on loopback, stub authentication and peer transport, and save images under `browser-screenshots/`. The benchmark measures CPU-side opening decisions. Review the roadmap for device, cross-network, and live staging checks before promoting the candidate.
+
+### Stage, publish, and roll back
+
+1. Pin a green development commit and save its test run and screenshot artifact. Test it on a separate preview origin or locally, with a separate staging Supabase project if one is available. Check sign-in, wallet and profile isolation, private matchmaking, reconnect, and offline/online behavior. Keep the production URL and credentials out of the preview.
+2. For a fresh staging database use `arcade-social.sql`. For the supported prior staging schema use `arcade-social-upgrade-4.sql`. Rehearse the upgrade against a disposable copy and keep the pre-upgrade backup. Apply only the script matching the database state.
+3. After explicit release approval, use the reviewed PR and existing Pages publish flow. Record the deployed commit and verify the public home, account hub, a 2D and 3D game, and PWA update. Bump the service-worker version for changed public assets.
+4. For a frontend rollback, republish the last known good artifact or revert the release through the normal reviewed branch process. Publish a new service-worker version with the rollback so installed clients can discover it. For a failed data migration, stop the release and follow the separately approved restore procedure using the verified backup. Keep earned balances, game history, and user data intact.

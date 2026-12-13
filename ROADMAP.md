@@ -2,7 +2,7 @@
 
 Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free components and earned cosmetic currency. Test each change before checking it off. Keep credentials, production data, and deployment outside development.
 
-Current checkpoint: **111/237 verified (46.8%)**. The clean and legacy-upgrade PostgreSQL paths passed. The full browser run with the latest media, movement and matchmaking changes is pending. See [FINAL_REPORT.md](FINAL_REPORT.md) for evidence and open work.
+Current checkpoint: **148/237 verified (62.4%)**. Unit, browser, software WebGL, and both isolated PostgreSQL suites passed at `b55bdb4`. See [FINAL_REPORT.md](FINAL_REPORT.md) for current verification and scope.
 
 ## Phase 1 — Existing system audit
 
@@ -69,10 +69,10 @@ Current checkpoint: **111/237 verified (46.8%)**. The clean and legacy-upgrade P
 - [x] Add walking and sitting animations
 - [ ] Improve camera collision
 - [x] Add avatar collision
-- [ ] Improve mobile movement controls
+- [x] Improve mobile movement controls
 - [ ] Add game invitations inside the lobby
 - [ ] Add smooth transitions into matches
-- [ ] Improve spectator experiences
+- [x] Improve spectator experiences
 - [x] Synchronize multiplayer interactions
 
 ## Phase 5 — Avatar customization
@@ -141,12 +141,12 @@ Current checkpoint: **111/237 verified (46.8%)**. The clean and legacy-upgrade P
 
 ## Phase 9 — Competitive gameplay
 
-- [ ] Improve ranked matchmaking
+- [x] Improve ranked matchmaking
 - [x] Add casual matchmaking
 - [x] Add skill-based ratings
 - [ ] Add private tournaments
 - [ ] Add tournament brackets
-- [ ] Add optional leaderboards
+- [x] Add optional leaderboards
 - [x] Add match history
 - [x] Add game replay where practical
 - [x] Add rematch options
@@ -159,17 +159,17 @@ Current checkpoint: **111/237 verified (46.8%)**. The clean and legacy-upgrade P
 - [ ] Audit AI across all games
 - [ ] Improve Easy
 - [ ] Improve Medium
-- [ ] Improve Hard
-- [ ] Add Expert where appropriate
-- [ ] Improve chess AI
-- [ ] Improve checkers AI
-- [ ] Improve Ultimate Tic-Tac-Toe AI
+- [x] Improve Hard
+- [x] Add Expert where appropriate
+- [x] Improve chess AI
+- [x] Improve checkers AI
+- [x] Improve Ultimate Tic-Tac-Toe AI
 - [x] Improve UNO AI
-- [ ] Improve Battleship AI
-- [ ] Improve Connect Four AI
+- [x] Improve Battleship AI
+- [x] Improve Connect Four AI
 - [x] Improve party game AI
 - [ ] Keep hidden player information out of bots
-- [ ] Benchmark AI response times
+- [x] Benchmark AI response times
 - [x] Move expensive calculations off the UI thread where appropriate
 
 ## Phase 11 — Additional games
@@ -199,11 +199,11 @@ Current checkpoint: **111/237 verified (46.8%)**. The clean and legacy-upgrade P
 - [ ] Prevent player impersonation
 - [ ] Prevent unauthorized room access
 - [ ] Validate all multiplayer messages
-- [ ] Test two through six players
+- [x] Test two through six players
 - [ ] Test simultaneous matches
-- [ ] Test spectators
+- [x] Test spectators
 - [ ] Test unstable connections
-- [ ] Test private game-state isolation
+- [x] Test private game-state isolation
 
 ## Phase 13 — Installable application
 
@@ -217,7 +217,7 @@ Current checkpoint: **111/237 verified (46.8%)**. The clean and legacy-upgrade P
 - [ ] Improve Android compatibility
 - [ ] Improve Windows compatibility
 - [ ] Improve macOS compatibility
-- [ ] Add optional fullscreen gameplay
+- [x] Add optional fullscreen gameplay
 
 ## Phase 14 — Performance optimization
 
@@ -234,7 +234,7 @@ Current checkpoint: **111/237 verified (46.8%)**. The clean and legacy-upgrade P
 - [ ] Prevent memory leaks
 - [ ] Release unused graphics resources
 - [ ] Reduce background resource use
-- [ ] Preserve reduced-motion settings
+- [x] Preserve reduced-motion settings
 - [ ] Compare against the original baseline
 
 ## Phase 15 — Security
@@ -256,25 +256,25 @@ Current checkpoint: **111/237 verified (46.8%)**. The clean and legacy-upgrade P
 
 ## Phase 16 — Complete quality assurance
 
-- [ ] Run every unit test
-- [ ] Run every integration test
-- [ ] Run every browser test
-- [ ] Run every WebGL test
-- [ ] Test every game
+- [x] Run every unit test
+- [x] Run every integration test
+- [x] Run every browser test
+- [x] Run every WebGL test
+- [x] Test every game
 - [ ] Test every difficulty
 - [ ] Test multiplayer modes
-- [ ] Test all graphics presets
+- [x] Test all graphics presets
 - [ ] Test all cosmetic categories
 - [x] Test database transactions
 - [ ] Test account creation and authentication
-- [ ] Test mobile portrait
-- [ ] Test mobile landscape
-- [ ] Test desktop
+- [x] Test mobile portrait
+- [x] Test mobile landscape
+- [x] Test desktop
 - [ ] Test keyboard accessibility
-- [ ] Test reduced motion
-- [ ] Capture gameplay screenshots
+- [x] Test reduced motion
+- [x] Capture gameplay screenshots
 - [ ] Fix regressions
-- [ ] Repeat testing after fixes
+- [x] Repeat testing after fixes
 
 ## Phase 17 — Release preparation
 
@@ -282,15 +282,15 @@ Current checkpoint: **111/237 verified (46.8%)**. The clean and legacy-upgrade P
 - [ ] Remove unused code
 - [ ] Remove abandoned prototypes
 - [ ] Remove unnecessary dependencies
-- [ ] Update the README
-- [ ] Update development documentation
-- [ ] Update the roadmap
-- [ ] Create a complete changelog
-- [ ] Prepare rollback instructions
-- [ ] Prepare deployment instructions
-- [ ] Verify GitHub Actions results
+- [x] Update the README
+- [x] Update development documentation
+- [x] Update the roadmap
+- [x] Create a complete changelog
+- [x] Prepare rollback instructions
+- [x] Prepare deployment instructions
+- [x] Verify GitHub Actions results
 - [ ] Update draft PR #2
-- [ ] Confirm production remains unchanged
+- [x] Confirm production remains unchanged
 
 ## Checkpoint for the next development session
 

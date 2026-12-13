@@ -1,5 +1,198 @@
 # Boer Arcade 4.0 development checkpoint
 
+**148/237 verified (62.4%).** Started from 98/237 (41.4%) and verified 50 more items. 89 checklist items are still open. All work is on `arcade-3d` in [draft PR #2](https://github.com/Thatboer/Games/pull/2).
+
+## Verified phase totals
+
+| Phase | Verified | Completion |
+| --- | ---: | ---: |
+| 1 — Existing system audit | 6/11 | 54.5% |
+| 2 — Professional visual overhaul | 10/14 | 71.4% |
+| 3 — Advanced 3D graphics | 15/18 | 83.3% |
+| 4 — Immersive multiplayer world | 13/16 | 81.3% |
+| 5 — Avatar customization | 12/12 | 100.0% |
+| 6 — Personalized arcade rooms | 12/12 | 100.0% |
+| 7 — Item shop and progression | 6/17 | 35.3% |
+| 8 — Social features | 6/11 | 54.5% |
+| 9 — Competitive gameplay | 8/12 | 66.7% |
+| 10 — Advanced AI opponents | 11/15 | 73.3% |
+| 11 — Additional games | 12/12 | 100.0% |
+| 12 — Multiplayer reliability | 6/15 | 40.0% |
+| 13 — Installable application | 7/11 | 63.6% |
+| 14 — Performance optimization | 2/15 | 13.3% |
+| 15 — Security | 1/14 | 7.1% |
+| 16 — Complete quality assurance | 13/19 | 68.4% |
+| 17 — Release preparation | 8/13 | 61.5% |
+
+## Delivered in this checkpoint
+
+- Fixed PostgreSQL procedural syntax and outdated profile expectations. Tested all eight server cosmetic categories for exact prices, unowned rejection, repeated buys, private equipment and free reset items.
+- Verified private invitations and activity controls, blocking, private report creation, separate casual matchmaking, skill-band widening, replay logs, unrated consent rematches, opt-in leaderboards and repeat-opponent rating limits.
+- Fixed the queue race when leaving matchmaking and verified it with a delayed real-browser mock RPC.
+- Fixed 3D avatar walking and GPU resource cleanup, disabled hidden-tab draws, improved touch movement and fullscreen controls, and tightened audio lifecycle handling.
+- Added public live Classic and Connect Four spectator boards plus round status. Player-only cards, ships, clues and picks stay out of spectator messages.
+- Verified upgraded Hard and Expert strategy behavior, legal moves, immediate chess mates, Connect Four tactics and public-information Battleship.
+- Replaced an unbounded Mahjong solver test with a capped, solution-preserving top-down search. Added a 4.0 changelog, staging and rollback guidance.
+
+## Tests and screenshots
+
+- [Last fully verified implementation and SQL run](https://github.com/Thatboer/Games/actions/runs/49044104455) at [b55bdb4](https://github.com/Thatboer/Games/commit/b55bdb4f3ca953bc67a38f73a105e14925184854) passed **152 unit tests**, zero failures. It passed the full browser suite, six-tab mock party including spectator controls, 15 main and eight party games, 12 offline games, software WebGL at four viewports, and clean and prior-schema PostgreSQL.
+- Windows / Node 26.14.0 locally passed **61 tests** across profile/auth, media and movement, party and spectator state, UNO, puzzles and legacy rules. Browser runtime and networked integration were covered by CI.
+- [Screenshots from the verified implementation](https://github.com/Thatboer/Games/actions/runs/49044104455/artifacts/16646710890) include boards, mobile and desktop, the 3D party and the connected lounge.
+- Follow-up coverage for duplicate spectator packets, eight equipment controls, and real Web Audio is in [run 49044362001](https://github.com/Thatboer/Games/actions/runs/49044362001). The new motion-aware match transition and concurrent-wallet test are pending in the next development run.
+
+## Local CPU benchmark
+
+Windows x64, Node 26.14.0. Each number uses 31 Hard opening moves after five warmups. Every sampled move was accepted by the engine. Chess was omitted locally because the package registry was inaccessible. This measures CPU time and does not represent frame rate.
+
+| Game | Median | p95 |
+| --- | ---: | ---: |
+| Classic | 5.76 ms | 7.18 ms |
+| Ultimate | 15.44 ms | 19.28 ms |
+| Connect Four | 6.40 ms | 9.14 ms |
+| Checkers | 3.23 ms | 5.03 ms |
+| Reversi | 0.33 ms | 0.52 ms |
+| Golf | 0.20 ms | 0.96 ms |
+
+Mahjong's eight-seed solvability check took about 41 ms locally after bounding its search. The original test was stopped after running for multiple minutes on the PC.
+
+## Outstanding work
+
+Real cross-network peer testing, live staging authentication, physical-device installation and performance, operational report review, tournaments, and final release checks remain open. See the exact unchecked items below. There was no merge, production deployment, or production Supabase work.
+
+### 1 — Existing system audit
+
+- Read the entire repository
+- Audit database architecture
+- Audit authentication
+- Audit multiplayer networking
+- Fix existing bugs
+
+### 2 — Professional visual overhaul
+
+- Redesign the homepage
+- Create consistent loading screens
+- Remove inconsistent or unfinished visual elements
+- Avoid emojis in the interface
+
+### 3 — Advanced 3D graphics
+
+- Improve all 23 existing game experiences
+- Add improved sound effects
+- Add optional ambient music
+
+### 4 — Immersive multiplayer world
+
+- Improve camera collision
+- Add game invitations inside the lobby
+- Add smooth transitions into matches
+
+### 7 — Item shop and progression
+
+- Add avatar clothing
+- Add table finishes
+- Add board themes
+- Add card themes
+- Add room decorations
+- Add profile backgrounds
+- Add player titles
+- Add victory animations
+- Expand player levels
+- Improve XP balancing
+- Prevent currency duplication
+
+### 8 — Social features
+
+- Improve friend lists
+- Add private friend invitations
+- Add online presence controls
+- Add moderation controls
+- Protect personal information
+
+### 9 — Competitive gameplay
+
+- Add private tournaments
+- Add tournament brackets
+- Prevent fraudulent match results
+- Prevent ranking manipulation
+
+### 10 — Advanced AI opponents
+
+- Audit AI across all games
+- Improve Easy
+- Improve Medium
+- Keep hidden player information out of bots
+
+### 12 — Multiplayer reliability
+
+- Audit connection handling
+- Handle host disconnections
+- Evaluate safe host migration
+- Improve latency handling
+- Prevent player impersonation
+- Prevent unauthorized room access
+- Validate all multiplayer messages
+- Test simultaneous matches
+- Test unstable connections
+
+### 13 — Installable application
+
+- Improve iPhone compatibility
+- Improve Android compatibility
+- Improve Windows compatibility
+- Improve macOS compatibility
+
+### 14 — Performance optimization
+
+- Optimize GPU usage
+- Optimize CPU usage
+- Optimize memory usage
+- Optimize asset loading
+- Optimize network traffic
+- Implement geometry instancing where beneficial
+- Implement texture compression where appropriate
+- Improve adaptive resolution
+- Improve Low, Medium, High and Ultra presets
+- Prevent memory leaks
+- Release unused graphics resources
+- Reduce background resource use
+- Compare against the original baseline
+
+### 15 — Security
+
+- Audit dependencies
+- Fix known vulnerabilities
+- Audit database permissions
+- Audit row-level security
+- Audit authentication tokens
+- Audit input validation
+- Audit multiplayer message validation
+- Audit account permissions
+- Audit shop transactions
+- Audit leaderboard integrity
+- Audit private information exposure
+- Add rate limiting where appropriate
+- Verify secrets are absent from commits
+
+### 16 — Complete quality assurance
+
+- Test every difficulty
+- Test multiplayer modes
+- Test all cosmetic categories
+- Test account creation and authentication
+- Test keyboard accessibility
+- Fix regressions
+
+### 17 — Release preparation
+
+- Review every changed file
+- Remove unused code
+- Remove abandoned prototypes
+- Remove unnecessary dependencies
+- Update draft PR #2
+
+## Previous checkpoint
+
 ## Current checkpoint
 
 **111 of 237 items verified (46.8%).** Thirteen additional items verified against isolated PostgreSQL and the mock social controller. Draft PR #2 remains the integration branch.

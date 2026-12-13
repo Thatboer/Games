@@ -57,6 +57,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f sql-ci-bootstrap.sql
           psql -X -v ON_ERROR_STOP=1 -f arcade-social.sql
           psql -X -v ON_ERROR_STOP=1 -f sql-ci-assertions.sql
+          bash sql-ci-concurrency.sh
       - name: Test upgrade from previous development schema
         run: |
           createdb arcade_upgrade_test
@@ -66,3 +67,4 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f /tmp/arcade-legacy.sql
           psql -X -v ON_ERROR_STOP=1 -f arcade-social-upgrade-4.sql
           psql -X -v ON_ERROR_STOP=1 -f sql-ci-assertions.sql
+          bash sql-ci-concurrency.sh
