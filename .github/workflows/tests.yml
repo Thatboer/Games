@@ -14,6 +14,30 @@ jobs:
         with:
           node-version: '22'
       - run: npm audit --audit-level=high
+      - name: Audit browser CDN dependencies
+        run: |
+          mkdir -p "$RUNNER_TEMP/arcade-runtime-audit"
+          node - <<'JS'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const dependencies = {};
+          for (const file of ['index.html', 'arcade-ui.js', 'arcade-3d.js', 'arcade-auth.js']) {
+            const source = fs.readFileSync(file, 'utf8');
+            for (const match of source.matchAll(/https:\/\/cdn\.jsdelivr\.net\/npm\/((?:@[\w.-]+\/)?[\w.-]+)@(\d+\.\d+\.\d+)\//g)) {
+              const [, name, version] = match;
+              if (dependencies[name] && dependencies[name] !== version) throw Error('Conflicting browser pins for ' + name);
+              dependencies[name] = version;
+            }
+          }
+          for (const name of ['peerjs', 'chess.js', 'three', '@supabase/supabase-js']) {
+            if (!dependencies[name]) throw Error('Missing browser dependency pin for ' + name);
+          }
+          console.log(dependencies);
+          fs.writeFileSync(path.join(process.env.RUNNER_TEMP, 'arcade-runtime-audit', 'package.json'), JSON.stringify({private:true,dependencies}));
+          JS
+          cd "$RUNNER_TEMP/arcade-runtime-audit"
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm audit --audit-level=high
   test:
     runs-on: ubuntu-24.04
     steps:

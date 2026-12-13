@@ -266,6 +266,11 @@ function animatePieces(a){
  a.frame=requestAnimationFrame(step)
 }
 const tableFinishes={walnut:0x634331,slate:0x465368,onyx:0x242334,brass:0x865839};
+const boardStyles={
+ 'board-marble':{light:0xe3d9ce,dark:0x526573,accent:0x60747f,grid:0x292b36},
+ 'board-graphite':{light:0x7b8798,dark:0x262d39,accent:0x3b4a61,grid:0x141822}
+};
+const equippedBoardStyle=()=>boardStyles[window.arcadeCosmetic?.('board')];
 function tableColor(){if(Object.hasOwn(tableFinishes,finish))return tableFinishes[finish];const equipped=window.arcadeCosmetic?.('table');if(equipped==='table-carbon')return 0x20252f;if(equipped==='table-copper')return 0x9a593e;const c=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();return /^#[0-9a-f]{6}$/i.test(c)?new T.Color(c).multiplyScalar(.35):0x403174}
 function shell(a,help){
  const layout=element('div','arcade-three-layout'),stage=element('div','arcade-three-stage'),controls=element('div','arcade-three-tools');
@@ -279,7 +284,8 @@ function connect(root,s,options){
  if(!preferred||failed)return;if(!T){ensure();return}
  try{
   const a=setup('connect',s.round);if(!a)return;
-  const frame=material(tableColor(),.4,.3),rail=material(0x211b37),purple=material(0x9b46f3,.33,.15),cyan=material(0x42c8d1,.33,.15);
+  const style=equippedBoardStyle();
+  const frame=material(style?.accent??tableColor(),.4,.3),rail=material(style?.dark??0x211b37),purple=material(0x9b46f3,.33,.15),cyan=material(0x42c8d1,.33,.15);
   const shape=new T.Shape();shape.moveTo(-3.65,.25);shape.lineTo(3.65,.25);shape.lineTo(3.65,6.4);shape.lineTo(-3.65,6.4);shape.closePath();
   for(let r=0;r<6;r++)for(let c=0;c<7;c++){const hole=new T.Path();hole.absarc(c-3,5.8-r,.435,0,Math.PI*2,true);shape.holes.push(hole)}
   const slab=new T.ExtrudeGeometry(shape,{depth:.12,bevelEnabled:false,curveSegments:20});
@@ -383,7 +389,8 @@ function tic(root,s){
   const source=[...root.querySelectorAll('.mini .cell')],labels=source.map((_,i)=>(ultimate?'Board '+(Math.floor(i/9)+1)+' · ':'')+'Square '+(i%9+1));
   if(source.length!==s.boards.length*9)return;
   const palette=[material(0xa05aff,.35,.2),material(0x52d5d1,.35,.2)];
-  const base=material(tableColor(),.4,.3),dark=material(0x211b31),light=material(0x373049),allowed=material(0x49346d),closed=material(0x22212c);
+  const style=equippedBoardStyle();
+  const base=material(tableColor(),.4,.3),dark=material(style?.dark??0x211b31),light=material(style?.light??0x373049),allowed=material(style?.accent??0x49346d),closed=material(0x22212c);
   box(a,size+.5,.35,size+.5,0,-.3,0,base);
   for(let b=0;b<s.boards.length;b++){
    const bx=ultimate?(b%3-1)*3.4:0,bz=ultimate?(Math.floor(b/3)-1)*3.4:0;
@@ -427,7 +434,8 @@ function strategy(root,s,flat){
  try{
   const a=setup(s.id,s.round),source=[...root.querySelectorAll('.checker .cell')];
   if(source.length!==64)return;
-  const boardTheme=window.arcadeCosmetic?.('board'),light=material(boardTheme==='board-marble'?0xe3d9ce:boardTheme==='board-graphite'?0x7b8798:0xc1b4d2,.6,0),dark=material(boardTheme==='board-marble'?0x5d7580:boardTheme==='board-graphite'?0x232a33:0x36304d,.5,.1),legal=material(0x27786f),chosen=material(0x8f00ff),rim=material(tableColor());
+  const style=equippedBoardStyle();
+  const light=material(style?.light??0xc1b4d2,.6,0),dark=material(style?.dark??0x36304d,.5,.1),legal=material(0x27786f),chosen=material(0x8f00ff),rim=material(tableColor());
   const codes=flat?flat.map(p=>p?p.color+p.type:''):s.a.map(v=>v?String(v):''),previous=a.previous,used=new Set();
   const sideOf=v=>s.id==='chess'?v[0]:Math.sign(Number(v));
   const sides=s.id==='chess'?[material(0xf1e9d8,.4,.12),material(0x303445,.35,.3)]:[material(0x9b46f3),material(0x42c8d1)];
@@ -756,7 +764,8 @@ function discs(root,s){
  try{
   const a=setup(s.id,s.round),go=s.id==='gomoku',n=go?15:8;
   const source=[...root.querySelectorAll(go?'.gomoku .cell':'.reversi-board .cell')];if(source.length!==n*n)return;
-  const rim=material(tableColor()),board=material(go?0x504067:0x234d4b,.75,0),line=material(0x1a1827,.85,0),hint=material(0x50c8aa,.6,0);
+  const style=equippedBoardStyle();
+  const rim=material(tableColor()),board=material(style?.accent??(go?0x504067:0x234d4b),.75,0),line=material(style?.grid??0x1a1827,.85,0),hint=material(0x50c8aa,.6,0);
   const pieces=[material(0xa05aff,.35,.2),material(0x55d8d7,.35,.2)];
   const stone=new T.SphereGeometry(.39,16,12),disc=new T.CylinderGeometry(.37,.37,.20,24);
   box(a,n+.7,.32,n+.7,0,-.25,0,rim);box(a,n+.1,.16,n+.1,0,.02,0,board);
@@ -779,7 +788,8 @@ function dots(root,s){
  if(!preferred||failed)return;if(!T){ensure();return}
  try{
   const a=setup(s.id,s.round),source=[...root.querySelectorAll('.dots .edge')];if(source.length!==40)return;
-  const rim=material(tableColor()),surface=material(0x211c34),neutral=material(0x55516c),pin=material(0xc1b7dc);
+  const style=equippedBoardStyle();
+  const rim=material(tableColor()),surface=material(style?.dark??0x211c34),neutral=material(style?.accent??0x55516c),pin=material(style?.light??0xc1b7dc);
   const sides=[material(0xa05aff),material(0x55d8d7)],fill=[material(0x543278),material(0x285b63)],labels=[];
   box(a,8.8,.36,8.8,0,-.23,0,rim);box(a,8.35,.10,8.35,0,.02,0,surface);
   for(let r=0;r<4;r++)for(let c=0;c<4;c++){const v=s.box[r*4+c];if(v)box(a,1.79,.06,1.79,c*2-3,.12,r*2-3,fill[v-1])}

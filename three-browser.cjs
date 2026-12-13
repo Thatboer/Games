@@ -49,6 +49,19 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  await quality.selectOption('low');
  assert.equal(await p.locator('.arcade-three-canvas').getAttribute('data-shadows'),'off');await p.waitForTimeout(500);
  await fit('connect camera '+viewport.width);await p.screenshot({path:path.join(root,'browser-screenshots','3d-connect-'+viewport.width+'.png')});
+ if(viewport.width===1440){
+  const canvas=p.locator('.arcade-three-canvas');
+  const original=await canvas.screenshot();
+  await p.evaluate(()=>{
+   const previous=window.arcadeCosmetic;
+   window.testPreviousCosmetic=previous;
+   window.arcadeCosmetic=kind=>kind==='board'?'board-marble':previous?.(kind);
+   render();
+  });
+  const marble=await canvas.screenshot({path:path.join(root,'browser-screenshots','3d-connect-marble-1440.png')});
+  assert.ok(!original.equals(marble),'Equipped marble colors reach the visible 3D board');
+  await p.evaluate(()=>{window.arcadeCosmetic=window.testPreviousCosmetic;delete window.testPreviousCosmetic;render()});
+ }
  await p.locator('#view3D').click();await p.locator('.connect').waitFor();assert.equal(await p.locator('.arcade-three-canvas').count(),0);
  await p.locator('#back').click();
  await p.evaluate(()=>startLocal('battleship','solo'));await p.locator('#view3D').click();await p.locator('.arcade-three-canvas').waitFor();await fit('fleet setup '+viewport.width);

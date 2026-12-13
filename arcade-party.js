@@ -86,11 +86,29 @@ function toggleTableSeat(){
 const roomKey=()=> 'boer.party.resume.'+code;
 const capacity=id=>id==='uno'?6:group.has(id)?group.limit(id):2;
 const required=id=>group.has(id)?group.min(id):2;
-function setMessage(t){msg(t)}
+function updateRetryButton(){
+ const button=$p('partyRetry');
+ if(!button)return;
+ const waiting=retryTimer||(!handshakeTimer&&(guestRetry>=4||net?.destroyed));
+ button.hidden=!(partyMode&&role==='guest'&&code&&!connected&&!joinDenied&&waiting)
+}
+function setMessage(t){msg(t);updateRetryButton()}
+function retryConnection(){
+ if(!partyMode||role!=='guest'||connected||joinDenied||!code)return;
+ clearTimeout(retryTimer);retryTimer=0;
+ clearTimeout(handshakeTimer);handshakeTimer=0;
+ guestRetry=0;
+ if(!net||net.destroyed){launch(false,code);return}
+ const previous=guestWire;guestWire=null;
+ if(previous)try{previous.close()}catch{}
+ setMessage('Reconnecting to the host…');
+ joinHost(epoch)
+}
 function close(){
  window.arcadeClearPartyInvite?.();pauseAt=0;spectator=null;spectatorPackets=new WeakMap();clearTimeout(handshakeTimer);handshakeTimer=0;joinDenied=false;clearTimeout(retryTimer);retryTimer=0;epoch++;const old=net;net=null;wires.clear();poses.clear();guestWire=null;model=null;info=null;seat=0;secret='';connected=false;guestRetry=0;code='';lastRound=null;soundedRound=null;
  if(old)try{old.destroy()}catch{}
  const exit=$p('partyExit');if(exit)exit.hidden=true;
+ updateRetryButton();
  const back=$p('back');if(back){back.textContent='All games';back.disabled=false}
  delete $p('game').dataset.partyStage;
 }
@@ -99,7 +117,7 @@ function launch(asHost,roomCode,attempt=0){
  panel(true);setMessage('Connecting to party…');render();
  if(!window.Peer){setMessage('Online signaling unavailable. Local games still work.');return}
  const ticket=epoch;
- handshakeTimer=setTimeout(()=>{if(ticket!==epoch||connected)return;setMessage('Connection timed out. Leave and try again, or check your network.');try{net?.destroy()}catch{}},15000);
+ handshakeTimer=setTimeout(()=>{if(ticket!==epoch||connected)return;handshakeTimer=0;try{net?.destroy()}catch{}setMessage('Connection timed out. Check your network and retry.')},15000);
  try{
   net=asHost?new Peer('thatboer-party-v1-'+code.toLowerCase()):new Peer();
   if(asHost){model=PartyLobby.create();model.setAppearance(1,savedAppearance());model.setRoomStyle(1,savedRoomStyle());info=model.snapshot()}
@@ -113,7 +131,7 @@ function joinHost(ticket){
  actionSequence=0;
  if(ticket!==epoch||!net||net.destroyed)return;
  let c;try{c=net.connect('thatboer-party-v1-'+code.toLowerCase(),{reliable:true})}catch{setMessage('Could not connect to host. Check the room code and network.');retry(ticket);return}guestWire=c;
- clearTimeout(handshakeTimer);handshakeTimer=setTimeout(()=>{if(ticket===epoch&&guestWire===c&&!connected)lost()},12000);
+ clearTimeout(handshakeTimer);handshakeTimer=setTimeout(()=>{if(ticket===epoch&&guestWire===c&&!connected)lost()},12000);updateRetryButton();
  c.on('open',()=>{if(ticket!==epoch||guestWire!==c)return;safeSend(c,{type:'join',secret:storage.get(roomKey()),name:''})});
  c.on('data',d=>{
   if(ticket!==epoch||guestWire!==c||!boundedMessage(d,700000))return;
@@ -147,7 +165,7 @@ partyWins=Array.isArray(d.wins)?d.wins:[];partyRounds=d.rounds||0;partyDraws=d.d
   if(d.type==='pose'&&connected&&info?.phase==='lobby'&&info.seats.some(s=>s.seat===d.seat)&&poseValid(d.pose))usePose(d.seat,d.pose);
   if(d.type==='rejected'){setMessage('Move unavailable. The current round has been synchronized.')}
  });
- const lost=()=>{if(ticket!==epoch||guestWire!==c)return;clearTimeout(handshakeTimer);handshakeTimer=0;guestWire=null;try{c.close()}catch{}connected=false;if(joinDenied)return;setMessage(guestRetry>=4?'Could not reconnect. Leave and rejoin with the room code.':'Disconnected. Reconnecting…');render();retry(ticket)};
+ const lost=()=>{if(ticket!==epoch||guestWire!==c)return;clearTimeout(handshakeTimer);handshakeTimer=0;guestWire=null;try{c.close()}catch{}connected=false;if(joinDenied)return;setMessage(guestRetry>=4?'Could not reconnect automatically. Retry or leave the party.':'Disconnected. Reconnecting…');render();retry(ticket)};
  c.on('close',lost);c.on('error',lost)
 }
 function retry(ticket){
@@ -156,7 +174,8 @@ function retry(ticket){
  retryTimer=setTimeout(()=>{
   retryTimer=0;
   if(ticket===epoch&&!connected)joinHost(ticket)
- },Math.min(4000,guestRetry*900))
+ },Math.min(4000,guestRetry*900));
+ updateRetryButton();
 }
 function bindHost(c,ticket){
  let assigned=0,lastSequence=0,lastPoseAt=0,lastDoorAt=0,windowStart=Date.now(),messages=0;
@@ -448,5 +467,6 @@ window.arcadeParty={moveLobby,travelLobby,toggleTableSeat,lobbyMotion:()=>({seat
 $p('partyHost').onclick=()=>launch(true,generateRoomCode());
 $p('partyJoin').onclick=()=>{const c=normalizeRoomCode($p('code').value);if(!c||c.length!==6){$p('homeMessage').textContent='Enter the 6-character party code.';return}launch(false,c)};
 $p('partyExit').onclick=home;
+if($p('partyRetry'))$p('partyRetry').onclick=retryConnection;
 const incoming=normalizeRoomCode(new URLSearchParams(location.search).get('party'));if(incoming&&incoming.length===6){$p('code').value=incoming;$p('homeMessage').textContent='Party invite received. Choose Join party.'}
 })();

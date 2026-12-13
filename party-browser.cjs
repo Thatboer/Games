@@ -113,6 +113,18 @@ await host.locator('#view3D').click();await guests[0].locator('#view3D').click()
 await guests[0].evaluate(()=>[...window.testPeer.wires.values()][0].close());
 await host.waitForFunction(()=>document.getElementById('status').textContent.includes('reconnect'));await guests[0].waitForFunction(()=>document.getElementById('status').textContent.includes('Player 2')||document.getElementById('message').textContent==='Connected to party',{timeout:8000});
 await host.waitForFunction(()=>!document.getElementById('status').textContent.includes('reconnect'));
+await guests[0].evaluate(()=>{
+ const original=window.setTimeout;
+ window.testRoomTimeout=original;
+ window.setTimeout=(work,delay,...args)=>original(work,delay===900?12000:delay,...args);
+ [...window.testPeer.wires.values()].find(wire=>wire.open).close();
+});
+await host.waitForFunction(()=>document.getElementById('status').textContent.includes('reconnect'));
+await guests[0].getByRole('button',{name:'Retry connection',exact:true}).click();
+await guests[0].waitForFunction(()=>document.getElementById('message').textContent==='Connected to party');
+await guests[0].evaluate(()=>{window.setTimeout=window.testRoomTimeout;delete window.testRoomTimeout});
+assert.equal(await guests[0].locator('#partyRetry').isVisible(),false);
+await host.waitForFunction(()=>!document.getElementById('status').textContent.includes('reconnect'));
 await host.locator('#back').click();await host.getByRole('combobox',{name:'Party game'}).selectOption('classic');for(const p of guests){await p.getByRole('button',{name:'Ready up',exact:true}).waitFor();await p.getByRole('button',{name:'Ready up',exact:true}).click()}
 await host.waitForFunction(()=>document.querySelectorAll('.party-ready[data-ready=true]').length===6);await host.getByRole('button',{name:'Start game',exact:true}).click();await guests[4].waitForFunction(()=>document.getElementById('gameName').textContent==='Party spectator');assert.equal(await guests[4].evaluate(()=>shown),null);
 await host.locator('.classic .cell').nth(0).click();await guests[0].waitForFunction(()=>shown?.boards[0][0]===1);await guests[0].locator('.classic .cell').nth(4).click();await host.waitForFunction(()=>shown?.boards[0][4]===2);

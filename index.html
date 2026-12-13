@@ -25,8 +25,8 @@
 <script defer src="arcade-ui.js?v=4.0-ticker1"></script>
 <script defer src="party-lobby.js?v=8"></script>
 <script defer src="party-games.js?v=4"></script>
-<script defer src="arcade-party.js?v=20"></script>
-<script defer src="arcade-3d.js?v=20"></script>
+<script defer src="arcade-party.js?v=21"></script>
+<script defer src="arcade-3d.js?v=21"></script>
 <script defer src="auth-config.js"></script>
 <script defer src="arcade-social.js?v=7"></script>
 <script defer src="arcade-auth.js?v=boer-4"></script>
@@ -74,7 +74,7 @@
 <section id="game" class="gamebox" hidden>
 <div class="toolbar"><button id="back" class="btn secondary">All games</button><select id="gameSelect" aria-label="Select game"></select><button id="newRound" class="btn primary">New round</button></div>
 <div class="gameheading"><h1 id="gameName">Tic-Tac-Toe</h1><button type="button" id="view3D" class="btn" aria-pressed="false" hidden>3D view</button><label id="unoSeatWrap" hidden>Seats<select id="unoSeats" aria-label="Number of card players"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></label><label id="difficultyWrap" hidden>Difficulty<select id="difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option><option value="expert">Expert</option></select></label></div>
-<div id="roomTools" class="roomtools" hidden><div><small id="roomRole">Room code</small><code id="roomText"></code></div><button id="invite" class="btn">Copy invite</button><button id="partyExit" class="btn" hidden>Leave</button></div>
+<div id="roomTools" class="roomtools" hidden><div><small id="roomRole">Room code</small><code id="roomText"></code></div><button id="invite" class="btn">Copy invite</button><button type="button" id="partyRetry" class="btn" hidden>Retry connection</button><button id="partyExit" class="btn" hidden>Leave</button></div>
 <div id="message" role="status"></div>
 <div class="scores"><div><span id="playerOneLabel">Player 1</span><b id="session1">0</b></div><div>Draws<b id="sessionD">0</b></div><div><span id="playerTwoLabel">Player 2</span><b id="session2">0</b></div></div>
 <div id="status" role="status"></div><div class="game-stage"><div id="surface" class="surface"></div><div id="roundActions" class="round-actions" hidden><div class="round-result"><div id="resultParticles" class="result-particles" aria-hidden="true"></div><div class="result-mark" id="resultMark" aria-hidden="true"></div><p id="roundResult"></p><p id="resultSummary" class="result-summary"></p><button type="button" id="playAgain" class="btn primary">New Game</button></div></div></div><details class="game-help"><summary>How to play</summary><p id="gameRules"></p><button type="button" class="btn" id="arcadeFullscreen" data-arcade-fullscreen hidden aria-pressed="false">Fullscreen</button><span data-fullscreen-status role="status"></span></details>
