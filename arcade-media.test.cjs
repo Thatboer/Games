@@ -9,7 +9,7 @@ function eventTarget(properties = {}) {
   return {
     ...properties,
     addEventListener(name, handler) { listeners.set(name, handler); },
-    emit(name) { return listeners.get(name)?.(); }
+    emit(name, event) { return listeners.get(name)?.(event); }
   };
 }
 
@@ -178,22 +178,28 @@ test('fullscreen controls stay synchronized across main games and puzzles', asyn
 
 function graphicsHarness() {
   const frames = new Map();
+  const timeouts = new Map(), intervals = new Map();
   let frameId = 0;
+  let timerId = 0;
   const toggle = {setAttribute() {}};
   const document = eventTarget({hidden: false, getElementById: id => id === 'view3D' ? toggle : null});
-  const window = {matchMedia: () => ({matches: false})};
+  const window = eventTarget({matchMedia: () => ({matches: false})});
   const source = fs.readFileSync(path.join(__dirname, 'arcade-3d.js'), 'utf8').replace(
     'window.arcade3D={arena',
-    'window.graphicsTest = {clearWorld, paint, setActive: value => { active = value; }};\nwindow.arcade3D={arena'
+    'window.graphicsTest = {clearWorld, paint, holdMovement, setActive: value => { active = value; }};\nwindow.arcade3D={arena'
   );
   vm.runInNewContext(source, {
     document, window, threeGames: [],
     PartyLobby: {roomAt: () => 'main'},
     performance: {now: () => 0},
     requestAnimationFrame(callback) { frames.set(++frameId, callback); return frameId; },
-    cancelAnimationFrame(id) { frames.delete(id); }
+    cancelAnimationFrame(id) { frames.delete(id); },
+    setTimeout(callback) { timeouts.set(++timerId, callback); return timerId; },
+    clearTimeout(id) { timeouts.delete(id); },
+    setInterval(callback) { intervals.set(++timerId, callback); return timerId; },
+    clearInterval(id) { intervals.delete(id); }
   });
-  return {frames, document, ...window.graphicsTest, ...window.arcade3D, window};
+  return {frames, timeouts, intervals, document, ...window.graphicsTest, ...window.arcade3D, window};
 }
 
 test('3D scene teardown releases instanced attributes and shared resources exactly once', () => {
@@ -242,4 +248,35 @@ test('3D rendering skips hidden tabs and a lobby avatar completes a walk without
   assert.equal(avatar.position.x, target.x);
   assert.equal(avatar.position.y, 0);
   assert.equal(canvas.dataset.avatarMotion, '');
+});
+
+test('lobby touch controls move immediately, repeat while held and preserve keyboard activation', () => {
+  const active = {};
+  const {holdMovement, setActive, timeouts, intervals, document, window} = graphicsHarness();
+  const button = eventTarget({isConnected: true});
+  const touch = {button: 0, isPrimary: true, pointerId: 1};
+  let moves = 0;
+  setActive(active);
+  holdMovement(active, button, () => { moves++; });
+  button.emit('pointerdown', touch);
+  assert.equal(moves, 1);
+  const [[timeout, repeat]] = timeouts;
+  timeouts.delete(timeout);
+  repeat();
+  assert.equal(moves, 2);
+  const [step] = intervals.values();
+  step();
+  assert.equal(moves, 3);
+  button.emit('pointercancel');
+  assert.equal(intervals.size, 0);
+  button.onclick({detail: 1});
+  assert.equal(moves, 3);
+  button.onclick({detail: 0});
+  assert.equal(moves, 4);
+  button.emit('pointerdown', touch);
+  window.emit('blur');
+  assert.equal(timeouts.size, 0);
+  document.hidden = true;
+  button.emit('pointerdown', touch);
+  assert.equal(moves, 5);
 });

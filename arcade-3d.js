@@ -151,13 +151,30 @@ function tuneShadows(a){
  a.world.traverse(o=>{if(o.material)o.material.needsUpdate=true})
 }
 function stopMovement(a){clearTimeout(a.moveDelay);clearInterval(a.moveRepeat);a.moveDelay=a.moveRepeat=0}
-function holdMovement(a,b,fn){
- let repeated=false;
- b.onclick=()=>{if(!repeated)fn();repeated=false};
- b.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0)return;stopMovement(a);repeated=false;b.setPointerCapture?.(e.pointerId);
-  a.moveDelay=setTimeout(()=>{if(active!==a||!b.isConnected)return;repeated=true;fn();a.moveRepeat=setInterval(()=>{if(active!==a||!b.isConnected){stopMovement(a);return}fn()},145)},260)
+function holdMovement(a,b,move) {
+ b.onclick = event => {
+  if (event.detail === 0) move();
+ };
+ b.addEventListener('pointerdown', event => {
+  if (!event.isPrimary || event.button !== 0 || document.hidden) return;
+  stopMovement(a);
+  b.setPointerCapture?.(event.pointerId);
+  move();
+  const repeat = () => {
+   if (active !== a || !b.isConnected || document.hidden) {
+    stopMovement(a);
+    return false;
+   }
+   move();
+   return true;
+  };
+  a.moveDelay = setTimeout(() => {
+   if (repeat()) a.moveRepeat = setInterval(repeat, 145);
+  }, 260);
  });
- for(const name of ['pointerup','pointercancel','lostpointercapture','blur'])b.addEventListener(name,()=>stopMovement(a))
+ for (const name of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) {
+  b.addEventListener(name, () => stopMovement(a));
+ }
 }
 function presetTheta(a){return (a.id==='connect'?[.16,-.28,.45]:[0,-.32,.32])[angle%3]}
 function cancelCamera(a){
@@ -671,7 +688,10 @@ function lobby(root,info){
    };
    const movement=element('div','three-lobby-movement');
    for(const [key,label] of [['left','Turn left'],['forward','Forward'],['back','Back up'],['right','Turn right']]){
-    const control=button(label,()=>move(key));holdMovement(a,control,()=>move(key));movement.append(control)
+    const control=element('button','btn three-walk-control',label);
+    control.type='button';
+    holdMovement(a,control,()=>move(key));
+    movement.append(control)
    }
    if(localSeat>1){
     const member=info.seats.find(s=>s.seat===localSeat);
@@ -893,6 +913,7 @@ function partyTiles(root,s){
   root.prepend(layout);inlineStage(a,stage)
  }catch(error){console.warn('3D party tiles unavailable',error);fallback()}
 }
+window.addEventListener('blur',()=>{if(active)stopMovement(active)});
 document.addEventListener('visibilitychange',()=>{
  if(!active)return;
  if(document.hidden)stopMovement(active);

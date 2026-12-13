@@ -2,6 +2,8 @@
 
 Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free components and earned cosmetic currency. Test each change before checking it off. Keep credentials, production data, and deployment outside development.
 
+Current checkpoint: **111/237 verified (46.8%)**. The clean and legacy-upgrade PostgreSQL paths passed. The full browser run with the latest media, movement and matchmaking changes is pending. See [FINAL_REPORT.md](FINAL_REPORT.md) for evidence and open work.
+
 ## Phase 1 — Existing system audit
 
 - [ ] Read the entire repository
@@ -119,9 +121,9 @@ Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free compone
 - [x] Expand achievements
 - [ ] Expand player levels
 - [ ] Improve XP balancing
-- [ ] Add optional daily free rewards without missed-day penalties
+- [x] Add optional daily free rewards without missed-day penalties
 - [ ] Prevent currency duplication
-- [ ] Prevent unauthorized purchases
+- [x] Prevent unauthorized purchases
 
 ## Phase 8 — Social features
 
@@ -129,28 +131,28 @@ Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free compone
 - [ ] Improve friend lists
 - [ ] Add private friend invitations
 - [ ] Add online presence controls
-- [ ] Add private party invitations
-- [ ] Add privacy settings
-- [ ] Add blocking functionality
-- [ ] Add reporting functionality
+- [x] Add private party invitations
+- [x] Add privacy settings
+- [x] Add blocking functionality
+- [x] Add reporting functionality
 - [ ] Add moderation controls
 - [ ] Protect personal information
-- [ ] Keep social interactions private by default
+- [x] Keep social interactions private by default
 
 ## Phase 9 — Competitive gameplay
 
 - [ ] Improve ranked matchmaking
-- [ ] Add casual matchmaking
-- [ ] Add skill-based ratings
+- [x] Add casual matchmaking
+- [x] Add skill-based ratings
 - [ ] Add private tournaments
 - [ ] Add tournament brackets
 - [ ] Add optional leaderboards
 - [x] Add match history
-- [ ] Add game replay where practical
-- [ ] Add rematch options
+- [x] Add game replay where practical
+- [x] Add rematch options
 - [ ] Prevent fraudulent match results
 - [ ] Prevent ranking manipulation
-- [ ] Validate competitive results server-side
+- [x] Validate competitive results server-side
 
 ## Phase 10 — Advanced AI opponents
 
@@ -263,7 +265,7 @@ Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free compone
 - [ ] Test multiplayer modes
 - [ ] Test all graphics presets
 - [ ] Test all cosmetic categories
-- [ ] Test database transactions
+- [x] Test database transactions
 - [ ] Test account creation and authentication
 - [ ] Test mobile portrait
 - [ ] Test mobile landscape

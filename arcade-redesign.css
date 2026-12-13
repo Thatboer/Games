@@ -753,3 +753,13 @@ body:has(#game:not([hidden]) .arcade-three-canvas)>main{max-width:none}
 :root[data-cosmetic-victory=victory-comet] #game .result-particles span{width:13px;height:3px;background:#d4baff;box-shadow:0 0 10px #ad83dc;border-radius:6px}
 :root[data-cosmetic-victory=victory-confetti] #game .result-particles span{width:8px;height:11px;border-radius:0;transform:rotate(30deg)}
 @media(prefers-reduced-motion:reduce){:root[data-cosmetic-victory] #game .result-particles{display:none!important}}
+#game #surface .three-lobby-movement .three-walk-control {
+  touch-action: none;
+  user-select: none;
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  #game #surface .three-lobby-movement .three-walk-control {
+    min-width: 64px;
+    min-height: 44px;
+  }
+}

@@ -1,4 +1,226 @@
-# INCOMPLETE — CONTINUATION REQUIRED
+# Boer Arcade 4.0 development checkpoint
+
+## Current checkpoint
+
+**111 of 237 items verified (46.8%).** Thirteen additional items verified against isolated PostgreSQL and the mock social controller. Draft PR #2 remains the integration branch.
+
+| Phase | Verified | Completion |
+| --- | ---: | ---: |
+| 1 — Existing system audit | 6/11 | 54.5% |
+| 2 — Professional visual overhaul | 10/14 | 71.4% |
+| 3 — Advanced 3D graphics | 15/18 | 83.3% |
+| 4 — Immersive multiplayer world | 11/16 | 68.8% |
+| 5 — Avatar customization | 12/12 | 100.0% |
+| 6 — Personalized arcade rooms | 12/12 | 100.0% |
+| 7 — Item shop and progression | 6/17 | 35.3% |
+| 8 — Social features | 6/11 | 54.5% |
+| 9 — Competitive gameplay | 6/12 | 50.0% |
+| 10 — Advanced AI opponents | 3/15 | 20.0% |
+| 11 — Additional games | 12/12 | 100.0% |
+| 12 — Multiplayer reliability | 3/15 | 20.0% |
+| 13 — Installable application | 6/11 | 54.5% |
+| 14 — Performance optimization | 1/15 | 6.7% |
+| 15 — Security | 1/14 | 7.1% |
+| 16 — Complete quality assurance | 1/19 | 5.3% |
+| 17 — Release preparation | 0/13 | 0.0% |
+
+### Verified in this checkpoint
+
+- Add optional daily free rewards without missed-day penalties
+- Prevent unauthorized purchases
+- Add private party invitations
+- Add privacy settings
+- Add blocking functionality
+- Add reporting functionality
+- Keep social interactions private by default
+- Add casual matchmaking
+- Add skill-based ratings
+- Add game replay where practical
+- Add rematch options
+- Validate competitive results server-side
+- Test database transactions
+
+### Implementation and regression results
+
+- [fdaa341](https://github.com/Thatboer/Games/commit/fdaa341ba8e0048cd460dbcb9939e89ba6dead7e) repairs the profile XP/tier assertions and PostgreSQL procedural syntax. The SQL suite checks ownership, exact server prices, repeated buys, reset items and account isolation across every paid category. Both the clean schema and legacy upgrade passed in isolated PostgreSQL on [run 49042939641](https://github.com/Thatboer/Games/actions/runs/49042939641). The database job also passed [run 49043473930](https://github.com/Thatboer/Games/actions/runs/49043473930).
+- [870d3f4](https://github.com/Thatboer/Games/commit/870d3f4205582f1afb19568767e8379696f0fe29) serializes matchmaking queue/cancel operations, releases 3D instance buffers, skips hidden-tab rendering, fixes lobby walking animation, gates ambient playback behind a gesture, and shares fullscreen state between main games and puzzles. A Windows controller test covered 32 mock social RPC interactions. The Playwright tests include a delayed queue/cancel regression and a real fullscreen round trip.
+- The follow-up improves touch movement with immediate presses, hold-to-repeat, cancel on focus loss and larger portrait touch targets. It updates the simulated DOM event API for media initialization. The full test job at 870d3f4 reported 4 harness failures from the missing event method. Rerun the full browser and unit suite on the follow-up commit.
+- Local Windows / Node 26.14.0: **60 tests passed, 0 failed**, spanning profile/auth, media/rendering/movement, eight party variants, 12 additional games, UNO and legacy rules. The old Mahjong solution search ran for minutes in this environment. The bounded top-down search verified eight seeded boards in roughly 41 ms locally. Suite time was about 405 ms. These are test CPU timings.
+- Screenshots from a prior full browser run remain available in the [GitHub workflow artifact](https://github.com/Thatboer/Games/actions/runs/48724705465/artifacts/16491717642). Capture fresh screenshots from the updated commit when browser CI passes. No physical GPU, network or battery benchmark was run here.
+
+### Remaining verification
+
+The categories below contain all currently open checklist items. Browser and physical-device acceptance, real cross-network party transport and live staging auth remain open. Local npm and GitHub hostnames failed to resolve, and the available local runtime did not have PostgreSQL or Playwright. Use isolated GitHub CI for full integration evidence. Production database, Windows settings, main and deployment were left untouched.
+
+#### 1 — Existing system audit
+
+- Read the entire repository
+- Audit database architecture
+- Audit authentication
+- Audit multiplayer networking
+- Fix existing bugs
+
+#### 2 — Professional visual overhaul
+
+- Redesign the homepage
+- Create consistent loading screens
+- Remove inconsistent or unfinished visual elements
+- Avoid emojis in the interface
+
+#### 3 — Advanced 3D graphics
+
+- Improve all 23 existing game experiences
+- Add improved sound effects
+- Add optional ambient music
+
+#### 4 — Immersive multiplayer world
+
+- Improve camera collision
+- Improve mobile movement controls
+- Add game invitations inside the lobby
+- Add smooth transitions into matches
+- Improve spectator experiences
+
+#### 7 — Item shop and progression
+
+- Add avatar clothing
+- Add table finishes
+- Add board themes
+- Add card themes
+- Add room decorations
+- Add profile backgrounds
+- Add player titles
+- Add victory animations
+- Expand player levels
+- Improve XP balancing
+- Prevent currency duplication
+
+#### 8 — Social features
+
+- Improve friend lists
+- Add private friend invitations
+- Add online presence controls
+- Add moderation controls
+- Protect personal information
+
+#### 9 — Competitive gameplay
+
+- Improve ranked matchmaking
+- Add private tournaments
+- Add tournament brackets
+- Add optional leaderboards
+- Prevent fraudulent match results
+- Prevent ranking manipulation
+
+#### 10 — Advanced AI opponents
+
+- Audit AI across all games
+- Improve Easy
+- Improve Medium
+- Improve Hard
+- Add Expert where appropriate
+- Improve chess AI
+- Improve checkers AI
+- Improve Ultimate Tic-Tac-Toe AI
+- Improve Battleship AI
+- Improve Connect Four AI
+- Keep hidden player information out of bots
+- Benchmark AI response times
+
+#### 12 — Multiplayer reliability
+
+- Audit connection handling
+- Handle host disconnections
+- Evaluate safe host migration
+- Improve latency handling
+- Prevent player impersonation
+- Prevent unauthorized room access
+- Validate all multiplayer messages
+- Test two through six players
+- Test simultaneous matches
+- Test spectators
+- Test unstable connections
+- Test private game-state isolation
+
+#### 13 — Installable application
+
+- Improve iPhone compatibility
+- Improve Android compatibility
+- Improve Windows compatibility
+- Improve macOS compatibility
+- Add optional fullscreen gameplay
+
+#### 14 — Performance optimization
+
+- Optimize GPU usage
+- Optimize CPU usage
+- Optimize memory usage
+- Optimize asset loading
+- Optimize network traffic
+- Implement geometry instancing where beneficial
+- Implement texture compression where appropriate
+- Improve adaptive resolution
+- Improve Low, Medium, High and Ultra presets
+- Prevent memory leaks
+- Release unused graphics resources
+- Reduce background resource use
+- Preserve reduced-motion settings
+- Compare against the original baseline
+
+#### 15 — Security
+
+- Audit dependencies
+- Fix known vulnerabilities
+- Audit database permissions
+- Audit row-level security
+- Audit authentication tokens
+- Audit input validation
+- Audit multiplayer message validation
+- Audit account permissions
+- Audit shop transactions
+- Audit leaderboard integrity
+- Audit private information exposure
+- Add rate limiting where appropriate
+- Verify secrets are absent from commits
+
+#### 16 — Complete quality assurance
+
+- Run every unit test
+- Run every integration test
+- Run every browser test
+- Run every WebGL test
+- Test every game
+- Test every difficulty
+- Test multiplayer modes
+- Test all graphics presets
+- Test all cosmetic categories
+- Test account creation and authentication
+- Test mobile portrait
+- Test mobile landscape
+- Test desktop
+- Test keyboard accessibility
+- Test reduced motion
+- Capture gameplay screenshots
+- Fix regressions
+- Repeat testing after fixes
+
+#### 17 — Release preparation
+
+- Review every changed file
+- Remove unused code
+- Remove abandoned prototypes
+- Remove unnecessary dependencies
+- Update the README
+- Update development documentation
+- Update the roadmap
+- Create a complete changelog
+- Prepare rollback instructions
+- Prepare deployment instructions
+- Verify GitHub Actions results
+- Update draft PR #2
+- Confirm production remains unchanged
+
+## Earlier checkpoints
 
 Boer Arcade 4.0 development checkpoint. 78/236 verified checklist items (33.1%), up from 48/236 (20.3%). 29 additional verified items. Checklist share is not a measure of total engineering effort or release readiness.
 
