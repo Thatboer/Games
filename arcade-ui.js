@@ -100,7 +100,7 @@ function normalizeRoomCode(value){const code=String(value??'').trim().toUpperCas
 function connect(asHost,code,attempt=0){close();role=asHost?'host':'guest';room=code;session=[0,0,0];panel(true);$('roomText').textContent=room;msg('Connecting…');$('roomTools').hidden=false;$('gameSelect').disabled=!asHost;$('newRound').disabled=!asHost;if(!window.Peer){msg('Online library unavailable. Try local play.');return}const g=gen;let opened=false;try{peer=asHost?new Peer('thatboer-arcade-'+code.toLowerCase()):new Peer();peer.on('error',e=>{if(g!==gen)return;if(asHost&&!opened&&e.type==='unavailable-id'){if(attempt<4){connect(true,generateRoomCode(),attempt+1);return}msg('Could not reserve a room code. Return to the menu and try again.');return}msg(e.type==='peer-unavailable'?'Room not found. Check the code and ask your friend to keep the room open.':'Connection error: '+(e.type||'network'))});peer.on('disconnected',()=>{if(g===gen&&peer&&!peer.destroyed)try{peer.reconnect()}catch{}});peer.on('open',()=>{if(g!==gen)return;opened=true;if(asHost){msg('Room created · Invite a friend');newGame(id)}else bind(peer.connect('thatboer-arcade-'+code.toLowerCase(),{reliable:true}),g)});if(asHost)peer.on('connection',c=>{if(g!==gen){c.close();return}if(conn){c.on('open',()=>{c.send({type:'full'});setTimeout(()=>c.close(),150)});return}bind(c,g)})}catch{msg('Could not create connection.')}render()}
 function rematch(){if(partyMode)return window.arcadeParty.rematch();if(!shown?.winner)return;if(role==='guest'){if(ready&&conn?.open){send({type:'rematch',id:shown.id,round:shown.round});}return}newGame(shown.id)}
 function boundedMessage(d,limit){
- if(!d||typeof d!=='object'||Array.isArray(d)||typeof d.type!=='string'||d.type.length>32)return false;
+ if(!d||typeof d!=='object'||Array.isArray(d)||typeof d.type!=='string'||!d.type.length||d.type.length>32)return false;
  try{return JSON.stringify(d).length<=limit}catch{return false}
 }
 function bind(c,g){
@@ -113,10 +113,10 @@ function bind(c,g){
   if(d.type==='battle-error'&&role==='guest'){battleError='That placement or move is not available.';render();return}
   if(role==='host'&&d.type==='rematch'){if(ready&&state?.winner&&d.id===state.id&&d.round===state.round)newGame(state.id);return}
   if(role==='host'&&d.type==='action'&&ready&&state&&d.id===state.id&&d.round===state.round&&d.m&&typeof d.m==='object'&&!Array.isArray(d.m)){
-   if(d.sequence!==undefined){if(!Number.isSafeInteger(d.sequence)||d.sequence<=lastSequence)return;lastSequence=d.sequence}
+   if(!Number.isSafeInteger(d.sequence)||d.sequence<=lastSequence||!Number.isSafeInteger(d.rev)||d.rev<0||d.rev>state.rev)return;lastSequence=d.sequence;
    const realtime=['pong','snake','reaction','draw'].includes(state.id),placing=state.id==='battleship'&&state.phase==='placement';
    if((realtime||placing||d.rev===state.rev)&&A.apply(state,2,d.m)){selected=-1;sync()}else if(state.id==='battleship')send({type:'battle-error'})
-  }else if(role==='guest'&&d.type==='state'&&A.validView(d.s)&&Array.isArray(d.session)&&d.session.length===3&&d.session.every(n=>Number.isSafeInteger(n)&&n>=0)){
+  }else if(role==='guest'&&d.type==='state'&&A.validPlayerView(d.s,2)&&Array.isArray(d.session)&&d.session.length===3&&d.session.every(n=>Number.isSafeInteger(n)&&n>=0)){
    if(shown&&shown.round===d.s.round&&d.s.rev<shown.rev)return;
    if(!shown||shown.id!==d.s.id||shown.round!==d.s.round||d.s.rev>shown.rev)selected=-1;
    if(shown&&d.s.rev>shown.rev)battleError='';shown=d.s;id=shown.id;session=d.session;ready=true;msg('Connected · You are Player 2');render()

@@ -23,6 +23,9 @@ assert.equal(await host.locator('.three-lobby-stage canvas').count(),1);
 await host.screenshot({path:path.join(__dirname,'browser-screenshots','3d-party-lobby-390.png')});
 await host.locator('#view3D').click();assert.equal(await host.locator('.three-lobby-stage canvas').count(),0);
 
+await host.getByRole('button',{name:'Lock room',exact:true}).click();
+const blocked=await tab();await blocked.locator('#code').fill(code);await blocked.locator('#partyJoin').click();await blocked.waitForFunction(()=>document.getElementById('message').textContent.includes('locked'));assert.equal(await host.locator('.party-person').count(),1);await blocked.close();
+await host.getByRole('button',{name:'Unlock room',exact:true}).click();
 const guests=[];for(let i=0;i<5;i++){const p=await tab();await p.locator('#code').fill(code);await p.locator('#partyJoin').click();await p.getByRole('button',{name:'Ready up',exact:true}).waitFor();guests.push(p)}
 await host.waitForFunction(()=>document.querySelectorAll('.party-person').length===6);
 await host.locator('#view3D').click();await host.getByRole('button',{name:'Walk',exact:true}).click();

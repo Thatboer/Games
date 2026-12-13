@@ -143,3 +143,12 @@ test('following camera clears the room edge, doorway sides and configured furnit
  assert.ok(nearSofa.z < -7.4 && nearSofa.z > -7.65);
  assert.ok(L.walkable(nearSofa.x, nearSofa.z, sofa));
 });
+
+test('host can lock new party admissions without locking out existing reconnects',()=>{
+ const lobby=make(),guest=lobby.join('','Friend');assert.ok(guest);
+ assert.equal(lobby.setLocked(guest.seat,true),false);assert.ok(lobby.setLocked(1,true));
+ assert.equal(lobby.snapshot().locked,true);assert.equal(lobby.join('','New guest'),null);
+ lobby.disconnect(guest.seat);assert.equal(lobby.join(guest.secret,'Friend').seat,guest.seat);
+ assert.ok(lobby.setLocked(1,false));assert.ok(lobby.join('','New guest'));
+ assert.equal(L.validSnapshot({...lobby.snapshot(),locked:'true'},['uno']),false);
+});

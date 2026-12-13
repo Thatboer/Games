@@ -109,20 +109,22 @@ function validSnapshot(info,allowed){
   seats.add(s.seat);
  }
  if(!seats.has(1)||info.seats.find(s=>s.seat===1).bot||info.roomStyle!==undefined&&!cleanRoomStyle(info.roomStyle))return false;
+ if(info.locked!==undefined&&typeof info.locked!=='boolean')return false;
  if(info.phase==='lobby')return info.active.length===0;
  return info.active.length>=2&&info.active.length<=CAP&&info.active[0]===1&&new Set(info.active).size===info.active.length&&info.active.every(n=>seats.has(n));
 }
 function create(makeToken=token){
  const seats=[{seat:1,name:'Host',ready:true,online:true,bot:false,secret:makeToken(),appearance:defaultAppearance()}];
- let game='uno',phase='lobby',active=[],roomStyle=defaultRoomStyle();
+ let game='uno',phase='lobby',active=[],roomStyle=defaultRoomStyle(),locked=false;
  function join(secret,name){
   const old=typeof secret==='string'&&seats.find(s=>s.secret===secret&&!s.bot&&s.seat!==1);
   if(old){if(old.online)return null;old.online=true;return {seat:old.seat,secret:old.secret,rejoined:true}}
-  if(phase!=='lobby'||seats.length>=CAP)return null;
+  if(locked||phase!=='lobby'||seats.length>=CAP)return null;
   const seat=Array.from({length:CAP-1},(_,i)=>i+2).find(n=>!seats.some(s=>s.seat===n));
   const s={seat,name:cleanName(name,'Player '+seat),ready:false,online:true,bot:false,secret:makeToken(),appearance:defaultAppearance()};
   seats.push(s);return {seat,secret:s.secret,rejoined:false}
  }
+ function setLocked(seat,value){if(seat!==1||phase!=='lobby'||typeof value!=='boolean')return false;locked=value;return true}
  function setReady(seat,value){const s=seats.find(x=>x.seat===seat);if(!s||!s.online||s.bot||phase!=='lobby'||typeof value!=='boolean')return false;s.ready=value;return true}
  function rename(seat,name){const s=seats.find(x=>x.seat===seat);if(!s||s.bot||!s.online||phase!=='lobby')return false;s.name=cleanName(name,'Player '+seat);return true}
  function bot(){if(phase!=='lobby'||seats.length>=CAP)return false;const seat=Array.from({length:CAP-1},(_,i)=>i+2).find(n=>!seats.some(s=>s.seat===n));seats.push({seat,name:'CPU '+seat,ready:true,online:true,bot:true,secret:makeToken(),appearance:defaultAppearance()});return true}
@@ -134,10 +136,10 @@ function create(makeToken=token){
  function actor(seat){const n=active.indexOf(seat);return n<0?0:n+1}
  function setAppearance(seat,value){const s=seats.find(x=>x.seat===seat),clean=cleanAppearance(value);if(!clean||!s||s.bot||!s.online||phase!=='lobby')return false;s.appearance=clean;return true}
  function setRoomStyle(seat,value){const clean=cleanRoomStyle(value);if(seat!==1||phase!=='lobby'||!clean)return false;roomStyle=clean;return true}
- function snapshot(){return {game,phase,roomStyle:{...roomStyle},active:active.slice(),seats:seats.slice().sort((a,b)=>a.seat-b.seat).map(({secret,...s})=>({...s,appearance:{...s.appearance}}))}}
+ function snapshot(){return {game,phase,locked,roomStyle:{...roomStyle},active:active.slice(),seats:seats.slice().sort((a,b)=>a.seat-b.seat).map(({secret,...s})=>({...s,appearance:{...s.appearance}}))}}
  function isBot(seat){return seats.some(s=>s.seat===seat&&s.bot)}
  function paused(){return phase==='game'&&active.some(n=>!seats.some(s=>s.seat===n&&s.online))}
- return {join,setReady,rename,bot,remove,disconnect,select,start,back,actor,snapshot,isBot,paused,setAppearance,setRoomStyle};
+ return {join,setLocked,setReady,rename,bot,remove,disconnect,select,start,back,actor,snapshot,isBot,paused,setAppearance,setRoomStyle};
 }
 const SPECTATOR_BOARDS = Object.freeze({classic: 9, connect: 42});
 const SPECTATOR_TURNS = new Set(['classic', 'ultimate', 'connect', 'gomoku', 'dots', 'reversi',

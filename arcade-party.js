@@ -2,7 +2,8 @@
 (function(){
 'use strict';
 const group=PartyGames, choices={...A.names,...group.names};
-let handshakeTimer=0,joinDenied=false;
+let handshakeTimer=0,joinDenied=false,hostEnded=false;
+const pendingPeers=new Set();
 let spectator=null;
 let spectatorPackets=new WeakMap();
 let net=null,model=null,info=null,pauseAt=0,seat=0,secret='',wires=new Map(),guestWire=null,code='',epoch=0,connected=false,botClock=0,tickClock=0,partyRounds=0,partyWins=[],partyDraws=0,guestRetry=0,retryTimer=0,actionSequence=0,drawBotClock=0,lastRound=null,soundedRound=null;
@@ -105,7 +106,8 @@ function retryConnection(){
  joinHost(epoch)
 }
 function close(){
- window.arcadeClearPartyInvite?.();pauseAt=0;spectator=null;spectatorPackets=new WeakMap();clearTimeout(handshakeTimer);handshakeTimer=0;joinDenied=false;clearTimeout(retryTimer);retryTimer=0;epoch++;const old=net;net=null;wires.clear();poses.clear();guestWire=null;model=null;info=null;seat=0;secret='';connected=false;guestRetry=0;code='';lastRound=null;soundedRound=null;
+ if(role==='host'&&model)for(const wire of wires.values())safeSend(wire,{type:'room-ended'});
+ pendingPeers.clear();hostEnded=false;window.arcadeClearPartyInvite?.();pauseAt=0;spectator=null;spectatorPackets=new WeakMap();clearTimeout(handshakeTimer);handshakeTimer=0;joinDenied=false;clearTimeout(retryTimer);retryTimer=0;epoch++;const old=net;net=null;wires.clear();poses.clear();guestWire=null;model=null;info=null;seat=0;secret='';connected=false;guestRetry=0;code='';lastRound=null;soundedRound=null;
  if(old)try{old.destroy()}catch{}
  const exit=$p('partyExit');if(exit)exit.hidden=true;
  updateRetryButton();
@@ -121,7 +123,7 @@ function launch(asHost,roomCode,attempt=0){
  try{
   net=asHost?new Peer('thatboer-party-v1-'+code.toLowerCase()):new Peer();
   if(asHost){model=PartyLobby.create();model.setAppearance(1,savedAppearance());model.setRoomStyle(1,savedRoomStyle());info=model.snapshot()}
-  net.on('open',()=>{if(ticket!==epoch)return;if(asHost){clearTimeout(handshakeTimer);handshakeTimer=0;connected=true;publish();setMessage('Party created. Invite up to five friends.')}else joinHost(ticket)});
+  net.on('open',()=>{if(ticket!==epoch)return;if(asHost){clearTimeout(handshakeTimer);handshakeTimer=0;connected=true;publish();setMessage('Party created. Invite up to five friends.')}else if(!guestWire&&!joinDenied)joinHost(ticket)});
   net.on('connection',c=>{if(ticket!==epoch||!asHost){c.close();return}bindHost(c,ticket)});
   net.on('disconnected',()=>{if(ticket===epoch&&!net.destroyed)try{net.reconnect()}catch{}});
   net.on('error',e=>{if(ticket!==epoch)return;if(asHost&&e.type==='unavailable-id'&&attempt<4){launch(true,generateRoomCode(),attempt+1);return}setMessage(e.type==='peer-unavailable'?'Party not found, or host disconnected.':'Party connection interrupted.');if(!asHost&&!connected&&!joinDenied&&e.type==='peer-unavailable'){if(guestWire){const old=guestWire;guestWire=null;try{old.close()}catch{}}clearTimeout(handshakeTimer);handshakeTimer=0;retry(ticket)}});
@@ -129,26 +131,27 @@ function launch(asHost,roomCode,attempt=0){
 }
 function joinHost(ticket){
  actionSequence=0;
- if(ticket!==epoch||!net||net.destroyed)return;
+ if(ticket!==epoch||!net||net.destroyed||guestWire||joinDenied)return;
  let c;try{c=net.connect('thatboer-party-v1-'+code.toLowerCase(),{reliable:true})}catch{setMessage('Could not connect to host. Check the room code and network.');retry(ticket);return}guestWire=c;
  clearTimeout(handshakeTimer);handshakeTimer=setTimeout(()=>{if(ticket===epoch&&guestWire===c&&!connected)lost()},12000);updateRetryButton();
  c.on('open',()=>{if(ticket!==epoch||guestWire!==c)return;safeSend(c,{type:'join',secret:storage.get(roomKey()),name:''})});
  c.on('data',d=>{
   if(ticket!==epoch||guestWire!==c||!boundedMessage(d,700000))return;
-  if(d.type==='denied'){clearTimeout(handshakeTimer);handshakeTimer=0;joinDenied=true;connected=false;setMessage('Party is full, already playing, or your seat is in use. Leave and try again.');guestRetry=4;return}
+  if(d.type==='room-ended'&&connected){hostEnded=true;joinDenied=true;connected=false;clearTimeout(handshakeTimer);handshakeTimer=0;clearTimeout(retryTimer);retryTimer=0;storage.set(roomKey(),'');setMessage('The host closed the party. Leave to start or join another room.');render();return}
+  if(d.type==='denied'){clearTimeout(handshakeTimer);handshakeTimer=0;joinDenied=true;connected=false;setMessage('Party is locked, full, already playing, or your seat is in use. Leave and try again.');guestRetry=4;return}
   if(d.type==='welcome'&&!connected&&!joinDenied&&Number.isInteger(d.seat)&&d.seat>=2&&d.seat<=6&&typeof d.secret==='string'&&/^[0-9a-f]{48}$/.test(d.secret)){clearTimeout(handshakeTimer);handshakeTimer=0;seat=d.seat;secret=d.secret;storage.set(roomKey(),secret);connected=true;guestRetry=0;setMessage('Connected to party');safeSend(c,{type:'appearance',appearance:savedAppearance()})}
   if(d.type==='snapshot'&&connected&&PartyLobby.validSnapshot(d.info,Object.keys(choices))){
    const nextActor=d.info.active.indexOf(seat)+1;
    const validCounts=Array.isArray(d.session)&&d.session.length===3&&d.session.every(n=>Number.isSafeInteger(n)&&n>=0)&&Array.isArray(d.wins)&&d.wins.length<=6&&d.wins.every(n=>n===null||Number.isSafeInteger(n)&&n>=0)&&Number.isSafeInteger(d.rounds)&&d.rounds>=0&&Number.isSafeInteger(d.draws)&&d.draws>=0;
    if(!validCounts||!d.info.seats.some(s=>s.seat===seat))return;
    if(d.info.phase==='game'&&nextActor>0){
-    if(!d.s||d.s.id!==d.info.game||!(group.has(d.s.id)?group.validView(d.s,nextActor):A.validView(d.s)))return;
+    if(!d.s||d.s.id!==d.info.game||!(group.has(d.s.id)?group.validView(d.s,nextActor):A.validPlayerView(d.s,nextActor,d.info.active.length)))return;
     if(d.s.id==='uno'&&(d.s.players!==d.info.active.length||d.s.hands.some((h,i)=>i===nextActor-1?!Array.isArray(h):h!==null)))return;
     if(d.s.id==='battleship'&&!d.s.winner&&(d.s.fleets[2-nextActor]!==null||d.s.placements[2-nextActor]!==null))return;
     if(d.s.id==='draw'&&!d.s.winner&&nextActor!==d.s.drawer&&d.s.word!==null)return;
     if(group.has(d.s.id)&&d.s.players!==d.info.active.length)return;
    }else if(d.s!==null)return;
-   const prev=shown;info=d.info;
+   const prev=shown;if(d.s&&prev?.round===d.s.round&&d.s.rev<prev.rev)return;info=d.info;
    spectator=info.phase==='game'&&nextActor===0
     ? PartyLobby.cleanSpectatorSummary(d.spectator,info.game,info.active) : null;
    if(d.poses&&typeof d.poses==='object')for(const n of info.seats.map(s=>s.seat)){
@@ -178,15 +181,17 @@ function retry(ticket){
  updateRetryButton();
 }
 function bindHost(c,ticket){
+ if(pendingPeers.size>=12){c.on('open',()=>{try{c.close()}catch{}});return}
+ pendingPeers.add(c);
  let assigned=0,lastSequence=0,lastPoseAt=0,lastDoorAt=0,windowStart=Date.now(),messages=0;
- const expire=setTimeout(()=>{if(!assigned&&ticket===epoch)try{c.close()}catch{}},10000);
+ const expire=setTimeout(()=>{pendingPeers.delete(c);if(!assigned&&ticket===epoch)try{c.close()}catch{}},10000);
  c.on('data',d=>{
   if(ticket!==epoch||!model||!boundedMessage(d,4096))return;
   if(Date.now()-windowStart>=1000){windowStart=Date.now();messages=0}if(++messages>120)return;
   if(!assigned){
-   if(d.type!=='join')return;
+   if(d.type!=='join'||typeof d.secret!=='string'||(d.secret!==''&&!/^[0-9a-f]{48}$/.test(d.secret)))return;
    const result=model.join(d.secret,d.name);if(!result){safeSend(c,{type:'denied'});setTimeout(()=>c.close(),100);return}
-   assigned=result.seat;clearTimeout(expire);wires.set(assigned,c);safeSend(c,{type:'welcome',seat:assigned,secret:result.secret});publish();return
+   assigned=result.seat;pendingPeers.delete(c);clearTimeout(expire);wires.set(assigned,c);safeSend(c,{type:'welcome',seat:assigned,secret:result.secret});publish();return
   }
   if(wires.get(assigned)!==c)return;
   if((d.type==='pose'||d.type==='door')&&info.phase==='lobby'){
@@ -202,16 +207,14 @@ function bindHost(c,ticket){
   if(d.type==='ready'){if(model.setReady(assigned,d.value))publish();return}
   if(d.type==='name'){if(model.rename(assigned,d.name))publish();return}
   if(d.type==='action'&&d.m&&typeof d.m==='object'&&!Array.isArray(d.m)&&state&&model.actor(assigned)>0&&!model.paused()&&d.round===state.round&&d.id===state.id){
-   if(d.sequence!==undefined){
-    if(!Number.isSafeInteger(d.sequence)||d.sequence<=lastSequence)return;
-    lastSequence=d.sequence
-   }
+   if(!Number.isSafeInteger(d.sequence)||d.sequence<=lastSequence||!Number.isSafeInteger(d.rev)||d.rev<0||d.rev>state.rev)return;
+   lastSequence=d.sequence;
    const continuous=['pong','snake','reaction','draw','groupPong','groupSnake','groupReaction','groupDraw','quiz','rps'].includes(state.id)||(state.id==='battleship'&&state.phase==='placement');
    if((continuous||d.rev===state.rev)&&apply(state,model.actor(assigned),d.m)){selected=-1;sync()}else{safeSend(c,{type:'rejected'});sendSeat(assigned,c)}
   }
   if(d.type==='rematch'&&state?.winner&&model.actor(assigned)>0&&d.round===state.round&&!model.paused())restart()
  });
- const lost=()=>{clearTimeout(expire);if(ticket!==epoch||!assigned||wires.get(assigned)!==c)return;wires.delete(assigned);model.disconnect(assigned);publish();setMessage('A player disconnected. Active rounds pause until they reconnect, or the host returns to the lobby.')};
+ const lost=()=>{pendingPeers.delete(c);clearTimeout(expire);if(ticket!==epoch||!assigned||wires.get(assigned)!==c)return;wires.delete(assigned);model.disconnect(assigned);publish();setMessage('A player disconnected. Active rounds pause until they reconnect, or the host returns to the lobby.')};
  c.on('close',lost);c.on('error',lost)
 }
 function snapshot(){info=model.snapshot();for(const n of poses.keys())if(!info.seats.some(s=>s.seat===n))poses.delete(n);return info}
@@ -388,13 +391,13 @@ function renderLobby(root){
   const name=document.createElement('input');name.maxLength=20;name.placeholder='Display name';name.value=info.seats.find(s=>s.seat===seat)?.name||'';const row=document.createElement('div');row.className='party-row';row.append(name,button('Save name',()=>{if(role==='host'){model.rename(seat,name.value);publish()}else safeSend(guestWire,{type:'name',name:name.value})}));box.append(row);
   if(role==='host'){
    const selectEl=document.createElement('select');selectEl.setAttribute('aria-label','Party game');for(const [k,v] of Object.entries(choices)){const o=document.createElement('option');o.value=k;o.textContent=v+' · '+(required(k)===capacity(k)?capacity(k):required(k)+'–'+capacity(k))+' players';selectEl.append(o)}selectEl.value=info.game;selectEl.onchange=()=>select(selectEl.value);box.append(selectEl);
-   const actions=document.createElement('div');actions.className='party-row';const add=button('Add computer',()=>{model.bot();publish()});add.disabled=info.seats.length>=6;const begin=button('Start game',start,'btn primary');begin.disabled=!connected;actions.append(add,begin);if(window.arcadeInviteFriends)actions.append(button('Invite friends',()=>{if(!window.arcadeInviteFriends(code))invite()}));box.append(actions)
+   const actions=document.createElement('div');actions.className='party-row';const add=button('Add computer',()=>{model.bot();publish()});add.disabled=info.seats.length>=6;const begin=button('Start game',start,'btn primary');begin.disabled=!connected;actions.append(add,begin,button(info.locked?'Unlock room':'Lock room',()=>{if(model.setLocked(1,!info.locked))publish()}));if(window.arcadeInviteFriends)actions.append(button('Invite friends',()=>{if(!window.arcadeInviteFriends(code))invite()}));box.append(actions)
   }else{box.append(uiText('Selected: '+choices[info.game]));const s=info.seats.find(s=>s.seat===seat);box.append(button(s?.ready?'Not ready':'Ready up',toggleTableSeat,'btn primary'))}
   box.append(cosmeticPanel('Avatar wardrobe',PartyLobby.APPEARANCE,savedAppearance(),updateAppearance,'Save outfit'));
   const style=PartyLobby.cleanRoomStyle(info.roomStyle)||PartyLobby.defaultRoomStyle();
   if(role==='host')box.append(cosmeticPanel('Private room style',PartyLobby.ROOM_STYLE,style,updateRoomStyle,'Save room style'));
   else box.append(uiText('Room style: '+style.walls+' walls · '+style.floor+' floor · '+style.lighting+' lighting','party-room-style'));
-  box.append(uiText('Invite-only · '+info.seats.length+'/6 seats · Additional seats spectate two-player games.'))
+  box.append(uiText((info.locked?'Room locked to new guests':'Invite-only')+' · '+info.seats.length+'/6 seats · Additional seats spectate two-player games.'))
  }else{box.append(uiText('Room wins: '+info.seats.map(s=>s.name+' '+(partyWins[s.seat-1]||0)).join(' · ')))}
  root.append(box)
 }
@@ -455,12 +458,12 @@ function beforeRender(){
  }
  if(group.has(shown.id)){
   window.arcade3D?.begin(shown);
-  const s=shown;$p('game').dataset.unoMulti='true';$p('game').dataset.game=s.id;$p('gameName').textContent=choices[s.id];$p('gameRules').textContent='Play the group variant with the other active seats. The host validates moves and controls the round.';$p('status').textContent=paused()?'Waiting for reconnect':!online()?'Reconnecting':s.winner?'Round complete':'Player '+actor()+' · '+choices[s.id];
+  const s=shown;$p('game').dataset.unoMulti='true';$p('game').dataset.game=s.id;$p('gameName').textContent=choices[s.id];$p('gameRules').textContent='Play the group variant with the other active seats. The host validates moves and controls the round.';$p('status').textContent=hostEnded?'Host closed the party':paused()?'Waiting for reconnect':!online()?'Reconnecting':s.winner?'Round complete':'Player '+actor()+' · '+choices[s.id];
   $p('roundActions').hidden=!s.winner;$p('playAgain').disabled=!online()||paused();const draw=drawn(s),win=s.winners?.length?s.winners:[s.winner];$p('roundActions').dataset.outcome=draw?'draw':win.includes(actor())?'win':'lose';$p('roundResult').textContent=draw?'Draw':win.includes(actor())?'You win':'Player '+s.winner+' wins';$p('resultMark').textContent=draw?'＝':win.includes(actor())?'✓':'×';$p('resultSummary').textContent='Room rounds: '+partyRounds;renderGroup(root,s);return true
  }
  return false
 }
-function afterRender(){if(!partyMode)return;$p('gameSelect').disabled=true;$p('difficultyWrap').hidden=true;$p('unoSeatWrap').hidden=true;$p('newRound').disabled=role==='guest'||!shown?.winner;$p('back').textContent=role==='host'?'Lobby':'Leave';$p('back').disabled=role==='guest';$p('partyExit').hidden=false;$p('roomRole').textContent=role==='host'?'Party host':'Party guest';$p('playAgain').disabled=!online()||paused();if(paused()||!online())$p('status').textContent=paused()?'Waiting for reconnect':'Reconnecting';if(shown?.id==='uno'&&shown.winner)$p('resultSummary').textContent='Room wins: '+info.active.map(n=>partyWins[n-1]||0).join(' / ')+' · '+partyDraws+' drawn'}
+function afterRender(){if(!partyMode)return;$p('gameSelect').disabled=true;$p('difficultyWrap').hidden=true;$p('unoSeatWrap').hidden=true;$p('newRound').disabled=role==='guest'||!shown?.winner;$p('back').textContent=role==='host'?'Lobby':'Leave';$p('back').disabled=role==='guest';$p('partyExit').hidden=false;$p('roomRole').textContent=role==='host'?'Party host':'Party guest';$p('playAgain').disabled=!online()||paused();if(paused()||!online())$p('status').textContent=hostEnded?'Host closed the party':paused()?'Waiting for reconnect':'Reconnecting';if(shown?.id==='uno'&&shown.winner)$p('resultSummary').textContent='Room wins: '+info.active.map(n=>partyWins[n-1]||0).join(' / ')+' · '+partyDraws+' drawn'}
 function back(){if(role==='host'&&info?.phase==='game')backToLobby();else home()}
 function invite(){const u=new URL(location.href);u.search='?party='+code;u.hash='';navigator.clipboard?.writeText(u.href).then(()=>setMessage('Party invite copied!'),()=>prompt('Copy party invite:',u.href))||prompt('Copy party invite:',u.href)}
 window.arcadeParty={moveLobby,travelLobby,toggleTableSeat,lobbyMotion:()=>({seat,poses,initial:lobbyPose(seat)}),close,actor,can:canPlay,players:()=>info?.active.length||2,sync,action,tick,rematch,beforeRender,afterRender,back,invite};

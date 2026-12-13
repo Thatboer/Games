@@ -156,6 +156,22 @@ function validView(s){
  }
  return false
 }
-return {names,fresh,apply,tick,view,validView,ticWin,flips,checkMoves,chessGame,shipCells,fleetGrid,randomFleet,FLEET_SIZE,SHIP_COUNT:shipSpecs.length,unoColors,unoCard,unoCanPlay,unoMoves}
+// Actor-specific network validation, in addition to the generic renderer shape.
+function validPlayerView(s,p,count=2){
+ if(!validView(s)||!Number.isInteger(p)||p<1||p>count||!Number.isInteger(count)||count<2||count>6)return false;
+ if(s.id!=='uno'&&count!==2)return false;
+ if(s.id==='uno'){
+  if(s.players!==count||s.hands.some((hand,i)=>i===p-1?!Array.isArray(hand):hand!==null))return false;
+  const hand=s.hands[p-1];
+  if(s.counts[p-1]!==hand.length||new Set(hand).size!==hand.length||hand.includes(s.discard[0])||s.counts.reduce((a,b)=>a+b,0)+s.deckCount+1>108)return false;
+  if(s.drawn!==null&&(s.turn!==p||!hand.includes(s.drawn)))return false;
+  if(![-1,1].includes(s.direction)||typeof s.drawGame!=='boolean'||!Number.isFinite(s.points)||s.points<0)return false;
+ }
+ if(s.id==='battleship'&&!s.winner&&(s.fleets[p-1]===null||s.placements[p-1]===null||s.fleets[2-p]!==null||s.placements[2-p]!==null))return false;
+ if(s.id==='draw'&&!s.winner&&p!==s.drawer&&s.word!==null)return false;
+ if(s.id==='reaction'&&s.phase==='wait'&&s.goAt!==0)return false;
+ return true
+}
+return {names,fresh,apply,tick,view,validView,validPlayerView,ticWin,flips,checkMoves,chessGame,shipCells,fleetGrid,randomFleet,FLEET_SIZE,SHIP_COUNT:shipSpecs.length,unoColors,unoCard,unoCanPlay,unoMoves}
 })();
 if(typeof module!=='undefined')module.exports=Arcade;

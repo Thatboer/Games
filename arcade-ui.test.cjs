@@ -41,7 +41,7 @@ const verify=(v,m)=>{if(!v)throw Error(m)};
 startLocal('draw','local');role='host';ready=true;state.drawer=2;sync();
 const events={},sent=[];const wire={open:true,on(event,fn){events[event]=fn},send(d){sent.push(d)}};bind(wire,gen);events.open();
 const move={type:'action',id:'draw',round:state.round,rev:state.rev,sequence:1,m:{type:'stroke',points:[0,0,1,1]}};
-events.data(move);verify(state.strokes.length===1,'valid stroke');events.data(move);verify(state.strokes.length===1,'duplicate rejected');
+events.data({...move,sequence:undefined});verify(state.strokes.length===0,'missing sequence rejected');events.data({...move,rev:state.rev+100});verify(state.strokes.length===0,'future revision rejected');events.data(move);verify(state.strokes.length===1,'valid stroke');events.data(move);verify(state.strokes.length===1,'duplicate rejected');
 events.data({...move,sequence:2,round:'stale'});verify(state.strokes.length===1,'stale round rejected');
 events.data({...move,sequence:2,m:{type:'stroke',points:[0,0,1,1],junk:'x'.repeat(5000)}});verify(state.strokes.length===1,'oversized message rejected');
 events.data({...move,sequence:2});verify(state.strokes.length===2,'valid second stroke');

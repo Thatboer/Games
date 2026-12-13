@@ -118,3 +118,17 @@ test('Snake opponents avoid walls and occupied cells at every difficulty', () =>
  }
  assert.equal(JSON.stringify(state),original);
 });
+
+test('actor-specific network views accept every valid game and reject private hand, fleet, answer or timing leaks',()=>{
+ for(const id of Object.keys(A.names)){
+  const s=A.fresh(id);s.round='privacy-test';
+  for(const p of [1,2])assert.ok(A.validPlayerView(A.view(s,p),p),id+' seat '+p);
+ }
+ const uno=A.fresh('uno',{players:6});uno.round='uno-private';
+ const v=A.view(uno,3);assert.ok(A.validPlayerView(v,3,6));
+ assert.equal(A.validPlayerView({...v,hands:uno.hands},3,6),false);
+ assert.equal(A.validPlayerView({...v,drawn:uno.hands[0][0]},3,6),false);
+ const battle=A.fresh('battleship');battle.round='fleet';assert.equal(A.validPlayerView(battle,2),false);
+ const draw=A.fresh('draw');draw.round='drawing';assert.equal(A.validPlayerView(draw,2),false);
+ const reaction=A.fresh('reaction');reaction.round='reaction';A.apply(reaction,1,{type:'start'},1000);assert.equal(A.validPlayerView(reaction,2),false);assert.ok(A.validPlayerView(A.view(reaction,2),2))
+});
