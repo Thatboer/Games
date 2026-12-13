@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm audit --audit-level=high
+      - run: npm audit --audit-level=low
       - name: Audit browser CDN dependencies
         run: |
           mkdir -p "$RUNNER_TEMP/arcade-runtime-audit"
@@ -37,7 +37,7 @@ jobs:
           JS
           cd "$RUNNER_TEMP/arcade-runtime-audit"
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          npm audit --audit-level=high
+          npm audit --audit-level=low
   test:
     runs-on: ubuntu-24.04
     steps:

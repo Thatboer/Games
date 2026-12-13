@@ -67,7 +67,7 @@ async function flush(){
  finally{working=false;render();if(again){again=false;schedule()}}
 }
 window.arcadeSocialRequest=async(op,args={})=>{if(!client||!user)throw Error('Sign in required.');const uid=user.id,g=generation;const {data,error}=await client.rpc('boer_arcade_social',{op,args});if(g!==generation||user?.id!==uid)throw Error('Account changed.');if(error)throw Error(error.message||'Account service unavailable.');return data};
-function setUser(next){const old=user?.id;user=next||null;if(old!==user?.id){generation++;window.arcadeAccountChanged?.(user?.id||null);window.arcadeSocialAccount?.(!!user);if(user)schedule()}render()}
+function setUser(next){const old=user?.id;user=next&&typeof next.id==='string'&&next.id.length>0&&next.is_anonymous!==true?next:null;if(old!==user?.id){generation++;window.arcadeAccountChanged?.(user?.id||null);window.arcadeSocialAccount?.(!!user);if(user)schedule()}render()}
 button.onclick=()=>{if(!dialog.open)dialog.showModal()};el('closeAccount').onclick=()=>dialog.close();el('guestContinue').onclick=()=>dialog.close();
 async function submit(){
  if(!client||busy||!form.reportValidity())return;
@@ -83,7 +83,7 @@ sync.onclick=flush;window.addEventListener('online',()=>{if(user)schedule()});wi
 render();
 if(!config?.url||!config?.key){socialNotice.hidden=true;message('Accounts are not configured. Guest play remains available.');return}
 (async()=>{try{
- const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm');
+ const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm');
  client=createClient(config.url,config.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  void discoverProviders();
  let observedSession=false;

@@ -25,7 +25,7 @@ function harness(config,error=null,providers={},getSession=async()=>({data:{sess
  for(const id of ['accountButton','accountDialog','accountForm','emailLogin','accountLogout','syncProfile','accountNotice','accountIdentity','accountEmail','accountPassword','closeAccount','googleLogin','githubLogin','socialNotice','accountTitle','accountSubtitle','accountNote','socialActions','signedInActions','emailOptions','guestContinue'])nodes.set(id,{textContent:'',value:'',hidden:false,disabled:false,open:false,showModal(){this.open=true},close(){this.open=false},reportValidity(){return true}});
  const client={auth:{onAuthStateChange(fn){listeners.push(fn)},getSession,signInWithOAuth:async options=>{oauth.push(options);return {error:null}},signInWithPassword:async()=>error?{error:{code:error}}:{data:{session:{user:{id:'verified-user'}}}},signOut:async()=>({error:null})}};
  const win={ARCADE_SUPABASE_CONFIG:config,arcadeAccountChanged:id=>changes.push(id),addEventListener(){},fetch:async()=>({ok:true,json:async()=>({external:providers})})};
- const code=read('arcade-auth.js').replace("import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm')","Promise.resolve({createClient:()=>mockClient})");
+ const code=read('arcade-auth.js').replace("import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm')","Promise.resolve({createClient:()=>mockClient})");
  new Function('window','document','mockClient','localStorage','setTimeout','clearTimeout',code)(win,{getElementById:id=>nodes.get(id)},client,{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},()=>0,()=>{});
  return {nodes,changes,oauth,storage,listeners,win};
 }
@@ -69,4 +69,9 @@ test('expanded casual milestones are derived from recorded rounds without changi
  assert.equal(p.record('classic','wins','test-0'),false);assert.equal(p.progression().xp,625);assert.equal(p.progression().level,7);
  assert.equal(p.progression().tier,'Regular');assert.equal(p.progression().nextTier,'Veteran at level 15');
  const m=p.milestones();assert.equal(m.length,12);assert.ok(m.find(x=>x.name==='Versatile player').earned);assert.ok(m.find(x=>x.name==='Twenty-five wins').earned);assert.equal(m.find(x=>x.name==='Fifty wins').current,25);assert.equal(m.find(x=>x.name==='Fifty wins').earned,false)
+});
+
+test('anonymous auth sessions cannot activate the signed-in profile',async()=>{
+ const {nodes,changes}=harness(config,null,{},async()=>({data:{session:{user:{id:'guest-session',is_anonymous:true}}}}));
+ await new Promise(r=>setImmediate(r));assert.deepEqual(changes,[]);assert.equal(nodes.get('accountButton').textContent,'Sign in');
 });

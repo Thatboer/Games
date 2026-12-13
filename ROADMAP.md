@@ -239,7 +239,7 @@ Current checkpoint: **172/237 verified (72.6%)**. Full unit, browser, software W
 
 ## Phase 15 — Security
 
-- [ ] Audit dependencies
+- [x] Audit dependencies
 - [ ] Fix known vulnerabilities
 - [ ] Audit database permissions
 - [ ] Audit row-level security

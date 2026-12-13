@@ -113,6 +113,18 @@ alter table arcade_social.reports enable row level security;
 alter table arcade_social.rematches enable row level security;
 revoke all on arcade_social.party_invites,arcade_social.reports,arcade_social.rematches from public,anon,authenticated;
 
+
+-- Bounded per-account command budgets; one row per category, never per request.
+create table if not exists arcade_social.request_budget (
+ uid uuid not null references arcade_social.profiles(uid) on delete cascade,
+ bucket text not null check(bucket in ('read','write','invite')),
+ window_start timestamptz not null,
+ hits integer not null check(hits>=1),
+ primary key(uid,bucket)
+);
+alter table arcade_social.request_budget enable row level security;
+revoke all on arcade_social.request_budget from public,anon,authenticated;
+
 alter table arcade_social.profiles add column if not exists equipped jsonb not null default '{}'::jsonb check(jsonb_typeof(equipped)='object');
 alter table arcade_social.cosmetics drop constraint if exists cosmetics_kind_check;
 alter table arcade_social.cosmetics add constraint cosmetics_kind_check check(kind in ('theme','avatar','clothing','table','board','card','room','background','title','victory'));
@@ -185,8 +197,27 @@ declare u uuid:=auth.uid(); g text:=args->>'game'; mode_wanted text:=coalesce(ar
  m arcade_social.matches; inv arcade_social.invites; mid uuid; seat integer; pos integer; col integer; i integer; w integer; h integer; n integer; board_cells integer[]; result integer; cosmetic arcade_social.cosmetics; pi arcade_social.party_invites; source_id uuid; report_reason text; my_rating integer; today date:=(now() at time zone 'UTC')::date;
 begin
  if u is null or coalesce(auth.jwt()->>'is_anonymous','false')='true' or not exists(select 1 from auth.users where id=u) then raise exception 'Sign in required' using errcode='42501';end if;
- if args is null or jsonb_typeof(args)<>'object' or octet_length(args::text)>4096 then raise exception 'Invalid request';end if;
+ if args is null or jsonb_typeof(args)<>'object' or octet_length(args::text)>4096 or op is null or op not in ('shop','daily','buy','equip','profile','privacy','social_privacy','party_send','party_inbox','party_accept','party_decline','blocked','unblock','report_friend','report_match','friend_code','friend_accept','friends','friend_remove','friend_block','leaderboard','history','block_match','queue','cancel','status','move','resign','rematch','cancel_rematch') then raise exception 'Invalid request';end if;
  insert into arcade_social.profiles(uid) values(u) on conflict do nothing;
+
+ -- These transactional budgets limit successful requests. Failed requests roll
+ -- back and must additionally be limited by the deployment's ingress service.
+ declare
+  category text:=case when op in ('shop','profile','friends','history','leaderboard','status','blocked','party_inbox') then 'read'
+    when op in ('friend_code','friend_accept','party_send','party_accept','party_decline') then 'invite' else 'write' end;
+  max_hits integer;
+  request_time timestamptz:=clock_timestamp();
+  used_hits integer;
+ begin
+  max_hits:=case category when 'read' then 180 when 'invite' then 20 else 120 end;
+  insert into arcade_social.request_budget(uid,bucket,window_start,hits) values(u,category,request_time,1)
+  on conflict(uid,bucket) do update set
+   hits=case when arcade_social.request_budget.window_start<=request_time-interval '1 minute' then 1 else least(max_hits+1,arcade_social.request_budget.hits+1) end,
+   window_start=case when arcade_social.request_budget.window_start<=request_time-interval '1 minute' then request_time else arcade_social.request_budget.window_start end
+  returning hits into used_hits;
+  if used_hits>max_hits then raise exception 'Too many account requests. Try again shortly.' using errcode='P0001';end if;
+ end;
+
  select * into strict prof from arcade_social.profiles where uid=u;
  if op in ('shop','daily','buy','equip') then
   -- All wallet operations serialize on the account row. Prices and dates come from the database.
@@ -346,7 +377,7 @@ begin
   if m.rev<2 then update arcade_social.matches set rated=false where id=m.id;end if;
   m:=arcade_social.finish(m.id,3-seat);return jsonb_build_object('match',arcade_social.snapshot(m,u));
  end if;
- if m.turn<>seat or jsonb_typeof(args->'rev') is distinct from 'number' or (args->>'rev')::int<>m.rev then raise exception 'Not your current turn';end if;
+ if m.turn<>seat or jsonb_typeof(args->'rev') is distinct from 'number' or (args->>'rev')!~'^[0-9]+$' or (args->>'rev')::int<>m.rev then raise exception 'Not your current turn';end if;
  if jsonb_typeof(args->'index') is distinct from 'number' or (args->>'index')!~'^[0-9]+$' then raise exception 'Invalid move';end if;
  pos:=(args->>'index')::int;board_cells:=m.board;
  if m.game='classic' then w:=3;h:=3;n:=3;if pos>8 then raise exception 'Invalid square';end if;pos:=pos+1;
