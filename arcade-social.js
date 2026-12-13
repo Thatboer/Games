@@ -68,7 +68,7 @@ function previewAvatar(id){const n=el('div',undefined,'social-avatar');if(id==='
 function reportControl(op,id){
  const select=el('select');select.setAttribute('aria-label','Report reason');
  for(const [value,label] of [['harassment','Harassment'],['cheating','Cheating'],['inappropriate_name','Inappropriate name'],['other','Other concern']]){const o=el('option',label);o.value=value;select.append(o)}
- const details=el('details',undefined,'social-report');details.append(el('summary','Report'),row(select,btn('Submit report',()=>run(async()=>{await req(op,{id,reason:select.value});details.open=false;message('Report submitted for private review.')}))));return details
+ const details=el('details',undefined,'social-report');details.append(el('summary','Report'),row(select,btn('Submit report',()=>run(async gen=>{await req(op,{id,reason:select.value});if(live(gen)){details.open=false;message('Report submitted for private review.')}}))));return details
 }
 function progressPanel(){
  const p=panel('Solo progression','Casual results and achievements, separate from ranked ratings and Arcade Coins.');
@@ -105,6 +105,7 @@ function shop(){
  }
 }
 async function profile(g){
+ if(!live(g))return;
  const [p,h]=await Promise.all([req('profile'),req('history')]);if(!live(g))return;body.replaceChildren();
  const info=panel(p.alias,'Your private player profile');info.classList.add('cosmetic-profile');info.prepend(previewAvatar(p.avatar));const title=cosmeticLabels[p.equipped?.title];if(title)info.append(el('span',title,'cosmetic-profile-title'));info.append(row(el('strong',p.coins+' Arcade Coins'),btn('Customize',()=>open('shop'))));body.append(info,progressPanel());
  const scores=panel('Ranked ratings','Server-validated results, separate from casual room scores.');
@@ -129,6 +130,7 @@ async function profile(g){
  body.append(history)
 }
 async function friends(g){
+ if(!live(g))return;
  const [list,blocked,inbox]=await Promise.all([req('friends'),req('blocked'),req('party_inbox')]);if(!live(g))return;body.replaceChildren();
  const p=panel('Friends','Share a one-time invite only with people you know. No public player search or messaging.');
  const code=el('input');code.readOnly=true;code.placeholder='Generate invite';code.setAttribute('aria-label','Your friend invite');
@@ -142,7 +144,7 @@ async function friends(g){
  for(const v of list){
   const remove=btn('Remove',()=>run(async gen=>{await req('friend_remove',{id:v.id});await friends(gen)}));
   const block=btn('Block',()=>run(async gen=>{await req('friend_block',{id:v.id});await friends(gen)}));const item=row(el('strong',v.alias),el('small',v.recentlyActive?'Recently active':'Activity private or offline'),remove,block);
-  if(inviteCode&&v.acceptsParty)item.append(btn('Invite to party',()=>run(async()=>{await req('party_send',{id:v.id,code:inviteCode});message('Private party invitation sent.')})));
+  if(inviteCode&&v.acceptsParty)item.append(btn('Invite to party',()=>run(async gen=>{await req('party_send',{id:v.id,code:inviteCode});if(live(gen))message('Private party invitation sent.')})));
   item.append(reportControl('report_friend',v.id));item.dataset.alias=v.alias;entries.append(item)
  }search.oninput=()=>{const q=search.value.trim().toLowerCase();for(const item of entries.children)item.hidden=!item.dataset.alias.toLowerCase().includes(q)};f.append(entries);body.append(f);
  const incoming=panel('Party invitations','Only accepted friends can send invitations when enabled in Privacy settings.');if(!Array.isArray(inbox)||!inbox.length)incoming.append(el('p','No pending invitations.'));
@@ -172,7 +174,7 @@ function ranked(){
   if(!m.winner)p.append(btn('Resign match',()=>run(async g=>{const r=await req('resign',{id:m.id});if(live(g)){applyMatch(r);ranked()}})));
   if(m.winner&&rematchWaiting)p.append(btn('Cancel rematch request',()=>run(async gen=>{await req('cancel_rematch',{id:m.id});if(live(gen)){rematchWaiting=false;ranked()}})));
   if(m.winner)p.append(btn(rematchWaiting?'Rematch requested':'Request casual rematch',()=>run(async gen=>{const result=await req('rematch',{id:m.id});if(live(gen)){applyMatch(result);ranked()}}),false,rematchWaiting));
-  p.append(reportControl('report_match',m.id));p.append(btn('Block opponent',()=>run(async()=>{await req('block_match',{id:m.id});message('Opponent blocked from future matches.')})));body.append(p)
+  p.append(reportControl('report_match',m.id));p.append(btn('Block opponent',()=>run(async gen=>{await req('block_match',{id:m.id});if(live(gen))message('Opponent blocked from future matches.')})));body.append(p)
  }
  const lb=panel('Leaderboards','Only opted-in accounts with at least three rated games appear.');
  lb.append(btn('Load leaderboard',()=>run(async g=>{

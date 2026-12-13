@@ -54,16 +54,57 @@ begin
  perform set_config('request.jwt.claim.sub',u2::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u2,'role','authenticated')::text,true);
  perform public.boer_arcade_social('friend_accept',jsonb_build_object('code',code));
  x:=public.boer_arcade_social('friends');fid:=(x->0->>'id')::uuid;
+ if (x->0->>'recentlyActive')::boolean is distinct from false or x->0 ? 'last_seen' then
+  raise exception 'Default offline presence exposed activity';
+ end if;
+ perform set_config('request.jwt.claim.sub',u3::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u3,'role','authenticated')::text,true);
+ denied:=false;
+ begin
+  perform public.boer_arcade_social('friend_accept',jsonb_build_object('code',code));
+ exception when raise_exception then
+  denied:=sqlerrm='Invalid or expired invite';
+ end;
+ if not denied then raise exception 'Friend invitation was reusable';end if;
+ perform set_config('request.jwt.claim.sub',u2::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u2,'role','authenticated')::text,true);
  denied:=false;begin perform public.boer_arcade_social('party_send',jsonb_build_object('id',fid,'code','ABC234'));exception when others then denied:=true;end;if not denied then raise exception 'Party privacy bypass';end if;
  perform public.boer_arcade_social('social_privacy','{"presence":true,"partyInvites":true}');
  perform set_config('request.jwt.claim.sub',u1::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u1,'role','authenticated')::text,true);
+ x:=public.boer_arcade_social('friends');
+ if (x->0->>'recentlyActive')::boolean is distinct from true or x->0 ? 'last_seen' or x->0 ? 'uid' then
+  raise exception 'Friend-only presence failed or exposed private fields';
+ end if;
+ update arcade_social.profiles set last_seen=now()-interval '3 minutes' where uid=u2;
+ x:=public.boer_arcade_social('friends');
+ if (x->0->>'recentlyActive')::boolean is distinct from false then
+  raise exception 'Old presence continued to show as active';
+ end if;
  perform public.boer_arcade_social('party_send',jsonb_build_object('id',fid,'code','ABC234'));
+ denied:=false;
+ begin
+  perform public.boer_arcade_social('party_send',jsonb_build_object('id',fid,'code','ABC234'));
+ exception when raise_exception then
+  denied:=sqlerrm='Invite limit reached';
+ end;
+ if not denied then raise exception 'Immediate repeated private invite was accepted';end if;
  perform set_config('request.jwt.claim.sub',u2::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u2,'role','authenticated')::text,true);
  x:=public.boer_arcade_social('party_inbox');pid:=(x->0->>'id')::uuid;if pid is null or x->0 ? 'code' then raise exception 'Inbox visibility';end if;
  perform set_config('request.jwt.claim.sub',u3::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u3,'role','authenticated')::text,true);
  denied:=false;begin perform public.boer_arcade_social('party_accept',jsonb_build_object('id',pid));exception when others then denied:=true;end;if not denied then raise exception 'Cross-user invitation access';end if;
  perform set_config('request.jwt.claim.sub',u2::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u2,'role','authenticated')::text,true);
  x:=public.boer_arcade_social('party_accept',jsonb_build_object('id',pid));if x->>'code'<>'ABC234' then raise exception 'Private party acceptance';end if;
+ perform set_config('request.jwt.claim.sub',u1::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u1,'role','authenticated')::text,true);
+ perform public.boer_arcade_social('party_send',jsonb_build_object('id',fid,'code','DEF456'));
+ perform set_config('request.jwt.claim.sub',u2::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u2,'role','authenticated')::text,true);
+ perform public.boer_arcade_social('social_privacy','{"presence":false,"partyInvites":false}');
+ if public.boer_arcade_social('party_inbox') is distinct from '[]'::jsonb
+    or exists(select 1 from arcade_social.party_invites where recipient=u2)
+    or exists(select 1 from arcade_social.profiles where uid=u2 and last_seen is not null) then
+  raise exception 'Turning off privacy preferences kept invitation or activity data';
+ end if;
  perform public.boer_arcade_social('report_friend',jsonb_build_object('id',fid,'reason','harassment'));
  if (select count(*) from arcade_social.reports where reporter=u2)<>1 then raise exception 'Private report not stored';end if;
  perform public.boer_arcade_social('queue','{"game":"classic","mode":"casual"}');
