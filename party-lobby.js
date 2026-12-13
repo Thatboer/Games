@@ -115,5 +115,32 @@ function create(makeToken=token){
  function paused(){return phase==='game'&&active.some(n=>!seats.some(s=>s.seat===n&&s.online))}
  return {join,setReady,rename,bot,remove,disconnect,select,start,back,actor,snapshot,isBot,paused,setAppearance,setRoomStyle};
 }
-return {create,validSnapshot,CAP,cleanName,APPEARANCE,ROOM_STYLE,defaultAppearance,cleanAppearance,defaultRoomStyle,cleanRoomStyle,ROOM_PRESETS,furnitureX,cleanSlots,ROOM_NAMES,spawnPose,roomAt,walkable,cleanPose,moveAllowed,doorDestination};
+const SPECTATOR_BOARDS = Object.freeze({classic: 9, connect: 42});
+const SPECTATOR_TURNS = new Set(['classic', 'ultimate', 'connect', 'gomoku', 'dots', 'reversi',
+ 'checkers', 'chess', 'battleship', 'golf', 'uno', 'groupGolf', 'memory']);
+
+function cleanSpectatorSummary(value, game, active) {
+ if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+ const {board, turn, winners, draw} = value;
+ const cells = Object.hasOwn(SPECTATOR_BOARDS, game) ? SPECTATOR_BOARDS[game] : 0;
+ if (cells) {
+  if (!Array.isArray(board) || board.length !== cells || board.includes(undefined) ||
+      !board.every(cell => cell === 0 || cell === 1 || cell === 2)) return null;
+ } else if (board !== null) return null;
+ if (turn !== null && (!SPECTATOR_TURNS.has(game) || !active.includes(turn))) return null;
+ if (typeof draw !== 'boolean' || !Array.isArray(winners) || winners.length > active.length ||
+     winners.includes(undefined) || winners.some(seat => !active.includes(seat)) ||
+     new Set(winners).size !== winners.length) return null;
+ if ((draw && winners.length) || ((draw || winners.length) && turn !== null)) return null;
+ return {board: cells ? board.slice() : null, turn, winners: winners.slice(), draw};
+}
+function spectatorSummary(state, active, draw) {
+ const board = state.id === 'classic' ? state.boards[0] : state.id === 'connect' ? state.a : null;
+ const turnVisible = SPECTATOR_TURNS.has(state.id) && (state.id !== 'battleship' || state.phase === 'battle');
+ const turn = turnVisible && !state.winner ? active[state.turn - 1] ?? null : null;
+ const winners = state.winner && !draw ? (state.winners?.length ? state.winners : [state.winner])
+  .map(player => active[player - 1]) : [];
+ return cleanSpectatorSummary({board, turn, winners, draw: Boolean(draw)}, state.id, active);
+}
+return {create,validSnapshot,spectatorSummary,cleanSpectatorSummary,CAP,cleanName,APPEARANCE,ROOM_STYLE,defaultAppearance,cleanAppearance,defaultRoomStyle,cleanRoomStyle,ROOM_PRESETS,furnitureX,cleanSlots,ROOM_NAMES,spawnPose,roomAt,walkable,cleanPose,moveAllowed,doorDestination};
 })();if(typeof module!=='undefined')module.exports=PartyLobby;

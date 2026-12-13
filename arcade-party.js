@@ -3,6 +3,7 @@
 'use strict';
 const group=PartyGames, choices={...A.names,...group.names};
 let handshakeTimer=0,joinDenied=false;
+let spectator=null;
 let net=null,model=null,info=null,pauseAt=0,seat=0,secret='',wires=new Map(),guestWire=null,code='',epoch=0,connected=false,botClock=0,tickClock=0,partyRounds=0,partyWins=[],partyDraws=0,guestRetry=0,retryTimer=0,actionSequence=0,drawBotClock=0,lastRound=null,soundedRound=null;
 const $p=id=>document.getElementById(id), actor=()=>info?.active.indexOf(seat)+1||0;
 const online=()=>connected;
@@ -83,7 +84,7 @@ const capacity=id=>id==='uno'?6:group.has(id)?group.limit(id):2;
 const required=id=>group.has(id)?group.min(id):2;
 function setMessage(t){msg(t)}
 function close(){
- window.arcadeClearPartyInvite?.();pauseAt=0;clearTimeout(handshakeTimer);handshakeTimer=0;joinDenied=false;clearTimeout(retryTimer);retryTimer=0;epoch++;const old=net;net=null;wires.clear();poses.clear();guestWire=null;model=null;info=null;seat=0;secret='';connected=false;guestRetry=0;code='';lastRound=null;soundedRound=null;
+ window.arcadeClearPartyInvite?.();pauseAt=0;spectator=null;clearTimeout(handshakeTimer);handshakeTimer=0;joinDenied=false;clearTimeout(retryTimer);retryTimer=0;epoch++;const old=net;net=null;wires.clear();poses.clear();guestWire=null;model=null;info=null;seat=0;secret='';connected=false;guestRetry=0;code='';lastRound=null;soundedRound=null;
  if(old)try{old.destroy()}catch{}
  const exit=$p('partyExit');if(exit)exit.hidden=true;
  const back=$p('back');if(back){back.textContent='All games';back.disabled=false}
@@ -125,6 +126,8 @@ function joinHost(ticket){
     if(group.has(d.s.id)&&d.s.players!==d.info.active.length)return;
    }else if(d.s!==null)return;
    const prev=shown;info=d.info;
+   spectator=info.phase==='game'&&nextActor===0
+    ? PartyLobby.cleanSpectatorSummary(d.spectator,info.game,info.active) : null;
    if(d.poses&&typeof d.poses==='object')for(const n of info.seats.map(s=>s.seat)){
     if(poseValid(d.poses[n]))usePose(n,d.poses[n])
    }
@@ -188,7 +191,13 @@ function bindHost(c,ticket){
  c.on('close',lost);c.on('error',lost)
 }
 function snapshot(){info=model.snapshot();for(const n of poses.keys())if(!info.seats.some(s=>s.seat===n))poses.delete(n);return info}
-function sendSeat(n,c){const p=model.actor(n);const game=state&&p>0?view(state,p):null;safeSend(c,{type:'snapshot',info,s:game,poses:info.phase==='lobby'?Object.fromEntries(poses):undefined,session,wins:partyWins,rounds:partyRounds,draws:partyDraws})}
+function sendSeat(n,c){
+ const player=model.actor(n),playing=info.phase==='game'&&state;
+ const game=playing&&player>0?view(state,player):null;
+ const summary=playing&&player===0?PartyLobby.spectatorSummary(state,info.active,drawn(state)):undefined;
+ safeSend(c,{type:'snapshot',info,s:game,spectator:summary,poses:info.phase==='lobby'?Object.fromEntries(poses):undefined,
+  session,wins:partyWins,rounds:partyRounds,draws:partyDraws})
+}
 function publish(){if(!model)return;snapshot();if(model.paused()){if(!pauseAt)pauseAt=Date.now()}else if(pauseAt){const elapsed=Date.now()-pauseAt;pauseAt=0;if(state&&!state.winner){for(const key of ['goAt','started','deadline','revealUntil'])if(Number.isFinite(state[key])&&state[key]>0)state[key]+=elapsed}}if(info.phase==='lobby'){shown=null;state=null;render();for(const [n,c] of wires)sendSeat(n,c)}else sync()}
 function view(s,p){return group.has(s.id)?group.view(s,p):A.view(s,p)}
 function apply(s,p,m){return group.has(s.id)?group.apply(s,p,m):A.apply(s,p,m)}
@@ -306,6 +315,37 @@ function cosmeticPanel(title,schema,value,save,label){
  panel.append(slotRow,status,button(label,()=>save(read()),'btn primary'));refresh();
  return panel
 }
+function spectatorPanel(){
+ const panel=document.createElement('section');
+ panel.className='spectator-panel';
+ panel.setAttribute('aria-label','Live match');
+ const players=info.active.map(n=>info.seats.find(member=>member.seat===n));
+ const playerName=n=>players.find(member=>member?.seat===n)?.name||'Seat '+n;
+ panel.append(uiText(players.map(member=>member.name).join('  ·  '),'spectator-players'));
+ const line=paused()?'Waiting for a player to reconnect':spectator?.draw?'Round drawn':
+  spectator?.winners.length?spectator.winners.map(playerName).join(' and ')+' won':
+  spectator?.turn?playerName(spectator.turn)+' to play':'Round in progress';
+ panel.append(uiText(line,'spectator-status'));
+ if(spectator?.board){
+  const classic=info.game==='classic', columns=classic?3:7;
+  const board=document.createElement('div');
+  board.className='spectator-board';
+  board.dataset.columns=String(columns);
+  board.setAttribute('role','img');
+  board.setAttribute('aria-label',Array.from({length:spectator.board.length/columns},(_,row)=>
+   'Row '+(row+1)+': '+spectator.board.slice(row*columns,(row+1)*columns)
+    .map(cell=>cell?classic?(cell===1?'X':'O'):playerName(info.active[cell-1]):'empty').join(', ')
+  ).join('. '));
+  for(const value of spectator.board){
+   const square=uiText(classic?['','X','O'][value]:'','spectator-cell');
+   square.dataset.player=String(value);
+   square.setAttribute('aria-hidden','true');
+   board.append(square)
+  }
+  panel.append(board)
+ }
+ return panel
+}
 function renderLobby(root){
  root.replaceChildren();root.dataset.game='party-lobby';root.className='surface';
  const box=document.createElement('div');box.className='party-lobby';
@@ -313,6 +353,7 @@ function renderLobby(root){
  if(!info){box.append(uiText('Waiting for the host…'));root.append(box);return}
  const roster=document.createElement('div');roster.className='party-roster';
  for(const s of info.seats){const row=document.createElement('div');row.className='party-person';const avatar=document.createElement('span');avatar.className='party-avatar';avatar.textContent=s.bot?'CPU':String(s.seat);const name=document.createElement('span');name.className='party-name';name.textContent=s.name+(s.seat===seat?' (you)':'');const status=document.createElement('span');status.className='party-ready';status.textContent=!s.online?'Offline':s.bot?'Computer':s.ready?'Ready':'Not ready';if(s.ready&&s.online)status.dataset.ready='true';row.append(avatar,name,status);if(role==='host'&&info.phase==='lobby'&&s.seat!==1){const kick=button('Remove',()=>{const c=wires.get(s.seat);wires.delete(s.seat);model.remove(s.seat);if(c)c.close();publish()},'btn');row.append(kick)}roster.append(row)}
+ if(info.phase==='game')box.append(spectatorPanel());
  box.append(roster);
  if(info.phase==='lobby'){
   const name=document.createElement('input');name.maxLength=20;name.placeholder='Display name';name.value=info.seats.find(s=>s.seat===seat)?.name||'';const row=document.createElement('div');row.className='party-row';row.append(name,button('Save name',()=>{if(role==='host'){model.rename(seat,name.value);publish()}else safeSend(guestWire,{type:'name',name:name.value})}));box.append(row);
@@ -325,7 +366,7 @@ function renderLobby(root){
   if(role==='host')box.append(cosmeticPanel('Private room style',PartyLobby.ROOM_STYLE,style,updateRoomStyle,'Save room style'));
   else box.append(uiText('Room style: '+style.walls+' walls · '+style.floor+' floor · '+style.lighting+' lighting','party-room-style'));
   box.append(uiText('Invite-only · '+info.seats.length+'/6 seats · Additional seats spectate two-player games.'))
- }else{box.append(uiText('You are not in the active seats. The host can return to the lobby after the round.'));box.append(uiText('Room wins: '+info.seats.map(s=>s.name+' '+(partyWins[s.seat-1]||0)).join(' · ')))}
+ }else{box.append(uiText('Room wins: '+info.seats.map(s=>s.name+' '+(partyWins[s.seat-1]||0)).join(' · ')))}
  root.append(box)
 }
 const hue=['#b778ff','#55e0df','#ffbf58','#f26c88','#72df9b','#8aa7ff'];
@@ -375,7 +416,10 @@ function beforeRender(){
  if(!shown||!info||info.phase!=='game'||actor()===0){
   $p('game').dataset.game='party-lobby';
   $p('game').dataset.unoMulti='true';$p('gameName').textContent=info?.phase==='game'?'Party spectator':'Party lobby';$p('roundActions').hidden=true;$p('status').textContent=online()?'Invite-only party':'Connecting…';$p('gameRules').textContent='Share the room link only with people you know. The host controls game selection and active seats.';
-  renderLobby(root);window.arcade3D?.lobby(root,info);return true
+  renderLobby(root);
+  if(info?.phase==='game')window.arcade3D?.begin(null);
+  else window.arcade3D?.lobby(root,info);
+  return true
  }
  if(group.has(shown.id)){
   window.arcade3D?.begin(shown);

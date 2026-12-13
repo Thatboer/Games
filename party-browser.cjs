@@ -116,6 +116,12 @@ await host.waitForFunction(()=>!document.getElementById('status').textContent.in
 await host.locator('#back').click();await host.getByRole('combobox',{name:'Party game'}).selectOption('classic');for(const p of guests){await p.getByRole('button',{name:'Ready up',exact:true}).waitFor();await p.getByRole('button',{name:'Ready up',exact:true}).click()}
 await host.waitForFunction(()=>document.querySelectorAll('.party-ready[data-ready=true]').length===6);await host.getByRole('button',{name:'Start game',exact:true}).click();await guests[4].waitForFunction(()=>document.getElementById('gameName').textContent==='Party spectator');assert.equal(await guests[4].evaluate(()=>shown),null);
 await host.locator('.classic .cell').nth(0).click();await guests[0].waitForFunction(()=>shown?.boards[0][0]===1);await guests[0].locator('.classic .cell').nth(4).click();await host.waitForFunction(()=>shown?.boards[0][4]===2);
+const spectator=guests[4];
+await spectator.waitForFunction(()=>document.querySelectorAll('.spectator-cell[data-player="1"]').length===1&&document.querySelectorAll('.spectator-cell[data-player="2"]').length===1);
+assert.equal(await spectator.locator('.spectator-board button').count(),0);
+assert.equal(await spectator.locator('.spectator-board [data-player="1"]').textContent(),'X');
+assert.equal(await spectator.locator('.spectator-board [data-player="2"]').textContent(),'O');
+assert.equal(await spectator.evaluate(()=>shown),null);
 await host.locator('#back').click();
 await host.getByRole('combobox',{name:'Party game'}).selectOption('pong');
 for(const p of guests)await p.getByRole('button',{name:'Ready up',exact:true}).click();

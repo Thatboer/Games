@@ -763,3 +763,36 @@ body:has(#game:not([hidden]) .arcade-three-canvas)>main{max-width:none}
     min-height: 44px;
   }
 }
+
+.spectator-panel {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--surface);
+}
+.spectator-players, .spectator-status { margin: 0; text-align: center; }
+.spectator-players { font-weight: 700; }
+.spectator-status { font-size: 13px; color: var(--muted); }
+.spectator-board {
+  width: min(100%, 38dvh, 270px);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.spectator-board[data-columns="7"] { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.spectator-cell {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--s2);
+  font-weight: 800;
+  font-size: clamp(14px, 4dvh, 26px);
+}
+.spectator-cell[data-player="1"] { color: #eedbff; background: #552197; }
+.spectator-cell[data-player="2"] { color: #d1fff1; background: #205e57; }
+.spectator-board[data-columns="7"] .spectator-cell { border-radius: 50%; }

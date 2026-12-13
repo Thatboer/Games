@@ -10,6 +10,32 @@ test('six seats, ready gate, host authority, private reconnect secret and specta
  l.disconnect(2);assert.ok(l.paused());const resumed=l.join(players[0].secret,'Other');assert.equal(resumed.seat,2);assert.equal(resumed.rejoined,true);assert.equal(l.paused(),false);assert.equal(l.join(players[0].secret,'Duplicate'),null);
  l.back();assert.ok(l.remove(2));assert.ok(l.bot());assert.equal(l.snapshot().seats.length,6);assert.ok(l.isBot(2));assert.ok(l.select('uno',['uno','memory']));assert.equal(l.select('bad',['uno']),false)
 });
+
+test('spectators see copied public boards and turn/results without private game state', () => {
+ const active = [1, 4];
+ const state = {id: 'classic', boards: [[1,0,0,0,2,0,0,0,0]], winner: 0, turn: 2};
+ const summary = L.spectatorSummary(state, active, false);
+ assert.deepEqual(summary, {board: [1,0,0,0,2,0,0,0,0], turn: 4, winners: [], draw: false});
+ summary.board[0] = 0;
+ assert.equal(state.boards[0][0], 1);
+ const finished = L.spectatorSummary({...state, winner: 2}, active, false);
+ assert.deepEqual(finished.winners, [4]);
+ assert.equal(finished.turn, null);
+ for (const id of ['uno', 'battleship', 'groupDraw', 'rps', 'quiz', 'memory']) {
+  const game = {...state, id, hands: ['private'], fleets: ['private'], word: 'private', cards: ['private']};
+  const view = L.spectatorSummary(game, active, false);
+  assert.deepEqual(Object.keys(view), ['board', 'turn', 'winners', 'draw']);
+  assert.equal(view.board, null);
+  assert.equal(L.cleanSpectatorSummary({...view, board: state.boards[0]}, id, active), null);
+ }
+ assert.equal(L.cleanSpectatorSummary({...summary, board: Array(9)}, 'classic', active), null);
+ assert.equal(L.cleanSpectatorSummary({...summary, turn: 2}, 'classic', active), null);
+ assert.equal(L.cleanSpectatorSummary({...summary, turn: null, winners: [4,4]}, 'classic', active), null);
+ assert.equal(L.cleanSpectatorSummary({...summary, turn: null, draw: true, winners: [4]}, 'classic', active), null);
+ const connect = L.spectatorSummary({id: 'connect', a: Array(42).fill(0), winner: 3, turn: 1}, active, true);
+ assert.equal(connect.board.length, 42);
+ assert.deepEqual({turn: connect.turn, winners: connect.winners, draw: connect.draw}, {turn: null, winners: [], draw: true});
+});
 test('lobby supports exactly 2–6 seats and all bot-ready rounds',()=>{for(let n=2;n<=6;n++){const l=make();for(let i=1;i<n;i++)assert.ok(l.bot());assert.deepEqual(l.start(n),Array.from({length:n},(_,i)=>i+1));assert.equal(l.remove(2),false);assert.equal(l.setReady(1,false),false)}});
 test('reaction early tap, first valid time and timeout',()=>{const s=G.fresh('groupReaction',4,1000,()=>0);assert.equal(G.view(s,1).goAt,null);move(s,1,{type:'hit'},1200);assert.ok(G.tick(s,2800));move(s,3,{type:'hit'},3000);move(s,2,{type:'hit'},3050);reject(s,2,{type:'hit'},3051);G.tick(s,12801);assert.equal(s.winner,3);assert.equal(s.results[0],-1)});
 test('group golf completes bounded turns and excludes unholed players',()=>{for(let n=2;n<=6;n++){const s=G.fresh('groupGolf',n);let turns=0;while(!s.winner&&turns++<n*15){const p=s.turn;const m=G.bot(s,p);move(s,p,m);assert.ok(s.balls.every(([x,y])=>x>=12&&x<=588&&y>=12&&y<=288))}assert.ok(s.winner);assert.ok(s.done.every(Boolean));assert.ok(s.score.every(x=>x<=15))}});
