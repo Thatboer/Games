@@ -215,6 +215,10 @@ for(const k of ['groupReaction','groupGolf','groupDraw','groupSnake','groupPong'
  }
  await host.locator('#back').click();await host.getByRole('combobox',{name:'Party game'}).waitFor()
 }
+// A deliberate host exit must stop guest retries without migrating hidden state.
+const closeHost=await tab(),closeGuest=await tab();await closeHost.locator('#partyHost').click();await closeHost.getByRole('button',{name:'Start game',exact:true}).waitFor();
+const closeCode=await closeHost.locator('#roomText').textContent();await closeGuest.locator('#code').fill(closeCode);await closeGuest.locator('#partyJoin').click();await closeGuest.getByRole('button',{name:'Ready up',exact:true}).waitFor();
+await closeHost.locator('#partyExit').click();await closeGuest.waitForFunction(()=>document.getElementById('message').textContent.includes('host closed the party'));assert.equal(await closeGuest.locator('#partyRetry').isVisible(),false);await closeGuest.close();await closeHost.close();
 assert.deepEqual(errors,[]);console.log('Six browser tabs: capacity, ready gate, private hands, actor spoof rejection, reconnect, spectators and eight group interfaces passed (mock transport).');
 await context.close();
 }finally{if(browser)await browser.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});

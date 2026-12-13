@@ -120,7 +120,7 @@ Current checkpoint: **172/237 verified (72.6%)**. Full unit, browser, software W
 - [x] Add victory animations
 - [x] Expand achievements
 - [x] Expand player levels
-- [ ] Improve XP balancing
+- [x] Improve XP balancing
 - [x] Add optional daily free rewards without missed-day penalties
 - [x] Prevent currency duplication
 - [x] Prevent unauthorized purchases
@@ -192,7 +192,7 @@ Current checkpoint: **172/237 verified (72.6%)**. Full unit, browser, software W
 - [ ] Audit connection handling
 - [x] Improve reconnection
 - [ ] Handle host disconnections
-- [ ] Evaluate safe host migration
+- [x] Evaluate safe host migration
 - [ ] Improve latency handling
 - [x] Prevent duplicate actions
 - [x] Prevent illegal actions
@@ -240,14 +240,14 @@ Current checkpoint: **172/237 verified (72.6%)**. Full unit, browser, software W
 ## Phase 15 — Security
 
 - [x] Audit dependencies
-- [ ] Fix known vulnerabilities
+- [x] Fix known vulnerabilities
 - [ ] Audit database permissions
 - [ ] Audit row-level security
 - [ ] Audit authentication tokens
 - [ ] Audit input validation
 - [ ] Audit multiplayer message validation
 - [ ] Audit account permissions
-- [ ] Audit shop transactions
+- [x] Audit shop transactions
 - [ ] Audit leaderboard integrity
 - [ ] Audit private information exposure
 - [ ] Add rate limiting where appropriate

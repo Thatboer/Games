@@ -152,3 +152,10 @@ test('host can lock new party admissions without locking out existing reconnects
  assert.ok(lobby.setLocked(1,false));assert.ok(lobby.join('','New guest'));
  assert.equal(L.validSnapshot({...lobby.snapshot(),locked:'true'},['uno']),false);
 });
+
+test('quiz and RPS network views never expose an opponent selection before reveal',()=>{
+ const quiz=G.fresh('quiz',2,1000,()=>.5);quiz.round='quiz-private';quiz.answers[0]=0;
+ const q=G.view(quiz,2);assert.ok(G.validView(q,2));assert.equal(q.answers[0],'answered');assert.equal(G.validView({...q,answers:[0,null]},2),false);
+ const rps=G.fresh('rps',2,1000,()=>.5);rps.round='rps-private';rps.picks[0]=2;
+ const r=G.view(rps,2);assert.ok(G.validView(r,2));assert.equal(r.picks[0],'chosen');assert.equal(G.validView({...r,picks:[2,null]},2),false);
+});

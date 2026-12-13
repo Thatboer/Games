@@ -181,7 +181,7 @@ function retry(ticket){
  updateRetryButton();
 }
 function bindHost(c,ticket){
- if(pendingPeers.size>=12){c.on('open',()=>{try{c.close()}catch{}});return}
+ if(pendingPeers.size>=12){const reject=()=>{try{c.close()}catch{}};if(c.open)reject();else c.on('open',reject);return}
  pendingPeers.add(c);
  let assigned=0,lastSequence=0,lastPoseAt=0,lastDoorAt=0,windowStart=Date.now(),messages=0;
  const expire=setTimeout(()=>{pendingPeers.delete(c);if(!assigned&&ticket===epoch)try{c.close()}catch{}},10000);
@@ -450,7 +450,7 @@ function beforeRender(){
  $p('newRound').textContent='New round';
  if(!shown||!info||info.phase!=='game'||actor()===0){
   $p('game').dataset.game='party-lobby';
-  $p('game').dataset.unoMulti='true';$p('gameName').textContent=info?.phase==='game'?'Party spectator':'Party lobby';$p('roundActions').hidden=true;$p('status').textContent=online()?'Invite-only party':'Connecting…';$p('gameRules').textContent='Share the room link only with people you know. The host controls game selection and active seats.';
+  $p('game').dataset.unoMulti='true';$p('gameName').textContent=info?.phase==='game'?'Party spectator':'Party lobby';$p('roundActions').hidden=true;$p('status').textContent=hostEnded?'Host closed the party':online()?'Invite-only party':'Connecting…';$p('gameRules').textContent='Share the room link only with people you know. The host controls game selection and active seats.';
   renderLobby(root);
   if(info?.phase==='game')window.arcade3D?.begin(null);
   else window.arcade3D?.lobby(root,info);

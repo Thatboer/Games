@@ -88,8 +88,8 @@ function validView(s,p){
   case 'groupSnake':return list(s.snakes,s.players,a=>Array.isArray(a)&&a.length<=384&&a.every(pair))&&list(s.dirs,s.players,pair)&&list(s.next,s.players,pair)&&list(s.alive,s.players,bool)&&pair(s.food);
   case 'groupPong':return list(s.y,s.players,finite)&&list(s.ball,4,finite)&&list(s.teams,2,count);
   case 'memory':return list(s.matched,16,bool)&&Array.isArray(s.open)&&s.open.length<=2&&s.open.every(i=>valid(i,16))&&list(s.cards,16,v=>v===null||valid(v,8))&&s.cards.every((v,i)=>s.matched[i]||s.open.includes(i)?v!==null:v===null);
-  case 'quiz':return ['question','reveal','done'].includes(s.phase)&&s.order===undefined&&valid(s.q,8)&&typeof s.question==='string'&&s.question.length<=200&&list(s.options,4,v=>typeof v==='string'&&v.length<=100)&&list(s.answers,s.players,(v)=>v===null||valid(v,4)||v==='answered')&&(s.phase==='question'?s.correct===null:valid(s.correct,4));
-  case 'rps':return ['choose','reveal','done'].includes(s.phase)&&valid(s.stage-1,5)&&list(s.picks,s.players,v=>v===null||valid(v,3)||v==='chosen');
+  case 'quiz':return ['question','reveal','done'].includes(s.phase)&&s.order===undefined&&valid(s.q,8)&&typeof s.question==='string'&&s.question.length<=200&&list(s.options,4,v=>typeof v==='string'&&v.length<=100)&&list(s.answers,s.players,(v)=>v===null||valid(v,4)||v==='answered')&&(s.phase==='question'?s.correct===null&&s.answers.every((v,i)=>i===p-1?v===null||valid(v,4):v===null||v==='answered'):valid(s.correct,4)&&s.answers.every(v=>v===null||valid(v,4)));
+  case 'rps':return ['choose','reveal','done'].includes(s.phase)&&valid(s.stage-1,5)&&list(s.picks,s.players,v=>v===null||valid(v,3)||v==='chosen')&&s.picks.every((v,i)=>s.phase==='choose'&&i!==p-1?v===null||v==='chosen':v===null||valid(v,3));
  }
  return false
 }
