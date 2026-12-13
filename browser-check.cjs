@@ -11,16 +11,52 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1
 browser=await chromium.launch({headless:true,args:['--no-sandbox']});fs.mkdirSync(path.join(root,'browser-screenshots'),{recursive:true});
 const ids=['classic','ultimate','connect','gomoku','dots','reversi','checkers','chess','battleship','pong','snake','draw','golf','reaction','uno'];
 for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:320,height:740},{width:430,height:932},{width:844,height:390},{width:912,height:420},{width:1366,height:768},{width:1920,height:1080}]){
-const context=await browser.newContext({viewport,hasTouch:viewport.width<700,isMobile:viewport.width<700,deviceScaleFactor:1});const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+const context=await browser.newContext({serviceWorkers:'block',viewport,hasTouch:viewport.width<700,isMobile:viewport.width<700,deviceScaleFactor:1});const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.route('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js',r=>r.fulfill({path:path.join(path.dirname(require.resolve('chess.js')),'../esm/chess.js'),contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));
 await page.route('https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js',r=>r.abort());
-await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm',r=>r.abort());
+await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm',r=>r.abort());
 await page.goto(url,{waitUntil:'load'});await page.locator('#catalog .tile').first().waitFor();assert.equal(await page.locator('#catalog .tile').count(),15);
 const noOverflow=async label=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),label+' horizontal overflow '+viewport.width);
 const fitsGame=async label=>{const violations=await page.evaluate(()=>{const errors=[];const game=document.getElementById('game'),surface=document.getElementById('surface');const r=surface.getBoundingClientRect();if(document.documentElement.scrollHeight>innerHeight+1)errors.push('document scroll');if(game.getBoundingClientRect().bottom>innerHeight+1)errors.push('game outside screen');if(surface.scrollHeight>surface.clientHeight+2)errors.push('surface overflow '+surface.scrollHeight+'/'+surface.clientHeight);for(const e of surface.querySelectorAll('button:not([hidden]),canvas,select,input,.fleet-grid,.promotion-control')){if(!e.getClientRects().length)continue;const b=e.getBoundingClientRect();if(b.height&&b.width&&(b.top<r.top-2||b.bottom>r.bottom+2||b.left<r.left-2||b.right>r.right+2))errors.push((e.id||e.className||e.tagName)+' outside stage');}return errors.slice(0,6)});assert.deepEqual(violations,[],label+' '+viewport.width+'x'+viewport.height)};
+if(viewport.width===1440){
+ await page.evaluate(()=>{
+  const trace=window.testArcadeAudio={frequencies:[],stoppedEarly:0};
+  const create=AudioContext.prototype.createOscillator;
+  AudioContext.prototype.createOscillator=function(){
+   const node=create.call(this),start=node.start.bind(node),stop=node.stop.bind(node);
+   node.start=(...args)=>{trace.frequencies.push(node.frequency.value);return start(...args)};
+   node.stop=(...args)=>{if(args.length===0)trace.stoppedEarly++;return stop(...args)};
+   return node;
+  };
+ });
+ await page.locator('#playSettings summary').first().click();
+ await page.locator('#ambientMusic').selectOption('on');
+ await page.waitForFunction(()=>window.testArcadeAudio.frequencies.length>=3);
+ assert.deepEqual(await page.evaluate(()=>window.testArcadeAudio.frequencies.slice(0,3)),[Math.fround(130.81),196,Math.fround(261.63)]);
+ await page.locator('#ambientMusic').selectOption('off');
+ await page.waitForFunction(()=>window.testArcadeAudio.stoppedEarly>=3);
+ assert.equal(await page.evaluate(()=>localStorage.getItem('boer.arcade.ambient')),'off');
+ await page.locator('#playSettings summary').first().click();
+ await page.locator('label.sound-toggle').click();
+ await page.waitForFunction(()=>window.testArcadeAudio.frequencies.includes(523.25));
+ await page.locator('label.sound-toggle').click();
+}
+if(viewport.width===390){
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.keyboard.press('Tab');
+ assert.equal(await page.evaluate(()=>document.activeElement?.className),'arcade-skip');
+ await page.keyboard.press('Enter');
+ assert.equal(await page.evaluate(()=>document.activeElement?.id),'arcadeMain');
+ await page.locator('#mobileGames').click();
+ assert.equal(await page.evaluate(()=>navScrollBehavior()),'instant');
+ assert.equal(await page.locator('#filters [data-category=all]').getAttribute('aria-pressed'),'true');
+ await page.locator('#mobileHome').click();
+ assert.equal(await page.evaluate(()=>scrollY),0);
+ await page.emulateMedia({reducedMotion:'no-preference'});
+}
 await noOverflow('home');assert.ok(await page.evaluate(()=>{const a=document.querySelector('.featured-copy').getBoundingClientRect(),b=document.querySelector('#featuredArt').getBoundingClientRect();return a.right<=b.left+2||a.bottom<=b.top+2||b.bottom<=a.top+2}),'featured art does not overlap its copy');assert.ok(await page.evaluate(()=>{const f=document.getElementById('filters').getBoundingClientRect();return [...document.querySelectorAll('#filters button')].every(e=>{const b=e.getBoundingClientRect();return b.left>=f.left-1&&b.right<=f.right+1&&b.bottom<=f.bottom+1})}),'all filter buttons fit');assert.equal(await page.locator('#catalog .tile-art svg').count(),15);assert.ok(await page.evaluate(()=>{const ids=[...document.querySelectorAll('svg [id]')].map(e=>e.id);return ids.length>=15&&new Set(ids).size===ids.length}),'unique SVG gradient/pattern IDs');assert.equal(await page.locator('#catalog .tile-modes').count(),15);assert.equal(await page.locator('#careerPlayed').textContent(),'0');assert.equal(await page.locator('#careerWinRate').textContent(),'N/A');assert.equal(await page.title(),'Boer Arcade');assert.equal(await page.locator('.boer-intro h1').textContent(),'Boer Arcade');await page.waitForFunction(()=>{const img=document.querySelector('.boer-hero-mark');return img.complete&&img.naturalWidth>0});assert.equal(await page.locator('.brand .boer-mark').count(),1);await page.waitForFunction(()=>{const img=document.querySelector('.brand .boer-mark');return img.complete&&img.naturalWidth>0});assert.equal(await page.locator('link[rel=icon]').getAttribute('href'),'boer-logo.svg?v=2');await page.locator('#code').fill('BAD');await page.locator('#join').click();assert.match(await page.locator('#homeMessage').textContent(),/6-character/);await page.locator('#code').fill('');await page.locator('#accountButton').click();await page.locator('#accountDialog[open]').waitFor();assert.ok(await page.locator('#emailLogin').isDisabled());await page.waitForFunction(()=>document.getElementById('accountNotice').textContent.includes('unavailable'));assert.equal(await page.locator('#accountForm').isVisible(),false);assert.ok(await page.locator('#googleLogin').isDisabled());await page.getByRole('button',{name:'Continue as guest',exact:true}).click();assert.equal(await page.locator('#accountDialog[open]').count(),0);
-await page.unroute('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm');
-await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm',r=>r.fulfill({contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:"export function createClient(){return {auth:{onAuthStateChange(){},getSession:async()=>({data:{session:null}}),signInWithOAuth:async options=>{window.testOAuth=options;return {error:null}}}}}"}));
+await page.unroute('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm');
+await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm',r=>r.fulfill({contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:"export function createClient(){return {auth:{onAuthStateChange(){},getSession:async()=>({data:{session:null}}),signInWithOAuth:async options=>{window.testOAuth=options;return {error:null}}}}}"}));
 await page.route('**/auth/v1/settings',r=>r.fulfill({contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'apikey'},body:JSON.stringify({external:{google:true,github:true}})}));
 await page.reload({waitUntil:'load'});await page.locator('#accountButton').click();await page.waitForFunction(()=>!document.getElementById('googleLogin').disabled&&!document.getElementById('githubLogin').disabled);assert.equal(await page.locator('#accountForm').isVisible(),false);assert.equal(await page.locator('#socialNotice').isVisible(),false);assert.equal(await page.locator('#accountPassword').isVisible(),false);await noOverflow('account');assert.ok(await page.locator('#accountDialog').evaluate(e=>e.scrollHeight<=e.clientHeight+1),'compact dialog should fit viewport');await page.screenshot({path:path.join(root,'browser-screenshots','account-'+viewport.width+'.png'),animations:'disabled'});await page.getByRole('button',{name:'Continue with Google',exact:true}).click();assert.deepEqual(await page.evaluate(()=>window.testOAuth),{provider:'google',options:{redirectTo:'https://thatboer.github.io/Games/'}});await page.getByRole('button',{name:'Continue with GitHub',exact:true}).click();assert.equal(await page.evaluate(()=>window.testOAuth.provider),'github');await page.locator('#emailOptions summary').click();assert.ok(await page.locator('#accountPassword').isVisible());await page.getByRole('button',{name:'Close',exact:true}).click();assert.equal(await page.locator('#accountDialog[open]').count(),0);await page.screenshot({path:path.join(root,'browser-screenshots','home-'+viewport.width+'.png'),fullPage:true,animations:'disabled'});
 await page.evaluate(()=>startLocal('classic','local'));assert.equal(await page.locator('#playAgain').isVisible(),false);for(const i of [0,3,1,4,2])await page.locator('.classic .cell').nth(i).click();await page.getByRole('button',{name:'New Game',exact:true}).waitFor();await fitsGame('round result');assert.equal(await page.locator('#roundResult').textContent(),'Player 1 wins');const boardBox=await page.locator('#surface').boundingBox(),resultBox=await page.locator('.round-result').boundingBox();assert.ok(Math.abs(boardBox.x+boardBox.width/2-resultBox.x-resultBox.width/2)<3,'result centered horizontally');assert.ok(Math.abs(boardBox.y+boardBox.height/2-resultBox.y-resultBox.height/2)<3,'result centered vertically');assert.equal(await page.locator('#session1').textContent(),'1');const previousRound=await page.evaluate(()=>state.round);await page.getByRole('button',{name:'New Game',exact:true}).click();assert.equal(await page.locator('#playAgain').isVisible(),false);assert.equal(await page.locator('#session1').textContent(),'1');assert.ok(await page.evaluate(r=>state.round!==r&&!state.winner&&state.boards[0].every(x=>!x),previousRound));await page.locator('#back').click();

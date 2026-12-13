@@ -47,7 +47,88 @@ test('golf completed hole beats capped-out player',()=>{let s=A.fresh('golf');s.
 test('reaction protects scheduled time, false starts lose',()=>{let s=A.fresh('reaction');ok(A.apply(s,1,{type:'start'},0));eq(A.view(s,2).goAt,0);ok(A.apply(s,2,{type:'hit'},100));eq(s.winner,1);eq(s.ms,null)});
 test('reaction uses scheduled time even if tick is late',()=>{let s=A.fresh('reaction');ok(A.apply(s,1,{type:'start'},0));let at=s.goAt;ok(A.tick(s,at+75));ok(A.apply(s,2,{type:'hit'},at+200));eq(s.winner,2);eq(s.ms,200);s=A.fresh('reaction');ok(A.apply(s,1,{type:'start'},0));ok(A.apply(s,2,{type:'hit'},s.goAt+12));eq(s.ms,12);eq(s.winner,2)});
 for(const id of ['classic','ultimate','connect','gomoku','dots','reversi','checkers','battleship','golf'])test(id+' bot chooses legal moves at all difficulty levels',()=>{for(const level of ['easy','medium','hard']){let s=id==='battleship'?fleet():A.fresh(id);for(let i=0;i<4&&!s.winner;i++){let m=B.turn(s,level);ok(m);move(s,s.turn,m)}}});
+test('classic hard bot cannot lose from either seat',()=>{
+ for(const bot of [1,2]){
+  const seen=new Set();
+  function visit(state){
+   if(state.winner){assert.notEqual(state.winner,3-bot);return}
+   const key=state.boards[0].join('');
+   if(seen.has(key))return;
+   seen.add(key);
+   const actions=state.turn===bot?[B.turn(state,'hard')]:B.moves(state);
+   for(const action of actions){
+    const next=structuredClone(state);
+    assert.ok(A.apply(next,next.turn,action));
+    visit(next);
+   }
+  }
+  visit(A.fresh('classic'));
+ }
+});
 test('classic hard bot blocks immediate win',()=>{let s=A.fresh('classic');for(const [p,i] of [[1,0],[2,4],[1,1]])move(s,p,{b:0,i});eq(B.turn(s,'hard').i,2)});
 test('realtime bots generate legal paddle and direction actions',()=>{for(const level of ['easy','medium','hard']){let s=A.fresh('pong');move(s,1,{type:'start'});move(s,2,B.pong(s,level,100));s=A.fresh('snake');move(s,1,{type:'start'});move(s,2,B.snake(s,level))}});
 test('computer can draw every built-in word with valid coordinates',()=>{for(const word of ['apple','rocket','tree','cat','house','boat','moon','guitar','flower','pizza','kite','robot']){let s=A.fresh('draw');s.drawer=2;for(const points of B.drawing(word))move(s,2,{type:'stroke',points});ok(s.strokes.length)}});
 })(A,B,test,assert);
+
+test('network snapshot shape accepts every initial main game and rejects invalid core fields',()=>{
+ for(const id of Object.keys(A.names)){
+  const s=A.fresh(id);s.round='test-round';for(const seat of [1,2]){const v=A.view(s,seat);assert.ok(A.validView(v),id+' view '+seat);assert.equal(A.validView({...v,rev:-1}),false);assert.equal(A.validView({...v,round:123}),false)}
+ }
+ assert.equal(A.validView({id:'__proto__',round:'x',rev:0}),false);
+});
+
+test('Pong hard opponent predicts wall bounce using public ball state',()=>{const s=A.fresh('pong');s.ball=[560,287,4,7];s.y[1]=270;assert.equal(B.predictPong(s),271);assert.equal(B.pong(s,'hard',0).y,271);assert.equal(B.predictPong({...s,ball:[300,100,-4,2]}),150)});
+
+test('drawing guesser recognizes its public templates without the answer',()=>{
+ for(const word of ['apple','rocket','tree','cat','house','boat','moon','guitar','flower','pizza','kite','robot'])assert.equal(B.guessDrawing(B.drawing(word),'hard',0),word);
+});
+test('Battleship computer can choose legal shots from redacted public state',()=>{
+ const s=A.fresh('battleship');A.apply(s,1,{type:'ready'});A.apply(s,2,{type:'ready'});
+ const publicState=A.view(s,1);assert.equal(publicState.fleets[1],null);
+ const m=B.turn(publicState,'hard');assert.ok(A.apply(s,1,m))
+});
+
+test('expert connect four blocks an immediate opponent win and takes its own win',()=>{
+ const s=A.fresh('connect');s.a[35]=s.a[28]=s.a[21]=1;s.turn=2;assert.deepEqual(B.turn(s,'expert'),{i:0});
+ s.a[36]=s.a[29]=s.a[22]=2;assert.deepEqual(B.turn(s,'expert'),{i:1})
+});
+test('expert strategy opponents return legal actions without mutating input',()=>{
+ for(const id of ['classic','ultimate','connect','checkers','chess','battleship']){
+  const s=A.fresh(id);if(id==='battleship'){A.apply(s,1,{type:'ready'});A.apply(s,2,{type:'ready'})}
+  const before=JSON.stringify(s),m=B.turn(id==='battleship'?A.view(s,s.turn):s,'expert');assert.equal(JSON.stringify(s),before,id);assert.ok(m,id);assert.ok(A.apply(s,s.turn,m),id)
+ }
+});
+test('chess AI sees immediate checkmate on every difficulty',()=>{
+ const s=A.fresh('chess');for(const [p,m] of [[1,{i:53,j:45}],[2,{i:12,j:28}],[1,{i:54,j:38}]])assert.ok(A.apply(s,p,m));
+ for(const level of ['easy','medium','hard','expert']){const t=JSON.parse(JSON.stringify(s));assert.ok(A.apply(t,2,B.turn(t,level)));assert.equal(t.winner,2)}
+});
+test('record public-board AI response-time benchmark (not a device guarantee)',()=>{
+ const output=[];for(const id of ['connect','ultimate','checkers','chess']){const s=A.fresh(id);const start=performance.now();assert.ok(B.turn(s,'hard'));output.push(id+' '+(performance.now()-start).toFixed(1)+'ms')}
+ console.log('AI benchmark: '+output.join(', '))
+});
+
+test('Snake opponents avoid walls and occupied cells at every difficulty', () => {
+ const state = A.fresh('snake');
+ state.snakes = [[[10,6],[11,6],[11,7]], [[10,7],[9,7]]];
+ state.dir = [[-1,0],[1,0]];
+ state.food = [12,6];
+ const original = JSON.stringify(state);
+ for (const level of ['easy','medium','hard','expert']) {
+  assert.deepEqual(B.snake(state,level),{type:'dir',i:2});
+ }
+ assert.equal(JSON.stringify(state),original);
+});
+
+test('actor-specific network views accept every valid game and reject private hand, fleet, answer or timing leaks',()=>{
+ for(const id of Object.keys(A.names)){
+  const s=A.fresh(id);s.round='privacy-test';
+  for(const p of [1,2])assert.ok(A.validPlayerView(A.view(s,p),p),id+' seat '+p);
+ }
+ const uno=A.fresh('uno',{players:6});uno.round='uno-private';
+ const v=A.view(uno,3);assert.ok(A.validPlayerView(v,3,6));
+ assert.equal(A.validPlayerView({...v,hands:uno.hands},3,6),false);
+ assert.equal(A.validPlayerView({...v,drawn:uno.hands[0][0]},3,6),false);
+ const battle=A.fresh('battleship');battle.round='fleet';assert.equal(A.validPlayerView(battle,2),false);
+ const draw=A.fresh('draw');draw.round='drawing';assert.equal(A.validPlayerView(draw,2),false);
+ const reaction=A.fresh('reaction');reaction.round='reaction';A.apply(reaction,1,{type:'start'},1000);assert.equal(A.validPlayerView(reaction,2),false);assert.ok(A.validPlayerView(A.view(reaction,2),2))
+});

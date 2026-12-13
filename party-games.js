@@ -77,8 +77,24 @@ function view(s,p){const t=copy(s);
  if(s.id==='rps'&&s.phase==='choose')t.picks=t.picks.map((v,i)=>i===p-1?v:v===null?null:'chosen');
  return t
 }
+function validView(s,p){
+ if(!s||!has(s.id)||!Number.isInteger(s.players)||s.players<min(s.id)||s.players>limit(s.id)||!valid(p-1,s.players)||typeof s.round!=='string'||s.round.length<1||s.round.length>100||!Number.isSafeInteger(s.rev)||s.rev<0||!Number.isInteger(s.winner)||s.winner< -1||s.winner>s.players||!valid(s.turn-1,s.players)||!Array.isArray(s.winners)||s.winners.some(v=>!valid(v-1,s.players))||typeof s.drawGame!=='boolean')return false;
+ const list=(a,n,f)=>Array.isArray(a)&&a.length===n&&a.every(f),finite=Number.isFinite,integer=Number.isSafeInteger,bool=x=>typeof x==='boolean',pair=x=>list(x,2,finite),count=x=>integer(x)&&x>=0;
+ if(!list(s.score,s.players,count))return false;
+ switch(s.id){
+  case 'groupReaction':return ['wait','go','done'].includes(s.phase)&& (s.phase==='wait'?s.goAt===null:finite(s.goAt))&&list(s.results,s.players,v=>v===null||finite(v));
+  case 'groupGolf':return list(s.balls,s.players,pair)&&pair(s.hole)&&list(s.done,s.players,bool)&&list(s.holed,s.players,bool);
+  case 'groupDraw':return valid(s.drawer-1,s.players)&&(p!==s.drawer&&!s.winner?s.word===null:typeof s.word==='string'&&s.word.length<=32)&&Array.isArray(s.strokes)&&s.strokes.length<=3000&&s.strokes.every(v=>list(v,4,x=>finite(x)&&x>=0&&x<=1))&&list(s.guesses,s.players,v=>count(v)&&v<=8)&&finite(s.deadline);
+  case 'groupSnake':return list(s.snakes,s.players,a=>Array.isArray(a)&&a.length<=384&&a.every(pair))&&list(s.dirs,s.players,pair)&&list(s.next,s.players,pair)&&list(s.alive,s.players,bool)&&pair(s.food);
+  case 'groupPong':return list(s.y,s.players,finite)&&list(s.ball,4,finite)&&list(s.teams,2,count);
+  case 'memory':return list(s.matched,16,bool)&&Array.isArray(s.open)&&s.open.length<=2&&s.open.every(i=>valid(i,16))&&list(s.cards,16,v=>v===null||valid(v,8))&&s.cards.every((v,i)=>s.matched[i]||s.open.includes(i)?v!==null:v===null);
+  case 'quiz':return ['question','reveal','done'].includes(s.phase)&&s.order===undefined&&valid(s.q,8)&&typeof s.question==='string'&&s.question.length<=200&&list(s.options,4,v=>typeof v==='string'&&v.length<=100)&&list(s.answers,s.players,(v)=>v===null||valid(v,4)||v==='answered')&&(s.phase==='question'?s.correct===null&&s.answers.every((v,i)=>i===p-1?v===null||valid(v,4):v===null||v==='answered'):valid(s.correct,4)&&s.answers.every(v=>v===null||valid(v,4)));
+  case 'rps':return ['choose','reveal','done'].includes(s.phase)&&valid(s.stage-1,5)&&list(s.picks,s.players,v=>v===null||valid(v,3)||v==='chosen')&&s.picks.every((v,i)=>s.phase==='choose'&&i!==p-1?v===null||v==='chosen':v===null||valid(v,3));
+ }
+ return false
+}
 function bot(s,p,now=Date.now(),level='medium',seen=new Map()){
- const k=p-1;
+ if(level==='expert')level='hard';const k=p-1;
  if(s.id==='groupReaction'){
   const delay={easy:680,medium:450,hard:260}[level]||450;
   return s.phase==='go'&&s.results[k]===null&&now>s.goAt+delay+k*40?{type:'hit'}:null
@@ -109,7 +125,13 @@ function bot(s,p,now=Date.now(),level='medium',seen=new Map()){
   const choices=unseen.length?unseen:available;
   return {i:choices[Math.floor(Math.random()*choices.length)]}
  }
- if(s.id==='quiz'&&s.phase==='question'&&s.answers[k]===null)return {i:Math.floor(Math.random()*4)};
+ if(s.id==='quiz'&&s.phase==='question'&&s.answers[k]===null){
+  // Knowledge is matched to the publicly displayed question, never to the
+  // hidden round order, correct field, or another player's answer.
+  const knowledge=questions.find(q=>q[0]===s.question&&q[1].every((v,i)=>v===s.options?.[i]));
+  const chance=level==='hard'?.9:level==='medium'?.65:0;
+  return {i:knowledge&&Math.random()<chance?knowledge[2]:Math.floor(Math.random()*4)}
+ }
  if(s.id==='rps'&&s.phase==='choose'&&s.picks[k]===null)return {i:Math.floor(Math.random()*3)};
  if(s.id==='groupPong'){
   const speed={easy:3.5,medium:7,hard:9}[level]||7;
@@ -139,5 +161,5 @@ function bot(s,p,now=Date.now(),level='medium',seen=new Map()){
 
  return null
 }
-return {names,has,limit,min,fresh,apply,tick,view,bot};
+return {names,has,limit,min,fresh,apply,tick,view,validView,bot};
 })();if(typeof module!=='undefined')module.exports=PartyGames;

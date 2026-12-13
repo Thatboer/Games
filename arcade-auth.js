@@ -7,7 +7,15 @@ let available={google:false,github:false};
 let client=null,user=null,busy=false,working=false,again=false,generation=0,timer=null;
 const base=uid=>'thatboer.arcade.pending.'+encodeURIComponent(uid);
 const volatile=new Map();
-function pending(uid){try{return JSON.parse(localStorage.getItem(base(uid))||'[]')}catch{return volatile.get(uid)||[]}}
+function pending(uid){
+ try{
+  const raw=localStorage.getItem(base(uid));
+  if(raw===null)return volatile.get(uid)||[];
+  const rows=JSON.parse(raw);
+  if(Array.isArray(rows))return rows.filter(row=>row?.user_id===uid&&typeof row.event_id==='string'&&row.payload&&typeof row.payload==='object');
+ }catch{}
+ return volatile.get(uid)||[]
+}
 function save(uid,rows){volatile.set(uid,rows);try{localStorage.setItem(base(uid),JSON.stringify(rows))}catch{}}
 function message(t){notice.textContent=t;notice.hidden=!t}
 function render(){
@@ -32,7 +40,12 @@ async function discoverProviders(){
 async function social(provider){if(!client||busy||!available[provider])return;busy=true;render();message('Opening secure sign-in…');try{const {error}=await client.auth.signInWithOAuth({provider,options:{redirectTo:'https://thatboer.github.io/Games/'}});if(error)throw error}catch(e){message('Could not open social sign-in. Please try again.')}finally{busy=false;render()}}
 google.onclick=()=>social('google');github.onclick=()=>social('github');
 function schedule(){clearTimeout(timer);timer=setTimeout(flush,400)}
-window.arcadeCloudEvent=(uid,event)=>{if(user?.id!==uid)return;const rows=pending(uid);rows.push({user_id:uid,event_id:event.type==='record'?'round:'+event.round:crypto.randomUUID(),payload:event});save(uid,rows);schedule()};
+window.arcadeCloudEvent=(uid,event)=>{
+ if(user?.id!==uid)return;
+ const rows=pending(uid),eventId=event.type==='record'?'round:'+event.round:crypto.randomUUID();
+ if(rows.some(row=>row.event_id===eventId))return;
+ rows.push({user_id:uid,event_id:eventId,payload:event});save(uid,rows);schedule()
+};
 async function flush(){
  if(!client||!user)return;if(working){again=true;return}working=true;render();
  const uid=user.id,g=generation,valid=()=>generation===g&&user?.id===uid;
@@ -54,7 +67,7 @@ async function flush(){
  finally{working=false;render();if(again){again=false;schedule()}}
 }
 window.arcadeSocialRequest=async(op,args={})=>{if(!client||!user)throw Error('Sign in required.');const uid=user.id,g=generation;const {data,error}=await client.rpc('boer_arcade_social',{op,args});if(g!==generation||user?.id!==uid)throw Error('Account changed.');if(error)throw Error(error.message||'Account service unavailable.');return data};
-function setUser(next){const old=user?.id;user=next||null;if(old!==user?.id){generation++;window.arcadeAccountChanged?.(user?.id||null);window.arcadeSocialAccount?.(!!user);if(user)schedule()}render()}
+function setUser(next){const old=user?.id;user=next&&typeof next.id==='string'&&next.id.length>0&&next.is_anonymous!==true?next:null;if(old!==user?.id){generation++;window.arcadeAccountChanged?.(user?.id||null);window.arcadeSocialAccount?.(!!user);if(user)schedule()}render()}
 button.onclick=()=>{if(!dialog.open)dialog.showModal()};el('closeAccount').onclick=()=>dialog.close();el('guestContinue').onclick=()=>dialog.close();
 async function submit(){
  if(!client||busy||!form.reportValidity())return;
@@ -70,10 +83,13 @@ sync.onclick=flush;window.addEventListener('online',()=>{if(user)schedule()});wi
 render();
 if(!config?.url||!config?.key){socialNotice.hidden=true;message('Accounts are not configured. Guest play remains available.');return}
 (async()=>{try{
- const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm');
+ const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm');
  client=createClient(config.url,config.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  void discoverProviders();
- client.auth.onAuthStateChange((event,session)=>{setUser(session?.user||null)});
- const {data,error}=await client.auth.getSession();if(error)throw error;setUser(data.session?.user||null);if(!user&&!busy)message('');
+ let observedSession=false;
+ client.auth.onAuthStateChange((event,session)=>{observedSession=true;setUser(session?.user||null)});
+ const {data,error}=await client.auth.getSession();
+ if(!observedSession){if(error)throw error;setUser(data.session?.user||null)}
+ if(!user&&!busy)message('');
  }catch(e){client=null;socialNotice.hidden=true;message('Account service unavailable. Guest play remains available.')}finally{render()}})();
 })();

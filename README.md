@@ -1,4 +1,4 @@
-# Boer Arcade
+# Boer Arcade 3.5
 
 A free, static browser arcade with 15 games. Play against a computer, play locally with a friend, or use a private online room.
 
@@ -107,3 +107,6 @@ Three.js r180 is loaded only when needed (MIT license). All geometry and card il
 - [ ] Verify the authentication and cosmetic economy against a staging Supabase project. Run real cross-network sessions, including reconnects and latency checks, and test physical iPhone and Android devices.
 
 Keep changes on the development branch until its checks pass. No production publish is implied by a development commit.
+
+## 3.5 compatibility release
+Includes the tested development game engines, local puzzle/table sports collection, 3D graphics, free avatar and room options, AI difficulty, offline app shell and casual progression. Existing production account/shop/ranked RPC contract and SQL schema are retained. New account-backed cosmetic categories, social privacy controls, ranked extensions and database migrations are excluded. Do not apply development SQL to production. Real-device and live network tests remain limited. Rollback reference: backup-main-before-3.5-2026-12-12.
