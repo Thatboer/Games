@@ -1,7 +1,7 @@
 /* Install/update UI. Network-backed account and party features remain online-only. */
 (function(){
 'use strict';
-const $=id=>document.getElementById(id),install=$('installArcade'),update=$('updateArcade'),offline=$('offlineNotice'),fullscreen=$('arcadeFullscreen');
+const $=id=>document.getElementById(id),install=$('installArcade'),update=$('updateArcade'),offline=$('offlineNotice');
 let prompt=null,registration=null,requestedUpdate=false;
 const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -20,10 +20,33 @@ window.addEventListener('online',networkStatus);window.addEventListener('offline
 window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();prompt=event;if(install)install.hidden=false});
 if(install)install.onclick=async()=>{if(!prompt){if(ios&&installStatus){installStatus.hidden=false;installStatus.textContent='In Safari, open Share, choose Add to Home Screen, then Add.'}return;}const next=prompt;prompt=null;install.hidden=true;try{await next.prompt();await next.userChoice}catch{}};
 window.addEventListener('appinstalled',()=>{prompt=null;if(install)install.hidden=true});
-if(fullscreen){
- fullscreen.hidden=!(document.fullscreenEnabled&&document.documentElement.requestFullscreen);
- fullscreen.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{}};
- document.addEventListener('fullscreenchange',()=>{fullscreen.textContent=document.fullscreenElement?'Exit fullscreen':'Fullscreen';fullscreen.setAttribute('aria-pressed',String(!!document.fullscreenElement))})
+const fullscreenButtons = Array.from(document.querySelectorAll('[data-arcade-fullscreen]'));
+if (document.fullscreenEnabled && document.documentElement.requestFullscreen && document.exitFullscreen) {
+ const syncFullscreen = () => {
+  const active = Boolean(document.fullscreenElement);
+  for (const button of fullscreenButtons) button.setAttribute('aria-pressed', String(active));
+ };
+ let fullscreenPending = false;
+ for (const button of fullscreenButtons) {
+  button.hidden = false;
+  button.addEventListener('click', async () => {
+   if (fullscreenPending) return;
+   const status = button.parentElement.querySelector('[data-fullscreen-status]');
+   if (status) status.textContent = '';
+   fullscreenPending = true;
+   try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+   } catch {
+    if (status) status.textContent = 'Fullscreen is unavailable in this window.';
+   } finally {
+    fullscreenPending = false;
+    syncFullscreen();
+   }
+  });
+ }
+ document.addEventListener('fullscreenchange', syncFullscreen);
+ syncFullscreen();
 }
 if(!('serviceWorker' in navigator)||!window.isSecureContext)return;
 function offer(){if(update)update.hidden=!registration?.waiting}

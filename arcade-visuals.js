@@ -21,13 +21,124 @@ if(id==='draw'){s=rect(52,12,105,83,'#d8cde7',5)+path('M67 71 L88 39 L104 60 L12
 if(id==='golf'){s=rect(36,11,138,86,'#21423d',12)+path('M47 82 Q92 15 150 40','#386457',13)+dot(151,37,8,'#131a1c')+path('M151 37 V12 L174 19 L151 26',p,2)+dot(55,80,5,light)+path('M61 77 L110 47','#b7d9c2',1.5)}
 if(id==='reaction'){s=rect(36,20,138,68,d,9)+dot(64,54,12,'#764057')+dot(105,54,12,'#776246')+dot(146,54,12,c)+ring(146,54,17)}
 return '<svg viewBox="0 0 210 108" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">'+s+'</svg>'}
-let audio=null,ambientTimer=0,ambientNodes=[],ambientStep=0;
-const ambientControl=document.getElementById('ambientMusic');
-function stopAmbient(){if(ambientTimer){clearInterval(ambientTimer);ambientTimer=0}for(const n of ambientNodes){try{n.stop()}catch{}}ambientNodes=[]}
-function audioContext(){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;if(!audio)audio=new AC();return audio}
-function ambientChord(){if(!ambientControl||ambientControl.value!=='on'||document.hidden){stopAmbient();return}try{const ac=audioContext();if(!ac||ac.state!=='running')return;const chords=[[130.81,196,261.63],[146.83,220,293.66],[110,164.81,220],[123.47,185,246.94]],chord=chords[ambientStep++%chords.length];for(const f of chord){const o=ac.createOscillator(),g=ac.createGain(),now=ac.currentTime;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(.011,now+.7);g.gain.exponentialRampToValueAtTime(.0001,now+3.1);o.connect(g);g.connect(ac.destination);ambientNodes.push(o);o.onended=()=>{ambientNodes=ambientNodes.filter(n=>n!==o);o.disconnect();g.disconnect()};o.start(now);o.stop(now+3.2)}}catch{stopAmbient()}}
-function startAmbient(){if(!ambientControl||ambientControl.value!=='on'||document.hidden||ambientTimer)return;try{const ac=audioContext();if(!ac)return;Promise.resolve(ac.resume()).then(()=>{if(ambientControl.value!=='on'||document.hidden||ambientTimer)return;ambientChord();ambientTimer=setInterval(ambientChord,3200)}).catch(()=>{})}catch{}}
-if(ambientControl){try{ambientControl.value=window.localStorage.getItem('boer.arcade.ambient')==='on'?'on':'off'}catch{}ambientControl.onchange=()=>{try{window.localStorage.setItem('boer.arcade.ambient',ambientControl.value)}catch{}if(ambientControl.value==='on')startAmbient();else stopAmbient()};document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAmbient();else if(audio?.state==='running')startAmbient()});document.addEventListener('pointerdown',()=>{if(ambientControl.value==='on')startAmbient()})}
-function sound(kind){if(!document.getElementById('soundEnabled')?.checked)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!audio)audio=new AC();if(audio.state==='suspended')audio.resume().catch(()=>{});const notes=kind==='win'?[392,523.25,659.25,783.99]:kind==='lose'?[349.23,293.66,220]:kind==='draw'?[330,392]:[523.25,392];notes.forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.09;o.type=kind==='win'?'triangle':'sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.045,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+.11);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.12)})}catch{}}
+let audio = null;
+let ambientTimer = null;
+let ambientResume = null;
+let ambientStep = 0;
+let pageActive = true;
+const ambientNodes = new Set();
+const ambientControl = document.getElementById('ambientMusic');
+const ambientChords = [[130.81, 196, 261.63], [146.83, 220, 293.66], [110, 164.81, 220], [123.47, 185, 246.94]];
+const soundNotes = {win: [392, 523.25, 659.25, 783.99], lose: [349.23, 293.66, 220], draw: [330, 392], move: [523.25, 392]};
+
+function audioContext() {
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  if (!audio && AudioContext) audio = new AudioContext();
+  return audio;
+}
+function ambientAllowed() {
+  return pageActive && !document.hidden && ambientControl?.value === 'on';
+}
+function stopAmbient() {
+  if (ambientTimer !== null) clearInterval(ambientTimer);
+  ambientTimer = null;
+  for (const node of ambientNodes) {
+    try { node.stop(); } catch {}
+  }
+  ambientNodes.clear();
+}
+function playTone(context, frequency, start, duration, attack, volume, type, activeNodes) {
+  const oscillator = context.createOscillator();
+  const gain = context.createGain();
+  oscillator.type = type;
+  oscillator.frequency.value = frequency;
+  gain.gain.setValueAtTime(.0001, start);
+  gain.gain.exponentialRampToValueAtTime(volume, start + attack);
+  gain.gain.exponentialRampToValueAtTime(.0001, start + duration - .02);
+  oscillator.connect(gain);
+  gain.connect(context.destination);
+  oscillator.onended = () => {
+    activeNodes?.delete(oscillator);
+    oscillator.disconnect();
+    gain.disconnect();
+  };
+  oscillator.start(start);
+  activeNodes?.add(oscillator);
+  oscillator.stop(start + duration);
+}
+function ambientChord() {
+  if (!ambientAllowed() || audio?.state !== 'running') {
+    stopAmbient();
+    return;
+  }
+  try {
+    const chord = ambientChords[ambientStep++ % ambientChords.length];
+    for (const frequency of chord) {
+      playTone(audio, frequency, audio.currentTime, 3.2, .7, .011, 'sine', ambientNodes);
+    }
+  } catch {
+    stopAmbient();
+  }
+}
+function startAmbient() {
+  if (!ambientAllowed() || ambientTimer !== null || ambientResume) return;
+  const begin = () => {
+    if (!ambientAllowed() || audio?.state !== 'running') return;
+    ambientTimer = setInterval(ambientChord, 3200);
+    ambientChord();
+  };
+  try {
+    const context = audioContext();
+    if (!context) return;
+    if (context.state === 'running') {
+      begin();
+      return;
+    }
+    ambientResume = Promise.resolve(context.resume()).then(begin).catch(() => {}).finally(() => {
+      ambientResume = null;
+    });
+  } catch {}
+}
+if (ambientControl) {
+  try {
+    ambientControl.value = window.localStorage.getItem('boer.arcade.ambient') === 'on' ? 'on' : 'off';
+  } catch {}
+  ambientControl.addEventListener('change', () => {
+    try { window.localStorage.setItem('boer.arcade.ambient', ambientControl.value); } catch {}
+    if (ambientAllowed()) startAmbient();
+    else stopAmbient();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopAmbient();
+    else if (audio?.state === 'running') startAmbient();
+  });
+  for (const event of ['pointerdown', 'keydown']) document.addEventListener(event, startAmbient);
+  window.addEventListener('pagehide', () => {
+    pageActive = false;
+    stopAmbient();
+  });
+  window.addEventListener('pageshow', () => {
+    pageActive = true;
+    if (audio?.state === 'running') startAmbient();
+  });
+}
+function sound(kind) {
+  const enabled = document.getElementById('soundEnabled');
+  if (!enabled?.checked || document.hidden || !pageActive) return;
+  try {
+    const context = audioContext();
+    if (!context) return;
+    const play = () => {
+      if (!enabled.checked || document.hidden || !pageActive || context.state !== 'running') return;
+      const start = context.currentTime;
+      const notes = soundNotes[kind] || soundNotes.move;
+      for (const [index, frequency] of notes.entries()) {
+        playTone(context, frequency, start + index * .09, .13, .012, .045, kind === 'win' ? 'triangle' : 'sine');
+      }
+    };
+    if (context.state === 'running') play();
+    else Promise.resolve(context.resume()).then(play).catch(() => {});
+  } catch {}
+}
 return {groups,art:id=>typeof ArcadeArt2!=='undefined'?(ArcadeArt2.render(id)||art(id)):art(id),sound,accent:id=>typeof ArcadeArt2!=='undefined'?ArcadeArt2.accents[id]||'#8f00ff':'#8f00ff'}
 })();

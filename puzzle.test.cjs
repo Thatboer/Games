@@ -39,14 +39,20 @@ test('layered Mahjong has 68 tiles, four per face, legal pairs and a solvable co
   const counts={};for(const t of s.tiles)counts[t.face]=(counts[t.face]||0)+1;
   assert.equal(Object.keys(counts).length,17);assert.ok(Object.values(counts).every(n=>n===4));
   const blocked=s.tiles.find(t=>!P.mahjongOpen(s.tiles,t));assert.ok(blocked);assert.equal(P.mahjongMatch(s,blocked.id,blocked.id),s);
-  // At least one legal solution exists; the generated assignment can be
-  // recovered with a bounded, memoized search through matching open pairs.
-  const seen=new Set();
-  function solve(t){
-   if(t.won)return true;if(t.over)return false;
-   const key=t.tiles.map(v=>v.removed?'1':'0').join('');if(seen.has(key))return false;seen.add(key);
-   for(const [a,b] of P.mahjongPairs(t)){if(solve(P.mahjongMatch(t,a,b)))return true}
-   return false
+  // The generator constructs a legal top-down solution. Search that order
+  // without exploring arbitrary interleavings of covered and uncovered layers.
+  const seen = new Set();
+  function solve(t) {
+   if (t.won) return true;
+   if (t.over) return false;
+   const key = t.tiles.map(tile => tile.removed ? '1' : '0').join('');
+   if (seen.has(key)) return false;
+   assert.ok(seen.size < 2000, 'Mahjong solve budget exceeded for seed ' + seed);
+   seen.add(key);
+   const top = Math.max(...t.tiles.filter(tile => !tile.removed).map(tile => tile.z));
+   return P.mahjongPairs(t).some(([a, b]) => {
+    return t.tiles[a].z === top && t.tiles[b].z === top && solve(P.mahjongMatch(t, a, b));
+   });
   }
   assert.ok(solve(s),'seed '+seed)
  }

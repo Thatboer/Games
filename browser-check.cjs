@@ -96,10 +96,42 @@ if([320,390,844,1440].includes(viewport.width)){
  await page.getByRole('button',{name:'Square 1',exact:true}).click();
  await page.waitForFunction(()=>document.querySelector('.rank-square')?.dataset.player==='1');
  assert.ok(await page.getByRole('button',{name:'Square 2',exact:true}).isDisabled());
- await page.locator('#closeSocial').click();
+ if(viewport.width===1440){
+  await page.evaluate(()=>new Promise(resolve=>{
+   document.getElementById('socialDialog').addEventListener('close',()=>resolve(),{once:true});
+   document.getElementById('closeSocial').click();
+  }));
+  await page.evaluate(()=>{
+   window.arcadeSocialAccount(false);
+   window.arcadeSocialAccount(true);
+   const original=window.arcadeSocialRequest;
+   const race=window.testQueueRace={events:[],active:false,closed:false,release:null};
+   document.getElementById('socialDialog').addEventListener('close',()=>{race.closed=true},{once:true});
+   window.arcadeSocialRequest=async(op,args)=>{
+    if(op==='status')return {match:null};
+    if(op==='queue'){
+     race.events.push('queue');
+     await new Promise(resolve=>{race.release=resolve});
+     race.active=true;race.events.push('inserted');
+     return {waiting:true};
+    }
+    if(op==='cancel'){race.active=false;race.events.push('cancel');return {ok:true}}
+    return original(op,args);
+   };
+  });
+  await page.locator('[data-open-social="ranked"]').click();
+  await page.getByRole('button',{name:'Find match',exact:true}).click();
+  await page.waitForFunction(()=>window.testQueueRace.release!==null);
+  await page.locator('#closeSocial').click();
+  await page.waitForFunction(()=>window.testQueueRace.closed);
+  await page.evaluate(()=>window.testQueueRace.release());
+  await page.waitForFunction(()=>window.testQueueRace.events.length===3);
+  assert.deepEqual(await page.evaluate(()=>({events:window.testQueueRace.events,active:window.testQueueRace.active})),{events:['queue','inserted','cancel'],active:false},'closing matchmaking removes the search after an outstanding queue request');
+ }else await page.locator('#closeSocial').click();
  await page.evaluate(()=>window.arcadeSocialAccount(false));assert.equal(await page.locator('html').getAttribute('data-arcade-theme'),'violet');
  assert.deepEqual(errors,[]);console.log('Account shop, daily, theme, private profile and ranked UI passed at '+viewport.width+'px (mock RPC).');
 }
 await context.close();
 }
 }finally{if(browser)await browser.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+

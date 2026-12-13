@@ -20,18 +20,18 @@
 <script defer src="arcade-engine.js?v=4.0-rc2"></script>
 <script defer src="arcade-bots.js?v=4.0-ai3"></script>
 <script defer src="arcade-art-v2.js"></script>
-<script defer src="arcade-visuals.js?v=4.0-audio1"></script>
+<script defer src="arcade-visuals.js?v=4.0-audio2"></script>
 <script defer src="arcade-profile.js?v=4.0-progression2"></script>
 <script defer src="arcade-ui.js?v=4.0-progression2"></script>
 <script defer src="party-lobby.js?v=6"></script>
 <script defer src="party-games.js?v=4"></script>
 <script defer src="arcade-party.js?v=17"></script>
-<script defer src="arcade-3d.js?v=17"></script>
+<script defer src="arcade-3d.js?v=18"></script>
 <script defer src="auth-config.js"></script>
-<script defer src="arcade-social.js?v=4"></script>
+<script defer src="arcade-social.js?v=5"></script>
 <script defer src="arcade-auth.js?v=boer-4"></script>
 <script defer src="arcade-puzzles.js?v=5"></script>
-<script defer src="arcade-pwa.js?v=2"></script>
+<script defer src="arcade-pwa.js?v=3"></script>
 </head>
 <body>
 <a href="#arcadeMain" class="arcade-skip">Skip to arcade content</a>
@@ -77,12 +77,12 @@
 <div id="roomTools" class="roomtools" hidden><div><small id="roomRole">Room code</small><code id="roomText"></code></div><button id="invite" class="btn">Copy invite</button><button id="partyExit" class="btn" hidden>Leave</button></div>
 <div id="message" role="status"></div>
 <div class="scores"><div><span id="playerOneLabel">Player 1</span><b id="session1">0</b></div><div>Draws<b id="sessionD">0</b></div><div><span id="playerTwoLabel">Player 2</span><b id="session2">0</b></div></div>
-<div id="status" role="status"></div><div class="game-stage"><div id="surface" class="surface"></div><div id="roundActions" class="round-actions" hidden><div class="round-result"><div id="resultParticles" class="result-particles" aria-hidden="true"></div><div class="result-mark" id="resultMark" aria-hidden="true"></div><p id="roundResult"></p><p id="resultSummary" class="result-summary"></p><button type="button" id="playAgain" class="btn primary">New Game</button></div></div></div><details class="game-help"><summary>How to play</summary><p id="gameRules"></p><button type="button" class="btn" id="arcadeFullscreen" hidden aria-pressed="false">Fullscreen</button></details>
+<div id="status" role="status"></div><div class="game-stage"><div id="surface" class="surface"></div><div id="roundActions" class="round-actions" hidden><div class="round-result"><div id="resultParticles" class="result-particles" aria-hidden="true"></div><div class="result-mark" id="resultMark" aria-hidden="true"></div><p id="roundResult"></p><p id="resultSummary" class="result-summary"></p><button type="button" id="playAgain" class="btn primary">New Game</button></div></div></div><details class="game-help"><summary>How to play</summary><p id="gameRules"></p><button type="button" class="btn" id="arcadeFullscreen" data-arcade-fullscreen hidden aria-pressed="false">Fullscreen</button><span data-fullscreen-status role="status"></span></details>
 </section>
 <section id="puzzleGame" class="puzzle-game" hidden>
  <div class="puzzle-toolbar"><button type="button" id="puzzleBack" class="btn">All games</button><select id="puzzleSelect" aria-label="Select puzzle"><option value="tiles">2048</option><option value="sudoku">Sudoku</option><option value="word">Word Guess</option><option value="mahjong">Mahjong Solitaire</option><option value="domino">Draw Dominoes</option><option value="ludo">Ludo</option><option value="backgammon">Backgammon</option><option value="bowling">Ten-pin Bowling</option><option value="pool">Pool Practice</option><option value="airhockey">Air Hockey</option><option value="tabletennis">Table Tennis</option><option value="foosball">Foosball</option></select><button type="button" id="puzzleReset" class="btn primary">New game</button></div>
  <div class="puzzle-heading"><h1 id="puzzleName" tabindex="-1">2048</h1><label id="puzzleDifficultyWrap" hidden>Difficulty <select id="puzzleDifficulty"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label></div>
- <p id="puzzleStatus" role="status"></p><div id="puzzleSurface"></div><details class="puzzle-help"><summary>How to play</summary><p id="puzzleRules"></p></details>
+ <p id="puzzleStatus" role="status"></p><div id="puzzleSurface"></div><details class="puzzle-help"><summary>How to play</summary><p id="puzzleRules"></p><button type="button" class="btn" data-arcade-fullscreen hidden aria-pressed="false">Fullscreen</button><span data-fullscreen-status role="status"></span></details>
 </section>
 <footer><span>Boer Arcade</span><span>Free to play</span></footer>
 </main>

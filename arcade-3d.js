@@ -34,9 +34,22 @@ function dispose(){
  a.key.shadow.dispose();a.renderer.dispose();a.renderer.forceContextLoss();a.canvas.remove();
 }
 function clearWorld(a){
- if(!a.world)return;const geos=new Set(),mats=new Set(),textures=new Set();
- a.world.traverse(o=>{if(o.geometry)geos.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material]){mats.add(m);if(m.map)textures.add(m.map)}});
- for(const g of geos)g.dispose();for(const m of mats)m.dispose();for(const t of textures)t.dispose();a.scene.remove(a.world);a.world=null;
+ if (!a.world) return;
+ const geometries = new Set(), materials = new Set(), textures = new Set();
+ a.world.traverse(object => {
+  if (object.isInstancedMesh) object.dispose();
+  if (object.geometry) geometries.add(object.geometry);
+  if (!object.material) return;
+  for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+   materials.add(material);
+   if (material.map) textures.add(material.map);
+  }
+ });
+ for (const geometry of geometries) geometry.dispose();
+ for (const material of materials) material.dispose();
+ for (const texture of textures) texture.dispose();
+ a.scene.remove(a.world);
+ a.world = null;
 }
 function fallback(){failed=true;preferred=false;dispose();syncSettings();label();if(typeof render==='function'&&screen==='game')render()}
 function ensure(){
@@ -93,7 +106,7 @@ function pick(a,m,value){m.userData.pick=value;a.targets.push(m);return m}
 function setup(id,round){
  if(!T){ensure();return null}
  if(!active||active.id!==id){dispose();active=makeActive(id)}
- const a=active;cancelAnimationFrame(a.frame);cancelCamera(a);stopMovement(a);a.observer?.disconnect();clearWorld(a);
+ const a=active;cancelAnimationFrame(a.frame);cancelAnimationFrame(a.autoFrame||0);cancelCamera(a);stopMovement(a);a.observer?.disconnect();clearWorld(a);
  if(a.round!==round){a.previous=null;a.round=round;a.unoPresentation=null}
  a.world=new T.Group();a.scene.add(a.world);a.targets=[];a.animations=[];a.boxes=new Map();a.click=null;a.onResize=null;a.avatars=null;return a
 }
@@ -106,6 +119,7 @@ function effectiveQuality(a){
  return a.autoLevel
 }
 function paint(a,camera){
+ if(document.hidden)return;
  const started=performance.now();
  a.renderer.render(a.scene,camera);
  if(quality!=='auto')return;
@@ -165,7 +179,7 @@ function changeCamera(a){
  a.cameraFrame=requestAnimationFrame(step)
 }
 function fit(a){
- if(!a.world||!a.canvas.parentElement)return;
+ if(document.hidden||!a.world||!a.canvas.parentElement)return;
  const rect=a.canvas.parentElement.getBoundingClientRect();if(rect.width<10||rect.height<10)return;
  tuneShadows(a);
  const aspect=rect.width/rect.height,ratio={low:1,medium:1.25,high:1.7,ultra:2}[effectiveQuality(a)]||1.25;
@@ -539,7 +553,7 @@ function lobbyMotion(){
   const seatedChange=!!old&&old.chair!==chair;
   if(!avatar.userData.positioned){avatar.position.set(x,seatedChange?(chair?.16:-.10):0,z);avatar.userData.positioned=true}
   const distance=Math.hypot(x-avatar.position.x,z-avatar.position.z);
-  if(reduced()||distance>.85){avatar.position.set(x,0,z);gait(avatar,0);continue}
+  if(document.hidden||reduced()||distance>.85){avatar.position.set(x,0,z);gait(avatar,0);continue}
   if(seatedChange||distance>.01||Math.abs(avatar.position.y)>.001){
    targets.push({n,avatar,x,z,fromX:avatar.position.x,fromZ:avatar.position.z,fromY:avatar.position.y,kind:seatedChange?'seat':'walk'})
   }else{avatar.position.set(x,0,z);gait(avatar,0)}
@@ -879,6 +893,11 @@ function partyTiles(root,s){
   root.prepend(layout);inlineStage(a,stage)
  }catch(error){console.warn('3D party tiles unavailable',error);fallback()}
 }
+document.addEventListener('visibilitychange',()=>{
+ if(!active)return;
+ if(document.hidden)stopMovement(active);
+ else fit(active);
+});
 window.arcade3D={arena,partyTiles,lobbyMotion,begin,connect,battle,tic,strategy,uno,lobby,discs,dots,dispose};
 label();
 })();

@@ -3,6 +3,7 @@
 'use strict';
 const $=id=>document.getElementById(id),dialog=$('socialDialog'),body=$('socialBody'),notice=$('arcadeHubNotice');
 let account=false,generation=0,tab='profile',wallet=null,match=null,queued=false,game='classic',busy=false,poll=null,shopFilter='all',queueMode='ranked',rematchWaiting=false,inviteCode='';
+let queueOperations={pending:Promise.resolve()};
 const labels={classic:'Tic-Tac-Toe',connect:'Connect Four'};
 const themes={violet:['#8f00ff','#110e18','#08070b'],ocean:['#2775de','#101c2a','#080d16'],forest:['#13864e','#10231b','#080f0c'],ember:['#bc4055','#27151b','#12090e'],gold:['#a67920','#262014','#121008'],midnight:['#586bc7','#161b30','#090c19']};
 const avatars={springbok:'S',crown:'♛',star:'★',bolt:'ϟ'};
@@ -44,6 +45,18 @@ function previewCosmetic(item){
  return box
 }
 async function req(op,args={}){if(!account||!window.arcadeSocialRequest)throw Error('Sign in to use your Arcade account.');return window.arcadeSocialRequest(op,args)}
+function queueRequest(op,args){
+ const session=queueOperations;
+ // A cancel must reach the server after any earlier queue write.
+ const result=session.pending.then(()=>{if(session===queueOperations&&account)return req(op,args)});
+ session.pending=result.catch(()=>{});
+ return result
+}
+function leaveQueue(){
+ if(!queued)return;
+ queued=false;
+ queueRequest('cancel')
+}
 async function run(fn){
  if(busy)return;const g=generation;busy=true;dialog.setAttribute('aria-busy','true');message();
  try{await fn(g)}catch(e){if(g===generation)message(e?.message||'Account service unavailable.')}
@@ -144,8 +157,8 @@ function ranked(){
   const select=el('select');select.setAttribute('aria-label','Ranked game');for(const [id,name] of Object.entries(labels)){const o=el('option',name);o.value=id;select.append(o)}select.value=game;select.disabled=queued;select.onchange=()=>game=select.value;
   const mode=el('select');mode.setAttribute('aria-label','Match mode');for(const [value,label] of [['ranked','Ranked'],['casual','Casual (unrated)']]){const o=el('option',label);o.value=value;mode.append(o)}mode.value=queueMode;mode.disabled=queued||rematchWaiting;mode.onchange=()=>queueMode=mode.value;
   const search=btn(queued?'Cancel search':'Find match',()=>run(async g=>{
-   if(queued){await req('cancel');if(live(g)){queued=false;ranked();message('Search cancelled.')}return}
-   queued=true;match=null;try{const r=await req('queue',{game,mode:queueMode});if(live(g)){applyMatch(r);ranked()}}catch(e){queued=false;throw e}
+   if(queued){await queueRequest('cancel');if(live(g)){queued=false;ranked();message('Search cancelled.')}return}
+   queued=true;match=null;try{const r=await queueRequest('queue',{game,mode:queueMode});if(live(g)){applyMatch(r);ranked()}}catch(e){if(live(g))queued=false;throw e}
   }),true,rematchWaiting);top.append(row(select,mode,search));if(queued)top.append(el('p','Searching. Cancel whenever you like.'))
  }body.append(top);
  if(match){
@@ -171,7 +184,7 @@ function ranked(){
 function stopPoll(){clearInterval(poll);poll=null}
 function startPoll(){stopPoll();poll=setInterval(()=>{
  if(!dialog.open||tab!=='ranked'||!account||busy||(!queued&&!rematchWaiting&&(!match||match.winner)))return;
- run(async g=>{const r=await req(queued?'queue':'status',queued?{game,mode:queueMode}:rematchWaiting?{}:{id:match.id});if(live(g)){applyMatch(r);ranked()}})
+ run(async g=>{const r=queued?await queueRequest('queue',{game,mode:queueMode}):await req('status',rematchWaiting?{}:{id:match.id});if(live(g)){applyMatch(r);ranked()}})
 },3000)}
 async function content(g){
  if(!account){guest();return}
@@ -183,18 +196,20 @@ async function content(g){
 }
 function open(next='profile'){
  if(!['profile','shop','friends','ranked'].includes(next))return;
- if(queued&&next!=='ranked'){queued=false;req('cancel').catch(()=>{})}
+ if(next!=='ranked')leaveQueue();
  tab=next;generation++;busy=false;stopPoll();message();for(const b of dialog.querySelectorAll('[data-social-tab]'))b.setAttribute('aria-pressed',String(b.dataset.socialTab===tab));
  if(!dialog.open)dialog.showModal();run(content)
 }
 window.arcadeClearPartyInvite=()=>{inviteCode=''};
 window.arcadeInviteFriends=code=>{if(!account){message('Sign in to invite saved friends.');return false}inviteCode=normalizeRoomCode(code);if(inviteCode)open('friends');return !!inviteCode};
 window.arcadeSocialAccount=signed=>{
+ queueOperations={pending:Promise.resolve()};
  generation++;account=!!signed;wallet=match=null;shopFilter='all';queueMode='ranked';rematchWaiting=false;inviteCode='';queued=busy=false;stopPoll();setWallet(null);
  if(dialog.open)dialog.close();if(account){const g=generation;req('shop').then(d=>{if(live(g))setWallet(d)}).catch(()=>{})}
 };
 for(const b of document.querySelectorAll('[data-open-social]'))b.onclick=()=>open(b.dataset.openSocial);
 for(const b of dialog.querySelectorAll('[data-social-tab]'))b.onclick=()=>open(b.dataset.socialTab);
 $('closeSocial').onclick=()=>dialog.close();
-dialog.addEventListener('close',()=>{generation++;busy=false;stopPoll();if(queued){queued=false;req('cancel').catch(()=>{})}});
+dialog.addEventListener('close',()=>{generation++;busy=false;stopPoll();leaveQueue()});
 })();
+
