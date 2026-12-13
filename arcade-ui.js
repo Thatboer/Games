@@ -43,7 +43,22 @@ function chooseSoloBot(s,level){
 let partyMode=false,state=null,shown=null,id='classic',role='local',peer=null,conn=null,room='',ready=false,selected=-1,session=[0,0,0],lastWinner=0,gen=0,lastTick=0,localDrawer=false,screen='home',lastDraw=null,keys=new Set(),lastPaddle=0,botAt=0,botSketch=[],botIndex=0,battleSelected='carrier',battleDir='h',battlePass=false,battleViewPlayer=1,battleError='',promotionChoice='q',unoPage=0,unoPick=null,unoPass=false,unoWins=[],unoDraws=0;
 const me=()=>partyMode?window.arcadeParty.actor():role==='guest'?2:1, host=()=>role!=='guest', can=()=>partyMode?window.arcadeParty.can():role==='local'||role==='solo'||ready, current=()=>role==='local'?shown.turn:me();
 function msg(s){$('message').textContent=s}
-function panel(on){screen=on?'game':'home';$('home').hidden=on;$('game').hidden=!on;window.scrollTo?.({top:0,behavior:'instant'})}
+let gameTicker=null;
+function updateGameTicker() {
+ const playing=screen==='game'&&shown&&!shown.winner;
+ if(playing&&gameTicker===null)gameTicker=setInterval(tickGame,30);
+ else if(!playing&&gameTicker!==null){
+  clearInterval(gameTicker);
+  gameTicker=null
+ }
+}
+function panel(on){
+ screen=on?'game':'home';
+ $('home').hidden=on;
+ $('game').hidden=!on;
+ updateGameTicker();
+ window.scrollTo?.({top:0,behavior:'instant'})
+}
 function button(label,fn,cls='btn'){const b=document.createElement('button');b.textContent=label;b.className=cls;b.onclick=fn;return b}
 const resultEffects=$('resultEffects');
 function setResultEffects(){let enabled=true;try{enabled=window.localStorage.getItem('boer.arcade.result.effects')!=='off'}catch{}if(resultEffects)resultEffects.value=enabled?'on':'off';$('roundActions').dataset.effects=enabled?'on':'off'}
@@ -124,6 +139,7 @@ function gameNotice(title,detail,busy=false){
  root.replaceChildren(box);root.dataset.kind='';$('status').textContent=busy?'Loading':'Game unavailable'
 }
 function render(){
+ updateGameTicker();
 if(partyMode&&window.arcadeParty.beforeRender())return;
 window.arcade3D?.begin(shown);
 $('roundActions').hidden=!shown?.winner;$('game').dataset.activeTurn=shown&&!shown.winner&&!['pong','snake','reaction','draw'].includes(shown.id)?String(shown.turn):'';$('playAgain').disabled=role==='guest'&&!ready;
@@ -239,5 +255,5 @@ if(s.id==='golf'){controls.textContent='Strokes '+s.strokes.join(' : ')+' · Tap
 window.arcade3D?.arena(root,s,c);
 }
 document.addEventListener('keydown',e=>{if(screen!=='game'||!shown||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)&&['snake','pong'].includes(shown.id)){e.preventDefault();keys.add(k);if(shown.id==='snake'){let map={w:0,d:1,s:2,a:3,arrowup:0,arrowright:1,arrowdown:2,arrowleft:3};action({type:'dir',i:map[k]},role==='local'?(k.startsWith('arrow')?2:1):me())}}});document.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>keys.clear());
-setInterval(()=>{if(!shown||screen!=='game'||!can())return;if(shown.id==='pong'&&shown.running){for(const p of role==='local'?[1,2]:[me()]){const u=role==='local'&&p===2?'arrowup':'w',d=role==='local'&&p===2?'arrowdown':'s';const delta=(keys.has(d)?7:0)-(keys.has(u)?7:0)+(role!=='local'?((keys.has('arrowdown')?7:0)-(keys.has('arrowup')?7:0)):0);if(delta)action({type:'paddle',y:shown.y[p-1]+delta},p)}}if(partyMode){window.arcadeParty.tick();return}if(host()&&state){const now=performance.now(),delay=state.id==='snake'?145:state.id==='pong'?30:35;if(now-lastTick>=delay){lastTick=now;let dirty=false;if(role==='solo'&&!state.winner){const level=$('difficulty').value,realLevel=level==='expert'?'hard':level;let m=null;if(state.id==='uno'&&state.turn>1&&now>=botAt){const actor=state.turn;const move=Bots.turn(A.view(state,actor),level);botAt=now+320;if(move)dirty=A.apply(state,actor,move)||dirty;}else if(state.id==='pong'&&state.running)m=Bots.pong(state,realLevel,now);else if(state.id==='snake'&&state.running)m=Bots.snake(state,realLevel);else if(state.id==='reaction'&&state.phase==='go'&&Date.now()-state.started>=(realLevel==='easy'?620:realLevel==='medium'?390:240))m={type:'hit'};else if(state.id==='draw'&&botIndex<botSketch.length&&now>=botAt){m={type:'stroke',points:botSketch[botIndex++]};botAt=now+(level==='easy'?120:level==='medium'?220:340)}else if(!['pong','snake','reaction','draw','uno'].includes(state.id)&&state.turn===2&&now>=botAt&&(state.id!=='battleship'||state.phase==='battle')){m=chooseSoloBot(state.id==='battleship'?A.view(state,2):state,level);botAt=now+320}if(m)dirty=A.apply(state,2,m)||dirty}const ticked=A.tick(state);if(dirty||ticked)sync()}}},30);
+function tickGame(){if(!shown||screen!=='game'||!can())return;if(shown.id==='pong'&&shown.running){for(const p of role==='local'?[1,2]:[me()]){const u=role==='local'&&p===2?'arrowup':'w',d=role==='local'&&p===2?'arrowdown':'s';const delta=(keys.has(d)?7:0)-(keys.has(u)?7:0)+(role!=='local'?((keys.has('arrowdown')?7:0)-(keys.has('arrowup')?7:0)):0);if(delta)action({type:'paddle',y:shown.y[p-1]+delta},p)}}if(partyMode){window.arcadeParty.tick();return}if(host()&&state){const now=performance.now(),delay=state.id==='snake'?145:state.id==='pong'?30:35;if(now-lastTick>=delay){lastTick=now;let dirty=false;if(role==='solo'&&!state.winner){const level=$('difficulty').value,realLevel=level==='expert'?'hard':level;let m=null;if(state.id==='uno'&&state.turn>1&&now>=botAt){const actor=state.turn;const move=Bots.turn(A.view(state,actor),level);botAt=now+320;if(move)dirty=A.apply(state,actor,move)||dirty;}else if(state.id==='pong'&&state.running)m=Bots.pong(state,realLevel,now);else if(state.id==='snake'&&state.running)m=Bots.snake(state,realLevel);else if(state.id==='reaction'&&state.phase==='go'&&Date.now()-state.started>=(realLevel==='easy'?620:realLevel==='medium'?390:240))m={type:'hit'};else if(state.id==='draw'&&botIndex<botSketch.length&&now>=botAt){m={type:'stroke',points:botSketch[botIndex++]};botAt=now+(level==='easy'?120:level==='medium'?220:340)}else if(!['pong','snake','reaction','draw','uno'].includes(state.id)&&state.turn===2&&now>=botAt&&(state.id!=='battleship'||state.phase==='battle')){m=chooseSoloBot(state.id==='battleship'?A.view(state,2):state,level);botAt=now+320}if(m)dirty=A.apply(state,2,m)||dirty}const ticked=A.tick(state);if(dirty||ticked)sync()}}}
 renderCatalog();renderProfile();const code=normalizeRoomCode(new URLSearchParams(location.search).get('arcade'));if(code){$('code').value=code;$('homeMessage').textContent='Your friend invited you. Tap Join room.'}
