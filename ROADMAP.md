@@ -189,7 +189,7 @@ Current checkpoint: **172/237 verified (72.6%)**. Full unit, browser, software W
 
 ## Phase 12 — Multiplayer reliability
 
-- [ ] Audit connection handling
+- [x] Audit connection handling
 - [x] Improve reconnection
 - [ ] Handle host disconnections
 - [x] Evaluate safe host migration
@@ -204,6 +204,13 @@ Current checkpoint: **172/237 verified (72.6%)**. Full unit, browser, software W
 - [x] Test spectators
 - [ ] Test unstable connections
 - [x] Test private game-state isolation
+
+## Multiplayer startup update
+
+- Both duel and party pages load the pinned PeerJS 1.5.5 client from the repository, so startup no longer depends on jsDelivr. The bundled default includes STUN and TURN relay configuration.
+- New duel invites use 12-character codes. Existing six-character and legacy 16-character hexadecimal duel codes remain accepted. Parties keep six-character codes and their separate seat-secret admission flow.
+- Duel handshakes now time out after 15 seconds and show a recovery hint. Existing party reconnect, message-size and seat-secret handling remain in place.
+- Verification on this update: 196 unit tests passed. The PeerJS offline browser check, responsive game browser checks, party browser suite, WebGL, PWA and puzzle browser suites passed individually. The browser transport tests use a mock, and a real cross-network player-to-player session remains unverified.
 
 ## Phase 13 — Installable application
 
