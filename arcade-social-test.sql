@@ -192,6 +192,7 @@ declare
  x jsonb;
  a_rating integer;
  b_rating integer;
+ duplicate_rejected boolean:=false;
  i integer;
 begin
  insert into auth.users(id) values(a),(b);
@@ -243,6 +244,17 @@ begin
  select rating into strict a_rating from arcade_social.ratings where uid=a and game='connect';
  select rating into strict b_rating from arcade_social.ratings where uid=b and game='connect';
  if not (a_rating>1000 and b_rating<1200) then raise exception 'Rated finish did not change both ratings';end if;
+ begin
+  perform public.boer_arcade_social('resign',jsonb_build_object('id',first_match));
+ exception when raise_exception then
+  if sqlerrm<>'No active match' then raise;end if;
+  duplicate_rejected:=true;
+ end;
+ if not duplicate_rejected
+    or (select rating from arcade_social.ratings where uid=a and game='connect') is distinct from a_rating
+    or (select rating from arcade_social.ratings where uid=b and game='connect') is distinct from b_rating then
+  raise exception 'Duplicate resignation changed a settled ranked result';
+ end if;
  perform public.boer_arcade_social('queue','{"game":"connect"}');
  update arcade_social.queue set joined=now()-interval '30 seconds' where uid=b;
  perform set_config('request.jwt.claim.sub',a::text,true);
@@ -264,5 +276,42 @@ begin
  end if;
  if public.boer_arcade_social('leaderboard','{"game":"connect"}') is distinct from '[]'::jsonb then
   raise exception 'Leaderboard opt-out not respected';
+ end if;
+end $$;
+
+-- Early connection loss is unrated. A late timeout settles once on repeated polls.
+do $$
+declare
+ player_a uuid:=gen_random_uuid();
+ player_b uuid:=gen_random_uuid();
+ early_match uuid;
+ late_match uuid;
+ result jsonb;
+begin
+ insert into auth.users(id) values(player_a),(player_b);
+ insert into arcade_social.profiles(uid) values(player_a),(player_b);
+ insert into arcade_social.matches(game,p1,p2,board,turn,rev,moved)
+ values('classic',player_a,player_b,array[1,0,0,0,0,0,0,0,0],2,1,now()-interval '4 minutes')
+ returning id into early_match;
+ perform set_config('request.jwt.claim.sub',player_a::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',player_a,'role','authenticated')::text,true);
+ result:=public.boer_arcade_social('status',jsonb_build_object('id',early_match))->'match';
+ if (result->>'winner')::int is distinct from 1
+    or (result->>'rated')::boolean is distinct from false
+    or exists(select 1 from arcade_social.ratings where uid in(player_a,player_b)) then
+  raise exception 'Early disconnect awarded ranking points';
+ end if;
+ insert into arcade_social.matches(game,p1,p2,board,turn,rev,moved,moves)
+ values('classic',player_a,player_b,array[1,0,0,0,2,0,0,0,0],1,2,now()-interval '4 minutes',array[0,4])
+ returning id into late_match;
+ result:=public.boer_arcade_social('status',jsonb_build_object('id',late_match))->'match';
+ if (result->>'winner')::int is distinct from 2 or (result->>'rated')::boolean is distinct from true then
+  raise exception 'Late disconnect did not settle the rated match';
+ end if;
+ perform public.boer_arcade_social('status',jsonb_build_object('id',late_match));
+ if (select count(*) from arcade_social.ratings where uid in(player_a,player_b) and game='classic' and played=1)<>2
+    or (select rating from arcade_social.ratings where uid=player_a and game='classic') is distinct from 988
+    or (select rating from arcade_social.ratings where uid=player_b and game='classic') is distinct from 1012 then
+  raise exception 'Repeated timeout polling changed ratings more than once';
  end if;
 end $$;

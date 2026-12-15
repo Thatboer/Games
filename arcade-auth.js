@@ -37,7 +37,22 @@ function failure(e){const code=e?.code;message(code==='email_address_not_authori
 async function discoverProviders(){
  try{const response=await window.fetch(new URL('/auth/v1/settings',config.url).href,{headers:{apikey:config.key}});if(!response.ok)throw new Error('settings unavailable');const settings=await response.json();available={google:settings.external?.google===true,github:settings.external?.github===true};socialNotice.textContent=available.google||available.github?'':'Social sign-in is temporarily unavailable.';socialNotice.hidden=!!(available.google||available.github)}catch{socialNotice.textContent='Could not check sign-in availability.';socialNotice.hidden=false}render();
 }
-async function social(provider){if(!client||busy||!available[provider])return;busy=true;render();message('Opening secure sign-in…');try{const {error}=await client.auth.signInWithOAuth({provider,options:{redirectTo:'https://thatboer.github.io/Games/'}});if(error)throw error}catch(e){message('Could not open social sign-in. Please try again.')}finally{busy=false;render()}}
+function oauthRedirect(){
+ const url=new URL(window.location.href);
+ url.pathname=url.pathname.replace(/\/index\.html$/,'/');
+ if(!url.pathname.endsWith('/'))url.pathname+='/';
+ url.search='';url.hash='';
+ return url.href
+}
+async function social(provider){
+ if(!client||busy||!available[provider])return;
+ busy=true;render();message('Opening secure sign-in…');
+ try{
+  const {error}=await client.auth.signInWithOAuth({provider,options:{redirectTo:oauthRedirect()}});
+  if(error)throw error
+ }catch{message('Could not open social sign-in. Please try again.')}
+ finally{busy=false;render()}
+}
 google.onclick=()=>social('google');github.onclick=()=>social('github');
 function schedule(){clearTimeout(timer);timer=setTimeout(flush,400)}
 window.arcadeCloudEvent=(uid,event)=>{

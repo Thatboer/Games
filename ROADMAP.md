@@ -2,7 +2,7 @@
 
 Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free components and earned cosmetic currency. Test each change before checking it off. Keep credentials, production data, and deployment outside development.
 
-Current checklist: **189/237 items marked complete (79.7%)**. The last recorded full unit, browser, software WebGL, isolated PostgreSQL and locked dependency checks passed at `a0c3123`. This percentage counts roadmap checkboxes, not overall release readiness.
+Current checklist: **193/237 items marked complete (81.4%)**. The last recorded full unit, browser, software WebGL, isolated PostgreSQL and locked dependency checks passed at `a0c3123`. This percentage counts roadmap checkboxes, not overall release readiness.
 
 ## Phase 1 — Existing system audit
 
@@ -135,7 +135,7 @@ Current checklist: **189/237 items marked complete (79.7%)**. The last recorded 
 - [x] Add privacy settings
 - [x] Add blocking functionality
 - [x] Add reporting functionality
-- [ ] Add moderation controls
+- [x] Add moderation controls
 - [ ] Protect personal information
 - [x] Keep social interactions private by default
 
@@ -217,6 +217,13 @@ Current checklist: **189/237 items marked complete (79.7%)**. The last recorded 
 - The party lobby exposes its saved-friend invitation action and falls back to a private invite link when the friend service is unavailable.
 - A browser scenario now runs a six-seat UNO party alongside a separate duel party and confirms that actions and game state remain isolated across both rooms. This verifies application-level isolation under the mocked transport.
 
+## Release blocker update
+
+- Duel startup now times out during signaling and while waiting for the first game state. Timed-out and failed connections release the seat even if the network library emits no close event.
+- OAuth returns to the deployment that started sign-in. An isolated staging project and its redirect allowlist are still needed to verify live authentication.
+- The database-admin report queue and review controls passed fresh and upgrade PostgreSQL tests, along with the catalog-wide permission and row-level security checks, per-account request budgets, and ranked timeout and duplicate resignation checks. Operator review is available through SQL. Automated sanctions and broader ranking fraud checks remain open.
+- Updated the PWA cache and verified that installed clients can apply the update and run the solo bot worker offline. Cross-network play and physical-device testing remain open.
+
 ## AI privacy verification
 
 - Reviewed solo and party bot call paths. UNO and Battleship use actor-specific views, drawing guesses use public strokes only, and party bots receive sanitized group views. Existing group-game code already separates private quiz/RPS answers and Memory observations.
@@ -263,8 +270,8 @@ Current checklist: **189/237 items marked complete (79.7%)**. The last recorded 
 
 - [x] Audit dependencies
 - [x] Fix known vulnerabilities
-- [ ] Audit database permissions
-- [ ] Audit row-level security
+- [x] Audit database permissions
+- [x] Audit row-level security
 - [ ] Audit authentication tokens
 - [ ] Audit input validation
 - [ ] Audit multiplayer message validation
@@ -272,7 +279,7 @@ Current checklist: **189/237 items marked complete (79.7%)**. The last recorded 
 - [x] Audit shop transactions
 - [ ] Audit leaderboard integrity
 - [ ] Audit private information exposure
-- [ ] Add rate limiting where appropriate
+- [x] Add rate limiting where appropriate
 - [ ] Verify secrets are absent from commits
 - [x] Run security regression tests
 

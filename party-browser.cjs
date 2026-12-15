@@ -15,7 +15,27 @@ await context.route('**/vendor/peerjs.min.js',r=>r.fulfill({contentType:'applica
 await context.route('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js',r=>r.fulfill({path:path.join(path.dirname(require.resolve('chess.js')),'../esm/chess.js'),contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));
 await context.route('https://cdn.jsdelivr.net/npm/three@0.180.0/build/**',r=>{const file=path.basename(new URL(r.request().url()).pathname);return r.fulfill({path:path.join(path.dirname(require.resolve('three')),file),contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'}})});
 await context.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm',r=>r.abort());
-async function tab(){const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(url);await p.locator('#catalog .tile').first().waitFor();return p}
+async function tab(target=url){const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(target);await p.locator('#catalog .tile').first().waitFor();return p}
+const duelHost=await tab();
+await duelHost.locator('#host').click();
+await duelHost.getByText('Room created · Invite a friend',{exact:true}).waitFor();
+const duelCode=await duelHost.locator('#roomText').textContent();
+assert.match(duelCode,/^[A-HJ-NP-Z2-9]{12}$/);
+const duelGuest=await tab(url+'/?arcade='+duelCode);
+assert.equal(await duelGuest.locator('#code').inputValue(),duelCode);
+await duelGuest.locator('#join').click();
+await duelGuest.getByText('Connected · You are Player 2',{exact:true}).waitFor();
+await duelHost.locator('.classic .cell').nth(0).click();
+await duelGuest.waitForFunction(()=>shown?.boards[0][0]===1);
+await duelGuest.locator('.classic .cell').nth(4).click();
+await duelHost.waitForFunction(()=>shown?.boards[0][4]===2);
+await duelGuest.locator('#back').click();
+await duelHost.getByText('Friend disconnected · Share the invite to reconnect',{exact:true}).waitFor();
+await duelGuest.locator('#code').fill(duelCode);
+await duelGuest.locator('#join').click();
+await duelGuest.getByText('Connected · You are Player 2',{exact:true}).waitFor();
+assert.equal(await duelGuest.evaluate(()=>shown.boards[0][4]),2);
+await duelGuest.close();await duelHost.close();
 const host=await tab();await host.locator('#partyHost').click();await host.getByRole('button',{name:'Start game',exact:true}).waitFor();const code=await host.locator('#roomText').textContent();assert.match(code,/^[A-HJ-NP-Z2-9]{6}$/);
 await host.getByRole('button',{name:'Invite friends',exact:true}).waitFor();
 await host.locator('#view3D').click();await host.locator('.three-lobby-stage canvas').waitFor();
@@ -230,6 +250,6 @@ for(const k of ['groupReaction','groupGolf','groupDraw','groupSnake','groupPong'
 const closeHost=await tab(),closeGuest=await tab();await closeHost.locator('#partyHost').click();await closeHost.getByRole('button',{name:'Start game',exact:true}).waitFor();
 const closeCode=await closeHost.locator('#roomText').textContent();await closeGuest.locator('#code').fill(closeCode);await closeGuest.locator('#partyJoin').click();await closeGuest.getByRole('button',{name:'Ready up',exact:true}).waitFor();
 await closeHost.locator('#partyExit').click();await closeGuest.waitForFunction(()=>document.getElementById('message').textContent.includes('host closed the party'));assert.equal(await closeGuest.locator('#partyRetry').isVisible(),false);await closeGuest.close();await closeHost.close();
-assert.deepEqual(errors,[]);console.log('Six-seat party, simultaneous independent match, capacity, ready gate, private hands, actor spoof rejection, reconnect, spectators and eight group interfaces passed (mock transport).');
+assert.deepEqual(errors,[]);console.log('Duel invite, moves and rejoin, six-seat party, simultaneous independent match, capacity, ready gate, private hands, actor spoof rejection, reconnect, spectators and eight group interfaces passed (mock transport).');
 await context.close();
 }finally{if(browser)await browser.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});

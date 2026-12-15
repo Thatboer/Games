@@ -83,3 +83,32 @@ do $$ begin perform public.boer_arcade_social('friend_code');end $$;
 reset role;
 rollback;
 select 'Catalog RLS, role isolation, actor privacy and per-account command budget checks passed' as verification;
+
+-- The report queue uses the normal player submission path and stays private.
+begin;
+do $$
+declare
+ player_a uuid:=gen_random_uuid();
+ player_b uuid:=gen_random_uuid();
+ friendship uuid;
+ report uuid;
+begin
+ insert into auth.users(id) values(player_a),(player_b);
+ insert into arcade_social.profiles(uid) values(player_a),(player_b);
+ insert into arcade_social.friends(a,b) values(least(player_a,player_b),greatest(player_a,player_b))
+ returning id into friendship;
+ perform set_config('request.jwt.claim.sub',player_a::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',player_a,'role','authenticated')::text,true);
+ set local role authenticated;
+ perform public.boer_arcade_social('report_friend',jsonb_build_object('id',friendship,'reason','harassment'));
+ reset role;
+ select report_id into strict report from arcade_social.pending_reports() where source_id=friendship;
+ if not arcade_social.review_report(report,'dismissed') then raise exception 'Could not dismiss a pending report';end if;
+ if arcade_social.review_report(report,'reviewed') then raise exception 'A second decision overwrote the report';end if;
+ if exists(select 1 from arcade_social.pending_reports() where report_id=report)
+    or (select decision from arcade_social.report_reviews where report_id=report) is distinct from 'dismissed' then
+  raise exception 'Report status and review history disagree';
+ end if;
+end $$;
+rollback;
+select 'Private report submission, queue and one-time moderation decision passed' as verification;

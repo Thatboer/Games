@@ -97,19 +97,94 @@ function action(m,p){if(partyMode)return window.arcadeParty.action(m,p);if(!show
 const roomAlphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function generateRoomCode(length=12){return Array.from(crypto.getRandomValues(new Uint8Array(length)),n=>roomAlphabet[n&31]).join('')}
 function normalizeRoomCode(value){const code=String(value??'').trim().toUpperCase();return /^(?:[A-HJ-NP-Z2-9]{6}|[A-HJ-NP-Z2-9]{12}|[0-9A-F]{16})$/.test(code)?code:''}
-function connect(asHost,code,attempt=0){close();role=asHost?'host':'guest';room=code;session=[0,0,0];panel(true);$('roomText').textContent=room;msg('Connecting…');$('roomTools').hidden=false;$('gameSelect').disabled=!asHost;$('newRound').disabled=!asHost;if(!window.Peer){msg('Online library unavailable. Try local play.');return}const g=gen;let opened=false;try{peer=asHost?new Peer('thatboer-arcade-'+code.toLowerCase()):new Peer();peer.on('error',e=>{if(g!==gen)return;if(asHost&&!opened&&e.type==='unavailable-id'){if(attempt<4){connect(true,generateRoomCode(),attempt+1);return}msg('Could not reserve a room code. Return to the menu and try again.');return}msg(e.type==='peer-unavailable'?'Room not found. Check the code and ask your friend to keep the room open.':'Connection error: '+(e.type||'network'))});peer.on('disconnected',()=>{if(g===gen&&peer&&!peer.destroyed)try{peer.reconnect()}catch{}});peer.on('open',()=>{if(g!==gen)return;opened=true;if(asHost){msg('Room created · Invite a friend');newGame(id)}else bind(peer.connect('thatboer-arcade-'+code.toLowerCase(),{reliable:true}),g)});if(asHost)peer.on('connection',c=>{if(g!==gen){c.close();return}if(conn){c.on('open',()=>{c.send({type:'full'});setTimeout(()=>c.close(),150)});return}bind(c,g)})}catch{msg('Could not create connection.')}render()}
+function clearDuelDeadline(){
+ clearTimeout(duelConnectTimer);
+ duelConnectTimer=null
+}
+function duelJoinFailed(g,text){
+ if(g!==gen)return;
+ clearDuelDeadline();
+ const wire=conn, signaling=peer;
+ conn=null;ready=false;peer=null;
+ try{wire?.close()}catch{}
+ try{signaling?.destroy()}catch{}
+ msg(text);render()
+}
+function connect(asHost,code,attempt=0){
+ close();
+ role=asHost?'host':'guest';room=code;session=[0,0,0];
+ panel(true);$('roomText').textContent=room;
+ msg('Connecting…');$('roomTools').hidden=false;
+ $('gameSelect').disabled=!asHost;$('newRound').disabled=!asHost;
+ if(!window.Peer){msg('Online library unavailable. Try local play.');return}
+ const g=gen, peerId='thatboer-arcade-'+code.toLowerCase();
+ let opened=false;
+ try{
+  const signaling=asHost?new window.Peer(peerId):new window.Peer();
+  peer=signaling;
+  duelConnectTimer=setTimeout(()=>{
+   if(peer===signaling)duelJoinFailed(g,'Could not reach the room service. Check your network and try again.')
+  },15000);
+  signaling.on('error',e=>{
+   if(g!==gen||peer!==signaling)return;
+   if(asHost&&!opened&&e.type==='unavailable-id'){
+    if(attempt<4){connect(true,generateRoomCode(),attempt+1);return}
+    duelJoinFailed(g,'Could not reserve a room code. Return to the menu and try again.');return
+   }
+   const text=e.type==='peer-unavailable'?'Room not found. Check the code and ask your friend to keep the room open.':'Connection error: '+(e.type||'network');
+   if(!opened||(!asHost&&!ready))duelJoinFailed(g,text);
+   else msg(text)
+  });
+  signaling.on('disconnected',()=>{
+   if(g===gen&&peer===signaling&&!signaling.destroyed)try{signaling.reconnect()}catch{}
+  });
+  signaling.on('open',()=>{
+   if(g!==gen||peer!==signaling||opened)return;
+   opened=true;clearDuelDeadline();
+   if(asHost){msg('Room created · Invite a friend');newGame(id);return}
+   try{bind(signaling.connect(peerId,{reliable:true}),g)}
+   catch{duelJoinFailed(g,'Could not join the room. Check the code and try again.')}
+  });
+  if(asHost)signaling.on('connection',c=>{
+   if(g!==gen||peer!==signaling){c.close();return}
+   if(conn){
+    const reject=()=>{c.send({type:'full'});setTimeout(()=>c.close(),150)};
+    if(c.open)reject();else c.on('open',reject);
+    return
+   }
+   bind(c,g)
+  })
+ }catch{duelJoinFailed(g,'Could not create connection.')}
+ render()
+}
 function rematch(){if(partyMode)return window.arcadeParty.rematch();if(!shown?.winner)return;if(role==='guest'){if(ready&&conn?.open){send({type:'rematch',id:shown.id,round:shown.round});}return}newGame(shown.id)}
 function boundedMessage(d,limit){
  if(!d||typeof d!=='object'||Array.isArray(d)||typeof d.type!=='string'||!d.type.length||d.type.length>32)return false;
  try{return JSON.stringify(d).length<=limit}catch{return false}
 }
 function bind(c,g){
- conn=c;duelSequence=0;clearTimeout(duelConnectTimer);duelConnectTimer=setTimeout(()=>{if(g!==gen||conn!==c||ready)return;duelConnectTimer=null;try{c.close()}catch{}msg('Connection timed out. Check the code and network, then try again.');render()},15000);let lastSequence=0,windowStart=Date.now(),messages=0;
- const opened=()=>{if(g!==gen||conn!==c)return;clearTimeout(duelConnectTimer);duelConnectTimer=null;if(role==='host'){ready=true;msg('Connected · You are Player 1');if(!state)newGame(id);sync()}else msg('Connected · Waiting for game…')};c.on('open',opened);if(c.open)opened();
+ const detach=()=>{
+  clearDuelDeadline();conn=null;ready=false;
+  try{c.close()}catch{}
+ };
+ conn=c;duelSequence=0;clearDuelDeadline();
+ duelConnectTimer=setTimeout(()=>{
+  if(g!==gen||conn!==c||ready)return;
+  detach();msg('Connection timed out. Check the code and network, then try again.');render()
+ },15000);
+ let lastSequence=0,windowStart=Date.now(),messages=0;
+ const opened=()=>{
+  if(g!==gen||conn!==c)return;
+  if(role==='host'){
+   clearDuelDeadline();ready=true;msg('Connected · You are Player 1');
+   if(!state)newGame(id);
+   sync()
+  }else if(!ready)msg('Connected · Waiting for game…')
+ };
  c.on('data',d=>{
   if(g!==gen||conn!==c||!boundedMessage(d,role==='host'?4096:700000))return;
   if(role==='host'){if(Date.now()-windowStart>=1000){windowStart=Date.now();messages=0}if(++messages>120)return}
-  if(d.type==='full'&&role==='guest'){msg('Room is full.');return}
+  if(d.type==='full'&&role==='guest'){detach();msg('Room is full.');render();return}
   if(d.type==='battle-error'&&role==='guest'){battleError='That placement or move is not available.';render();return}
   if(role==='host'&&d.type==='rematch'){if(ready&&state?.winner&&d.id===state.id&&d.round===state.round)newGame(state.id);return}
   if(role==='host'&&d.type==='action'&&ready&&state&&d.id===state.id&&d.round===state.round&&d.m&&typeof d.m==='object'&&!Array.isArray(d.m)){
@@ -119,11 +194,12 @@ function bind(c,g){
   }else if(role==='guest'&&d.type==='state'&&A.validPlayerView(d.s,2)&&Array.isArray(d.session)&&d.session.length===3&&d.session.every(n=>Number.isSafeInteger(n)&&n>=0)){
    if(shown&&shown.round===d.s.round&&d.s.rev<shown.rev)return;
    if(!shown||shown.id!==d.s.id||shown.round!==d.s.round||d.s.rev>shown.rev)selected=-1;
-   if(shown&&d.s.rev>shown.rev)battleError='';shown=d.s;id=shown.id;session=d.session;ready=true;msg('Connected · You are Player 2');render()
+   if(shown&&d.s.rev>shown.rev)battleError='';shown=d.s;id=shown.id;session=d.session;ready=true;clearDuelDeadline();msg('Connected · You are Player 2');render()
   }
  });
  c.on('close',()=>{if(g!==gen||conn!==c)return;clearTimeout(duelConnectTimer);duelConnectTimer=null;conn=null;ready=false;msg(role==='host'?'Friend disconnected · Share the invite to reconnect':'Disconnected · Return to menu and join again');render()});
- c.on('error',()=>{if(g===gen&&conn===c){clearTimeout(duelConnectTimer);duelConnectTimer=null;c.close();msg('Connection error.')}})
+ c.on('error',()=>{if(g===gen&&conn===c){detach();msg('Connection error.');render()}});
+ c.on('open',opened);if(c.open)opened()
 }
 function online(){connect(true,generateRoomCode())}
 $('host').onclick=online;$('join').onclick=()=>{const code=normalizeRoomCode($('code').value);if(!code){$('homeMessage').textContent='Enter a 6- or 12-character room code, or an older 16-character code.';return}connect(false,code)};

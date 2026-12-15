@@ -30,7 +30,7 @@ home();nodes.get('code').value='k7m2qx';nodes.get('join').onclick();peers.at(-1)
 home();nodes.get('code').value='0123456789abcdef';nodes.get('join').onclick();peers.at(-1).handlers.open();check(peers.at(-1).target==='thatboer-arcade-0123456789abcdef','legacy join');
 `)(ids,Chess));
 
-test('duel connections time out cleanly and clear the deadline after opening',()=>new Function('ids','Chess',harness+source+`
+test('duel deadlines cover signaling, the data channel and the first valid game state',()=>new Function('ids','Chess',harness+source+`
 const check=(condition,message)=>{if(!condition)throw Error(message)};
 const nativeSetTimeout=globalThis.setTimeout,nativeClearTimeout=globalThis.clearTimeout;
 let callback=null,delay=0,cleared=false;
@@ -44,7 +44,23 @@ try{
  check(nodes.get('message').textContent.includes('timed out'),'timeout explained to player');
  startLocal('classic','local');role='guest';events={};cleared=false;
  const openedWire={on(event,fn){events[event]=fn},close(){}};
- bind(openedWire,gen);events.open();check(cleared&&duelConnectTimer===null,'deadline cleared after opening');
+ bind(openedWire,gen);events.open();check(duelConnectTimer===47,'deadline stays active while waiting for the first game state');
+ const initial=A.fresh('classic');initial.round='new';
+ events.data({type:'state',s:A.view(initial,2),session:[0,0,0]});
+ check(cleared&&duelConnectTimer===null&&ready,'deadline cleared after the first valid state');
+ startLocal('classic','local');role='host';events={};
+ const silentWire={on(event,fn){events[event]=fn},close(){}};
+ bind(silentWire,gen);callback();check(conn===null&&!ready,'a close without a close event still releases the host seat');
+ window.Peer=class Peer{
+  constructor(){this.events={}}
+  on(event,fn){this.events[event]=fn}
+  destroy(){this.destroyed=true}
+ };
+ connect(true,'ABCDEF');const stalled=peer;callback();
+ check(stalled.destroyed&&peer===null,'stalled signaling gets torn down');
+ stalled.events.open();
+ check(state===null&&nodes.get('message').textContent.includes('room service'),'late signaling callback cannot revive the room');
+ home();
 }finally{globalThis.setTimeout=nativeSetTimeout;globalThis.clearTimeout=nativeClearTimeout}
 `)(ids,Chess));
 
