@@ -18,7 +18,7 @@ The app is a static site built from ordered browser scripts. The existing archit
 
 ## Incremental typed core
 
-src/core/connect-four.ts is the first strict TypeScript rule module. arcade-connect-four.js is its generated browser-compatible output. arcade-engine.js calls the typed rules for Connect Four actions and validates board gravity at network view boundaries. The serialized state remains the established a, turn, winner, score, round, and rev shape, retaining existing UI, 3D and networking adapters. The bot worker imports the same generated rules before its adapter.
+src/core/contracts.ts defines the shared deterministic-game interface. src/core/connect-four.ts and src/core/classic.ts implement it, and arcade-connect-four.js is generated browser-compatible output for both modules. arcade-engine.js routes both games through typed rules and validates their board snapshots at network-view boundaries. Serialized state formats remain unchanged, retaining existing UI, 3D and networking adapters. The bot worker imports the same generated bundle before its adapter.
 
 This slice tests whether strict types and generated browser scripts fit the current static hosting setup. It does not justify a wholesale React, Vite, server or bundler migration. Preserve 2D fallback and player-specific views as additional engines migrate.
 
