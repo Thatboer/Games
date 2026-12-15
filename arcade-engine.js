@@ -1,6 +1,7 @@
 const Arcade = (function rules(){
 const other=p=>3-p, range=n=>Array.from({length:n},(_,i)=>i), grid=(n,v=0)=>Array(n).fill(v), directions=[[1,0],[0,1],[1,1],[1,-1]];
 const connectFourCore=(()=>{try{return globalThis.ConnectFourCore||require('./arcade-connect-four.js')}catch{return null}})();
+const classicCore=(()=>{try{return globalThis.ClassicCore||require('./arcade-connect-four.js').ClassicCore}catch{return null}})();
 const names={classic:'Classic Tic-Tac-Toe',ultimate:'Ultimate Tic-Tac-Toe',connect:'Connect Four',gomoku:'Gomoku',dots:'Dots & Boxes',reversi:'Reversi',checkers:'Checkers',chess:'Chess',battleship:'Battleship',pong:'Pong',snake:'Snake Duel',draw:'Draw & Guess',golf:'Mini Golf',reaction:'Reaction Duel',uno:'UNO'};
 const valid=(n,max)=>Number.isInteger(n)&&n>=0&&n<max;
 const cell=(r,c,w,h)=>r>=0&&c>=0&&r<h&&c<w?r*w+c:-1;
@@ -117,7 +118,7 @@ else if(id==='reaction'){if(!Number.isFinite(now)||now<0)return false;if(m.type=
 else if(id==='draw'){if(p===s.drawer&&m.type==='stroke'&&Array.isArray(m.points)&&m.points.length===4&&m.points.every(n=>Number.isFinite(n)&&n>=0&&n<=1)&&s.strokes.length<3500)s.strokes.push(m.points.slice());else if(p===s.drawer&&m.type==='clear')s.strokes=[];else if(p!==s.drawer&&m.type==='guess'&&typeof m.text==='string'&&m.text.trim().length>0&&m.text.length<=32){s.guesses++;if(m.text.trim().toLowerCase()===s.word)s.winner=p;else if(s.guesses>=10)s.winner=s.drawer}else return false}
 else {
 if(p!==s.turn)return false;
-if(id==='classic'||id==='ultimate'){let b=m.b;if(!valid(b,s.boards.length)||!valid(i,9)||s.claims[b]||s.boards[b][i]||s.target!==-1&&s.target!==b)return false;s.boards[b][i]=p;s.moves.push({b,i,p});s.claims[b]=ticWin(s.boards[b]);s.winner=id==='classic'?s.claims[0]:ticWin(s.claims);s.target=id==='ultimate'&&!s.claims[i]?i:-1;s.turn=other(p)}
+if(id==='classic'||id==='ultimate'){let b=m.b;if(!valid(b,s.boards.length)||!valid(i,9)||s.claims[b]||s.boards[b][i]||s.target!==-1&&s.target!==b)return false;if(id==='classic'&&classicCore){const next=classicCore.rules.apply(s.boards[0],p,{cell:i});if(!next)return false;s.boards[0]=next;s.moves.push({b:0,i,p});s.claims[0]=classicCore.winner(next);s.winner=s.claims[0]}else{s.boards[b][i]=p;s.moves.push({b,i,p});s.claims[b]=ticWin(s.boards[b]);s.winner=id==='classic'?s.claims[0]:ticWin(s.claims)}s.target=id==='ultimate'&&!s.claims[i]?i:-1;s.turn=other(p)}
 else if(id==='connect'){if(!valid(i,7))return false;if(connectFourCore){const result=connectFourCore.drop(s.a,p,i);if(!result)return false;s.a=result.board;s.winner=result.winner;s.turn=other(p)}else{let cell=-1;for(let row=5;row>=0;row--)if(!s.a[row*7+i]){cell=row*7+i;break}if(cell<0)return false;s.a[cell]=p;s.winner=line(s.a,cell,7,6,p,4)?p:s.a.every(Boolean)?3:0;s.turn=other(p)}}
 else if(id==='gomoku'){const w=15,h=15;if(!valid(i,w*h)||s.a[i])return false;s.a[i]=p;s.winner=line(s.a,i,w,h,p,5)?p:s.a.every(Boolean)?3:0;s.turn=other(p)}
 else if(id==='reversi'){let f=flips(s.a,i,p);if(!f.length)return false;s.a[i]=p;for(let j of f)s.a[j]=p;s.turn=other(p);if(!s.a.some((_,k)=>flips(s.a,k,s.turn).length)){s.turn=p;if(!s.a.some((_,k)=>flips(s.a,k,p).length)){let a=s.a.filter(v=>v===1).length,b=s.a.filter(v=>v===2).length;s.winner=a===b?3:a>b?1:2}}}
@@ -141,7 +142,7 @@ function validView(s){
  if(!Number.isInteger(limit)||limit<2||limit>6||!Number.isInteger(s.turn)||s.turn<1||s.turn>limit||!Number.isInteger(s.winner)||s.winner< -1||s.winner>Math.max(3,limit)||!Array.isArray(s.score)||s.score.length!==limit||s.score.some(n=>!Number.isFinite(n)||n<0))return false;
  const array=(v,n,check=()=>true)=>Array.isArray(v)&&v.length===n&&v.every(check),digit=v=>Number.isInteger(v)&&v>=0&&v<=2,finite=v=>Number.isFinite(v),pair=v=>array(v,2,finite);
  switch(s.id){
-  case 'classic':case 'ultimate':{const n=s.id==='classic'?1:9;return array(s.boards,n,b=>array(b,9,digit))&&array(s.claims,n,v=>Number.isInteger(v)&&v>=0&&v<=3)&&Number.isInteger(s.target)&&s.target>=-1&&s.target<n}
+  case 'classic':case 'ultimate':{const n=s.id==='classic'?1:9;return array(s.boards,n,b=>array(b,9,digit))&&(s.id!=='classic'||!classicCore||classicCore.rules.isValidState(s.boards[0]))&&array(s.claims,n,v=>Number.isInteger(v)&&v>=0&&v<=3)&&Number.isInteger(s.target)&&s.target>=-1&&s.target<n}
   case 'connect':return array(s.a,42,digit)&&(!connectFourCore||connectFourCore.isBoard(s.a));
   case 'gomoku':return array(s.a,225,digit);
   case 'reversi':return array(s.a,64,digit);
