@@ -30,7 +30,7 @@ test('checkers crowns a piece; kings may move backward',()=>{let s=A.fresh('chec
 test('checkers repeated positions end in draw',()=>{let s=A.fresh('checkers');s.a=Array(64).fill(0);s.a[56]=-1;s.a[7]=-2;for(let n=0;n<3&&!s.winner;n++){for(const [p,i,j] of [[1,56,49],[2,7,14],[1,49,56],[2,14,7]]){if(s.winner)break;move(s,p,{i,j})}}eq(s.winner,3)});
 test('chess rejects illegal move and accepts legal opening',()=>{let s=A.fresh('chess');blocked(s,1,{i:52,j:28});move(s,1,{i:52,j:36});eq(s.history[0],'e4');eq(s.turn,2)});
 test('chess detects checkmate',()=>{let s=A.fresh('chess');for(const [p,i,j] of [[1,53,45],[2,12,28],[1,54,38],[2,3,39]])move(s,p,{i,j});eq(s.winner,2)});
-test('chess engine and all difficulties choose legal moves',()=>{let s=A.fresh('chess');move(s,1,{i:52,j:36});for(const level of ['easy','medium','hard']){let t=JSON.parse(JSON.stringify(s));move(t,2,B.turn(t,level));eq(t.history.length,2)}});
+test('chess engine and all difficulties choose legal moves',()=>{let s=A.fresh('chess');move(s,1,{i:52,j:36});for(const level of ['easy','medium','hard','expert']){let t=JSON.parse(JSON.stringify(s));move(t,2,B.turn(t,level));eq(t.history.length,2)}});
 test('fleet random layouts never overlap and cover 17 cells',()=>{for(let k=0;k<100;k++){let a=A.fleetGrid(A.randomFleet());ok(a);eq(a.filter(Boolean).length,17);eq(new Set(a.filter(Boolean)).size,5)}});
 test('fleet can move and rotate; reject overlap and bounds atomically',()=>{let s=A.fresh('battleship');s.placements[0]=s.placements[0].map((v,i)=>({...v,row:i*2,col:0,dir:'h'}));s.fleets[0]=A.fleetGrid(s.placements[0]);blocked(s,1,{type:'place',shipId:'carrier',row:7,col:7,dir:'h'});blocked(s,1,{type:'place',shipId:'destroyer',row:0,col:0,dir:'h'});move(s,1,{type:'place',shipId:'destroyer',row:6,col:6,dir:'v'});same(A.shipCells(s.placements[0][4]),[66,76]);move(s,1,{type:'place',shipId:'destroyer',row:6,col:6,dir:'h'});same(A.shipCells(s.placements[0][4]),[66,67])});
 test('fleet readiness independent; no shots before ready; no edits after lock',()=>{let s=A.fresh('battleship');blocked(s,1,{type:'fire',i:0});move(s,2,{type:'ready'});blocked(s,2,{type:'shuffle'});blocked(s,1,{i:0});move(s,1,{type:'ready'});eq(s.phase,'battle');eq(s.turn,1);blocked(s,1,{type:'shuffle'});blocked(s,2,{type:'fire',i:0})});
@@ -46,7 +46,7 @@ test('golf validates putt and tracks strokes and holed flag',()=>{let s=A.fresh(
 test('golf completed hole beats capped-out player',()=>{let s=A.fresh('golf');s.balls[0]=[530,150];s.strokes[0]=14;move(s,1,{angle:0,power:10});s.strokes[1]=14;move(s,2,{angle:Math.PI,power:5});eq(s.done[1],true);eq(s.holed[1],false);eq(s.winner,1)});
 test('reaction protects scheduled time, false starts lose',()=>{let s=A.fresh('reaction');ok(A.apply(s,1,{type:'start'},0));eq(A.view(s,2).goAt,0);ok(A.apply(s,2,{type:'hit'},100));eq(s.winner,1);eq(s.ms,null)});
 test('reaction uses scheduled time even if tick is late',()=>{let s=A.fresh('reaction');ok(A.apply(s,1,{type:'start'},0));let at=s.goAt;ok(A.tick(s,at+75));ok(A.apply(s,2,{type:'hit'},at+200));eq(s.winner,2);eq(s.ms,200);s=A.fresh('reaction');ok(A.apply(s,1,{type:'start'},0));ok(A.apply(s,2,{type:'hit'},s.goAt+12));eq(s.ms,12);eq(s.winner,2)});
-for(const id of ['classic','ultimate','connect','gomoku','dots','reversi','checkers','battleship','golf'])test(id+' bot chooses legal moves at all difficulty levels',()=>{for(const level of ['easy','medium','hard']){let s=id==='battleship'?fleet():A.fresh(id);for(let i=0;i<4&&!s.winner;i++){let m=B.turn(s,level);ok(m);move(s,s.turn,m)}}});
+for(const id of ['classic','ultimate','connect','gomoku','dots','reversi','checkers','battleship','golf','uno'])test(id+' bot chooses legal moves at all difficulty levels',()=>{for(const level of ['easy','medium','hard','expert']){let s=id==='battleship'?fleet():A.fresh(id);for(let i=0;i<4&&!s.winner;i++){let m=B.turn(s,level);ok(m);move(s,s.turn,m)}}});
 test('classic hard bot cannot lose from either seat',()=>{
  for(const bot of [1,2]){
   const seen=new Set();
@@ -66,7 +66,7 @@ test('classic hard bot cannot lose from either seat',()=>{
  }
 });
 test('classic hard bot blocks immediate win',()=>{let s=A.fresh('classic');for(const [p,i] of [[1,0],[2,4],[1,1]])move(s,p,{b:0,i});eq(B.turn(s,'hard').i,2)});
-test('realtime bots generate legal paddle and direction actions',()=>{for(const level of ['easy','medium','hard']){let s=A.fresh('pong');move(s,1,{type:'start'});move(s,2,B.pong(s,level,100));s=A.fresh('snake');move(s,1,{type:'start'});move(s,2,B.snake(s,level))}});
+test('realtime bots generate legal paddle and direction actions',()=>{for(const level of ['easy','medium','hard','expert']){let s=A.fresh('pong');move(s,1,{type:'start'});move(s,2,B.pong(s,level,100));s=A.fresh('snake');move(s,1,{type:'start'});move(s,2,B.snake(s,level))}});
 test('computer can draw every built-in word with valid coordinates',()=>{for(const word of ['apple','rocket','tree','cat','house','boat','moon','guitar','flower','pizza','kite','robot']){let s=A.fresh('draw');s.drawer=2;for(const points of B.drawing(word))move(s,2,{type:'stroke',points});ok(s.strokes.length)}});
 })(A,B,test,assert);
 
