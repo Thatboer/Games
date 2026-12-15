@@ -22,6 +22,11 @@
 - npm run benchmark: passed on Node 24.24.0, Linux x64. Measurements are in PERFORMANCE_REPORT.md.
 - No live Supabase, production database, cross-network play or physical device was tested.
 
+## Remote review state
+- Branch is published at https://github.com/Thatboer/Games/tree/claude-arcade-rebuild.
+- Draft PR #4 targets main. It remains unmerged and undeployed.
+- GitHub Actions has not started a PR run yet. Local checks above passed.
+
 ## Exact next tasks
 1. Review typed module edge cases and generated output, then inspect the staged diff.
 2. Add deterministic Connect Four AI tests for each difficulty and verify the worker returns only legal columns.
