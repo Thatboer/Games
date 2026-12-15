@@ -103,6 +103,51 @@ var ConnectFourCore;
         }
     };
 })(ConnectFourCore || (ConnectFourCore = {}));
+/** Strict, immutable Tic-Tac-Toe rules for the classic 3×3 mode. */
+var ClassicCore;
+(function (ClassicCore) {
+    const LINES = [
+        [0, 1, 2], [3, 4, 5], [6, 7, 8],
+        [0, 3, 6], [1, 4, 7], [2, 5, 8],
+        [0, 4, 8], [2, 4, 6]
+    ];
+    function isBoard(value) {
+        return Array.isArray(value) && value.length === 9 &&
+            value.every(cell => cell === 0 || cell === 1 || cell === 2);
+    }
+    ClassicCore.isBoard = isBoard;
+    function winner(board) {
+        if (!isBoard(board))
+            return 0;
+        for (const [a, b, c] of LINES) {
+            if (board[a] !== 0 && board[a] === board[b] && board[b] === board[c])
+                return board[a];
+        }
+        return board.every(cell => cell !== 0) ? 3 : 0;
+    }
+    ClassicCore.winner = winner;
+    function apply(board, player, action) {
+        if (!isBoard(board) || (player !== 1 && player !== 2) || winner(board) !== 0 ||
+            !action || typeof action !== 'object' || !Number.isInteger(action.cell) ||
+            action.cell < 0 || action.cell >= 9 || board[action.cell] !== 0)
+            return null;
+        const next = board.slice();
+        next[action.cell] = player;
+        return next;
+    }
+    ClassicCore.apply = apply;
+    ClassicCore.rules = {
+        id: 'classic',
+        initialState: () => Array(9).fill(0),
+        isValidState: isBoard,
+        apply,
+        view: (board, _actor) => isBoard(board) ? {
+            board: board.slice(),
+            legalCells: board.map((cell, index) => cell === 0 ? index : -1).filter(index => index >= 0),
+            winner: winner(board)
+        } : null
+    };
+})(ClassicCore || (ClassicCore = {}));
 
-if (typeof globalThis !== "undefined") globalThis.ConnectFourCore = ConnectFourCore;
+if (typeof globalThis !== "undefined") { globalThis.ConnectFourCore = ConnectFourCore; globalThis.ClassicCore = ClassicCore; }
 if (typeof module !== "undefined") module.exports = ConnectFourCore;
