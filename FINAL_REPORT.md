@@ -15,7 +15,7 @@ The core arcade has 15 main games, eight party variants and 12 additional local 
 - npm run benchmark passed on Node 24.24.0, Linux x64. Values and limits are documented in PERFORMANCE_REPORT.md.
 - Live auth, live database, real cross-network transport, physical-device behavior and hardware GPU performance remain unverified.
 
-This work has not been merged or deployed. No production Supabase data or settings were changed. No separate rebuild pull request has been opened yet.
+The dedicated branch is published at https://github.com/Thatboer/Games/tree/claude-arcade-rebuild and is under draft PR #4 at https://github.com/Thatboer/Games/pull/4. It has not been merged or deployed. No production Supabase data or settings were changed. GitHub Actions has not started a run for PR #4 yet, so the test results listed above are from this workspace.
 
 ---
 
