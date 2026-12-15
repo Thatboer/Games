@@ -36,7 +36,7 @@
 
 ## Visual polish checkpoint
 - Added a focused CSS pass in `arcade-redesign.css` for clearer borders and muted text, subtle separation on the homepage panels, visible keyboard focus on navigation, filters, game cards and solo-game cards, consistent full-height game tiles, and spacing refinements on mobile. The existing black and Electric Violet theme, labels, logo, game art and gameplay behavior remain intact.
-- Browser review screenshots saved at `browser-screenshots/home-desktop-polished.png` and `browser-screenshots/home-mobile-polished.png`.
+- Browser review screenshots saved at `rebuild-evidence/home-desktop-polished.svg` and `rebuild-evidence/home-mobile-polished.svg`.
 - `npm run test:browser`: passed all scripts, including 15 main game launches at 8 viewport sizes, party transport mocks, 3D WebGL and fallback, PWA/offline, and 12 solo games.
 - `npm test`: 183 passed, 0 failed. Initial browser run caught an incompatibility when filters were made horizontally scrollable. Reverted that behavior to preserve the existing wrapped, fully visible mobile filters, then reran successfully.
 - Changes are local and uncommitted pending review of the visual pass. Draft PR remains unmerged and undeployed.
