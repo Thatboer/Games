@@ -8,10 +8,10 @@ Check only with linked evidence. Existing ROADMAP.md remains the detailed 237-it
 - [ ] Evaluate candidate open-source dependencies and licenses.
 
 ## Phase 1: working core and main games
-- [x] Define a strict typed deterministic engine/state/action/player-view contract and compatibility adapter for Connect Four and Classic Tic-Tac-Toe; remaining games still need migration.
+- [x] Define a strict typed deterministic engine/state/action/player-view contract and compatibility adapters for Connect Four, Classic Tic-Tac-Toe and Gomoku; remaining games still need migration.
 - [x] Verify the existing cancellable AI worker uses generated typed cores for Connect Four and Classic Tic-Tac-Toe; renderer and input interfaces remain in the current runtime.
-- [x] Complete Connect Four vertical slice with rules, AI, 2D, 3D, mobile and network regression.
-- [ ] Migrate remaining 14 main games individually; retain rule and hidden-view tests.
+- [x] Complete typed rule migrations for Connect Four, Classic Tic-Tac-Toe and Gomoku, with browser, AI worker, 2D/3D and network regression.
+- [ ] Migrate remaining 12 main games individually; retain rule and hidden-view tests.
 - [ ] Upgrade original visual system, library, settings, loading and results with responsive accessible gameplay.
 - [ ] Validate all main game difficulties, legal actions, performance and fallback.
 
