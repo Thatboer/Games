@@ -278,6 +278,36 @@ body>header nav{gap:16px}
 #home .save-game[aria-pressed=true]{color:#d0a0ff;border-color:#b768ff}
 #home .recent-item{background:var(--surface);border-radius:8px}
 .account-dialog{background:var(--surface);border:1px solid var(--line2);box-shadow:0 20px 70px #000a}
+
+/* 2.0.2 visual refinement: clearer hierarchy, steadier focus, and tighter mobile rhythm. */
+:root{--border:#302a3a;--line2:#42394e;--muted:#b8b1c2}
+body>header{box-shadow:0 8px 24px #0002}
+.home-nav a:focus-visible,.home-nav button:focus-visible,.filters button:focus-visible,.tile:focus-visible,.puzzle-card:focus-visible{outline:2px solid #c58aff;outline-offset:3px}
+#home .featured{box-shadow:0 10px 28px -22px #000b}
+#home .lobby{box-shadow:0 8px 24px -22px #000b}
+#home .sectionhead{scroll-margin-top:82px}
+#home .filters button{transition:background .14s,border-color .14s,color .14s}
+#home .filters button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #8f00ff35}
+#home .tile-frame .tile{height:100%;}
+#home .tile-frame .tile:focus-visible{border-color:#c58aff;box-shadow:0 0 0 3px #8f00ff35}
+#home .tile-art{background:linear-gradient(145deg,#15101e,#0d0a14)}
+#home .tile-body{padding:12px 13px 13px}
+#home .tile-modes .mode-chip{border-color:#40364c;background:#ffffff06}
+#game .game-stage .surface{box-shadow:0 12px 32px -26px #000c}
+@media(max-width:860px){#home .home-top{gap:12px}}
+@media(max-width:560px){
+ #home .boer-intro{padding:15px 0 13px}
+ #home .home-top{gap:10px}
+ #home .featured{border-radius:11px}
+ #home .featured-copy{padding:0 15px 15px}
+ #home .featured-art{aspect-ratio:16/8.5}
+ #home .lobby{padding:14px;border-radius:11px}
+ #home .sectionhead{margin:21px 0 10px}
+ #home .filters{flex-wrap:wrap;overflow:visible;padding:2px 1px 5px;scroll-snap-type:none}
+ #home .filters button{scroll-snap-align:none;flex:none}
+ #home .tile-frame .tile-body{padding:9px 10px 10px;min-height:78px}
+}
+@media(prefers-reduced-motion:reduce){#home .filters button{transition:none}}
 #game .game-stage .surface{background:radial-gradient(ellipse at center,#8f00ff0b,transparent 65%),#0d0a13}
 #game #status{color:var(--text);background:var(--surface)}
 #game .scores>div{background:var(--surface)}
@@ -802,4 +832,35 @@ body:has(#game:not([hidden]) .arcade-three-canvas)>main{max-width:none}
   #game[data-party-stage="spectator"] > .game-stage {
     animation: arcade-stage-in 160ms ease-out;
   }
+}
+
+/* Shared table surfaces and controls */
+.sport-canvas {
+  border: 1px solid #705a86;
+  border-radius: 14px;
+  box-shadow: 0 12px 32px #08060db8, 0 0 0 4px #241a30;
+}
+.sport-controls {
+  gap: .75rem;
+  padding: .75rem;
+  border: 1px solid #3c2b4d;
+  border-radius: 12px;
+  background: #191222;
+}
+.sport-controls label {
+  font-size: .875rem;
+  color: #e3d6ee;
+}
+.sport-controls input[type="range"] { accent-color: #b566ff; }
+.sport-controls select { min-height: 40px; }
+
+#home .featured {
+  background: radial-gradient(ellipse at 82% 32%, #57248860, transparent 60%), #1c1428;
+  border-color: #68458c;
+}
+#home .tile-frame .tile { border-color: #423252; }
+#home .tile-frame .tile:hover { border-color: #a45ce0; }
+#home .puzzle-card[data-open-puzzle="pool"] .puzzle-card-art {
+  background: radial-gradient(ellipse, #266956 0%, #123a30 75%);
+  border-color: #498f72;
 }

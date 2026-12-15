@@ -1,8 +1,9 @@
 name: Arcade tests
 on:
   push:
-    branches: [main, release-3.5, engine-quality-fleet, arcade-polish-v2, engine-audit, accounts-and-fleet-board, supabase-accounts, social-sign-in, account-dialog-polish, short-room-codes, boer-arcade-branding, boer-visible-brand, round-rematch, center-rematch, fit-game-viewport, frontend-redesign, visual-cleanup, uno-engine-audit, party-roadmap, competitive-roadmap, arcade-3d, arcade-3d-expanded-viewport]
+    branches: [main, release-3.5, engine-quality-fleet, arcade-polish-v2, engine-audit, accounts-and-fleet-board, supabase-accounts, social-sign-in, account-dialog-polish, short-room-codes, boer-arcade-branding, boer-visible-brand, round-rematch, center-rematch, fit-game-viewport, frontend-redesign, visual-cleanup, uno-engine-audit, party-roadmap, competitive-roadmap, arcade-3d, arcade-3d-expanded-viewport, claude-arcade-rebuild]
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -14,13 +15,14 @@ jobs:
         with:
           node-version: '22'
       - run: npm audit --audit-level=low
-      - name: Audit browser CDN dependencies
+      - name: Audit browser runtime dependencies
         run: |
           mkdir -p "$RUNNER_TEMP/arcade-runtime-audit"
           node - <<'JS'
           const fs = require('node:fs');
           const path = require('node:path');
           const dependencies = {};
+          const packageInfo = JSON.parse(fs.readFileSync('package.json', 'utf8'));
           for (const file of ['index.html', 'arcade-ui.js', 'arcade-3d.js', 'arcade-auth.js']) {
             const source = fs.readFileSync(file, 'utf8');
             for (const match of source.matchAll(/https:\/\/cdn\.jsdelivr\.net\/npm\/((?:@[\w.-]+\/)?[\w.-]+)@(\d+\.\d+\.\d+)\//g)) {
@@ -29,6 +31,11 @@ jobs:
               dependencies[name] = version;
             }
           }
+          const bundledPeerJs = packageInfo.dependencies?.peerjs || packageInfo.devDependencies?.peerjs;
+          if (bundledPeerJs !== '1.5.5' || !fs.existsSync('vendor/peerjs.min.js')) {
+            throw Error('Missing pinned local PeerJS client or version mismatch');
+          }
+          dependencies.peerjs = bundledPeerJs;
           for (const name of ['peerjs', 'chess.js', 'three', '@supabase/supabase-js']) {
             if (!dependencies[name]) throw Error('Missing browser dependency pin for ' + name);
           }
@@ -88,5 +95,17 @@ jobs:
         run: |
           psql -X -v ON_ERROR_STOP=1 -f sql-ci-bootstrap.sql
           psql -X -v ON_ERROR_STOP=1 -f arcade-social.sql
+          psql -X -v ON_ERROR_STOP=1 -f arcade-moderation.sql
+          psql -X -v ON_ERROR_STOP=1 -f sql-ci-assertions.sql
+          bash sql-ci-concurrency.sh
+      - name: Test upgrade from previous development schema
+        run: |
+          createdb arcade_upgrade_test
+          git show df0fcfc0b9c03b674ab5b6cd5a33a65de67c998d:arcade-social.sql > /tmp/arcade-legacy.sql
+          export PGDATABASE=arcade_upgrade_test
+          psql -X -v ON_ERROR_STOP=1 -f sql-ci-bootstrap.sql
+          psql -X -v ON_ERROR_STOP=1 -f /tmp/arcade-legacy.sql
+          psql -X -v ON_ERROR_STOP=1 -f arcade-social-upgrade-4.sql
+          psql -X -v ON_ERROR_STOP=1 -f arcade-moderation.sql
           psql -X -v ON_ERROR_STOP=1 -f sql-ci-assertions.sql
           bash sql-ci-concurrency.sh

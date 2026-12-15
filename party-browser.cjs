@@ -9,14 +9,35 @@ class Conn extends Events{constructor(p,remote,id){super();this.p=p;this.remote=
 class Peer extends Events{constructor(id){super();this.id=id||crypto.randomUUID();this.wires=new Map();this.destroyed=false;peers.set(this.id,this);window.testPeer=this;setTimeout(()=>this.emit('open',this.id),0)}connect(remote){const id=crypto.randomUUID(),c=new Conn(this,remote,id);this.wires.set(id,c);setTimeout(()=>bus.postMessage({to:remote,from:this.id,kind:'connect',id}),0);return c}reconnect(){}destroy(){this.destroyed=true;for(const c of this.wires.values())c.close();peers.delete(this.id)}}
 bus.onmessage=e=>{const m=e.data,p=peers.get(m.to);if(!p)return;let c=p.wires.get(m.id);if(m.kind==='connect'){c=new Conn(p,m.from,m.id);p.wires.set(m.id,c);p.emit('connection',c);c.open=true;c.emit('open');bus.postMessage({to:m.from,from:p.id,kind:'accept',id:m.id});return}if(!c)return;if(m.kind==='accept'){c.open=true;c.emit('open')}else if(m.kind==='data')c.emit('data',m.data);else if(m.kind==='close'){c.open=false;c.emit('close')}};window.Peer=Peer;})();
 `;
-(async()=>{let browser;try{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;browser=await chromium.launch({headless:true,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+(async()=>{let browser;try{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_EXECUTABLE_PATH||undefined,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const context=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});const errors=[];
-await context.route('https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js',r=>r.fulfill({contentType:'application/javascript',body:peerMock}));
+await context.route('**/vendor/peerjs.min.js',r=>r.fulfill({contentType:'application/javascript',body:peerMock}));
 await context.route('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js',r=>r.fulfill({path:path.join(path.dirname(require.resolve('chess.js')),'../esm/chess.js'),contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));
 await context.route('https://cdn.jsdelivr.net/npm/three@0.180.0/build/**',r=>{const file=path.basename(new URL(r.request().url()).pathname);return r.fulfill({path:path.join(path.dirname(require.resolve('three')),file),contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'}})});
 await context.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm',r=>r.abort());
-async function tab(){const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(url);await p.locator('#catalog .tile').first().waitFor();return p}
+async function tab(target=url){const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(target);await p.locator('#catalog .tile').first().waitFor();return p}
+const duelHost=await tab();
+await duelHost.locator('#host').click();
+await duelHost.getByText('Room created · Invite a friend',{exact:true}).waitFor();
+const duelCode=await duelHost.locator('#roomText').textContent();
+assert.match(duelCode,/^[A-HJ-NP-Z2-9]{12}$/);
+const duelGuest=await tab(url+'/?arcade='+duelCode);
+assert.equal(await duelGuest.locator('#code').inputValue(),duelCode);
+await duelGuest.locator('#join').click();
+await duelGuest.getByText('Connected · You are Player 2',{exact:true}).waitFor();
+await duelHost.locator('.classic .cell').nth(0).click();
+await duelGuest.waitForFunction(()=>shown?.boards[0][0]===1);
+await duelGuest.locator('.classic .cell').nth(4).click();
+await duelHost.waitForFunction(()=>shown?.boards[0][4]===2);
+await duelGuest.locator('#back').click();
+await duelHost.getByText('Friend disconnected · Share the invite to reconnect',{exact:true}).waitFor();
+await duelGuest.locator('#code').fill(duelCode);
+await duelGuest.locator('#join').click();
+await duelGuest.getByText('Connected · You are Player 2',{exact:true}).waitFor();
+assert.equal(await duelGuest.evaluate(()=>shown.boards[0][4]),2);
+await duelGuest.close();await duelHost.close();
 const host=await tab();await host.locator('#partyHost').click();await host.getByRole('button',{name:'Start game',exact:true}).waitFor();const code=await host.locator('#roomText').textContent();assert.match(code,/^[A-HJ-NP-Z2-9]{6}$/);
+await host.getByRole('button',{name:'Invite friends',exact:true}).waitFor();
 await host.locator('#view3D').click();await host.locator('.three-lobby-stage canvas').waitFor();
 await host.getByRole('combobox',{name:'3D table finish'}).selectOption('slate');
 assert.equal(await host.locator('.three-lobby-stage canvas').count(),1);
@@ -106,6 +127,16 @@ await host.locator('#view3D').click();await host.locator('.three-uno-stage canva
 await guests[0].locator('#view3D').click();await guests[0].locator('.three-uno-stage canvas').waitFor();
 assert.ok(await guests[0].evaluate(()=>shown.hands.filter(Boolean).length===1&&shown.deck===null));
 await host.screenshot({path:path.join(__dirname,'browser-screenshots','3d-party-uno-six-390.png')});
+
+const firstRoom=await host.evaluate(()=>state.round),simultaneousHost=await tab();
+await simultaneousHost.locator('#partyHost').click();await simultaneousHost.getByRole('button',{name:'Start game',exact:true}).waitFor();
+await simultaneousHost.getByRole('combobox',{name:'Party game'}).selectOption('classic');
+const secondCode=await simultaneousHost.locator('#roomText').textContent();assert.notEqual(secondCode,code);
+const simultaneousGuest=await tab();await simultaneousGuest.locator('#code').fill(secondCode);await simultaneousGuest.locator('#partyJoin').click();await simultaneousGuest.getByRole('button',{name:'Ready up',exact:true}).waitFor();
+await simultaneousHost.getByRole('button',{name:'Start game',exact:true}).click();await simultaneousGuest.getByRole('button',{name:'Ready up',exact:true}).click();await simultaneousHost.getByRole('button',{name:'Start game',exact:true}).click();
+await simultaneousHost.waitForFunction(()=>shown?.id==='classic');await simultaneousGuest.waitForFunction(()=>shown?.id==='classic');await simultaneousHost.evaluate(()=>window.arcadeParty.action({b:0,i:0},1));await simultaneousGuest.waitForFunction(()=>shown?.boards[0][0]===1);
+assert.equal(await host.evaluate(()=>state.round),firstRoom,'separate party room keeps its active UNO match');
+await simultaneousGuest.close();await simultaneousHost.close();
 
 const before=await host.evaluate(()=>state.rev);
 await guests[4].evaluate(()=>{const c=[...window.testPeer.wires.values()][0];c.send({type:'action',id:shown.id,round:shown.round,rev:shown.rev,m:{type:'draw'},actor:1})});
@@ -219,6 +250,6 @@ for(const k of ['groupReaction','groupGolf','groupDraw','groupSnake','groupPong'
 const closeHost=await tab(),closeGuest=await tab();await closeHost.locator('#partyHost').click();await closeHost.getByRole('button',{name:'Start game',exact:true}).waitFor();
 const closeCode=await closeHost.locator('#roomText').textContent();await closeGuest.locator('#code').fill(closeCode);await closeGuest.locator('#partyJoin').click();await closeGuest.getByRole('button',{name:'Ready up',exact:true}).waitFor();
 await closeHost.locator('#partyExit').click();await closeGuest.waitForFunction(()=>document.getElementById('message').textContent.includes('host closed the party'));assert.equal(await closeGuest.locator('#partyRetry').isVisible(),false);await closeGuest.close();await closeHost.close();
-assert.deepEqual(errors,[]);console.log('Six browser tabs: capacity, ready gate, private hands, actor spoof rejection, reconnect, spectators and eight group interfaces passed (mock transport).');
+assert.deepEqual(errors,[]);console.log('Duel invite, moves and rejoin, six-seat party, simultaneous independent match, capacity, ready gate, private hands, actor spoof rejection, reconnect, spectators and eight group interfaces passed (mock transport).');
 await context.close();
 }finally{if(browser)await browser.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});

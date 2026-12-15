@@ -17,7 +17,7 @@ const server=http.createServer((req,res)=>{
 (async()=>{let browser;try{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const url='http://127.0.0.1:'+server.address().port+'/Games/';
- browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_EXECUTABLE_PATH||undefined,args:['--no-sandbox']});
  const c=await browser.newContext({viewport:{width:390,height:844}}),p=await c.newPage(),errors=[];
  p.on('pageerror',e=>errors.push(e.message));await c.route('https://cdn.jsdelivr.net/**',r=>r.abort());
  await p.goto(url);await p.locator('#catalog .tile').first().waitFor();
@@ -39,6 +39,8 @@ const server=http.createServer((req,res)=>{
  const cacheUrls=cacheInfo.urls;
  assert.ok(cacheUrls.some(s=>s.endsWith('/index.html')),'Cached home: '+JSON.stringify(cacheInfo));assert.ok(cacheUrls.some(s=>s.includes('/arcade-ui.js?v=')),'Cached scripts: '+JSON.stringify(cacheInfo));
  assert.ok(cacheUrls.every(s=>s.startsWith(locationPrefix())&&!s.includes('/api/')&&!s.includes('test=1')));
+ assert.ok(cacheUrls.includes(url+'vendor/peerjs.min.js'),'Bundled multiplayer client is in the updated public shell');
+ assert.ok(cacheUrls.includes(url+'arcade-connect-four.js'),'Worker can import the typed engine offline');
  function locationPrefix(){return url}
  await c.setOffline(true);await p.reload();await p.locator('#catalog .tile').first().waitFor();
  assert.equal(await p.locator('#catalog .tile').count(),15);assert.ok(await p.locator('#offlineNotice').isVisible());
@@ -60,7 +62,7 @@ const server=http.createServer((req,res)=>{
  await p.waitForFunction(() => document.fullscreenElement === null);
  assert.equal(await puzzleFullscreen.getAttribute('aria-pressed'), 'false');
  await p.locator('#puzzleBack').click();
- await p.locator('#playMode').selectOption('solo');await p.locator('.tile-frame[data-game=classic] .tile').click();await p.locator('.classic .cell').nth(4).click();await p.waitForFunction(()=>state.rev>=2);assert.equal(await p.evaluate(()=>state.boards[0][4]),1);await p.locator('#back').click();
+ await p.locator('#playMode').selectOption('solo');await p.locator('#homeDifficulty').selectOption('medium');await p.locator('.tile-frame[data-game=classic] .tile').click();await p.locator('.classic .cell').nth(4).click();await p.waitForFunction(()=>state.rev>=2);assert.equal(await p.evaluate(()=>state.boards[0][4]),1);assert.equal(await p.locator('#game').getAttribute('data-bot-worker'),'applied');await p.locator('#back').click();
  assert.equal(await p.evaluate(()=>fetch('api/private?test=1').then(()=>true,()=>false)),false,'Private API is never cached');
  await p.locator('.tile-frame[data-game=chess] .tile').click();
  await p.locator('.game-notice').getByText('Chess unavailable',{exact:true}).waitFor();

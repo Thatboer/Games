@@ -1,4 +1,4 @@
-# Boer Arcade 3.5
+# Boer Arcade
 
 A free, static browser arcade with 15 games. Play against a computer, play locally with a friend, or use a private online room.
 
@@ -38,7 +38,7 @@ Browser tests check desktop and mobile viewport rendering and interactions; real
 The site uses Supabase email/password authentication with the public publishable key. Guest play remains local. Signed-in game records, favorites and preferences are synchronized through an append-only event table with row-level security and duplicate event protection. Scores are client-reported, not trusted competitive leaderboard data. Email verification and password recovery delivery require an appropriate SMTP setup; the default service is restricted to organization team addresses. Set the Auth Site URL to https://thatboer.github.io/Games/ and allow that redirect. Never publish a secret key. Browser tests intentionally simulate service failure, and auth unit tests mock the provider; real email delivery is not verified.
 
 ### Social sign-in
-Google and GitHub sign-in use Supabase OAuth, not SMTP. The buttons are enabled only if the project's public Auth settings report that the respective provider is enabled. Register an OAuth application with the provider, set its callback to https://hvdufzjrvytjiickffkz.supabase.co/auth/v1/callback, and configure its client ID and secret in the Supabase Authentication > Sign In / Providers dashboard. Never put the client secret in GitHub or frontend code. The site's configured redirect remains https://thatboer.github.io/Games/. Actual provider credentials and successful interactive sign-in must be verified separately. Email/password and guest accounts remain independent of this change.
+Google and GitHub sign-in use Supabase OAuth, not SMTP. The buttons are enabled only if the project's public Auth settings report that the respective provider is enabled. Register an OAuth application with the provider, set its callback to https://hvdufzjrvytjiickffkz.supabase.co/auth/v1/callback, and configure its client ID and secret in the Supabase Authentication > Sign In / Providers dashboard. Never put the client secret in GitHub or frontend code. The app returns players to the deployment that started sign-in. Allowlist https://thatboer.github.io/Games/ for production and the exact staging URL in the staging project's Auth redirect settings. Actual provider credentials and successful interactive sign-in must be verified separately. Email/password and guest accounts remain independent of this change.
 
 The account dialog prioritizes Google and GitHub, with an explicit guest option and a collapsed sign-in form for existing email/password users. Email registration is no longer offered in the interface while SMTP remains unreliable. Provider activation and security settings are unchanged by the UI. Browser tests simulate provider availability and verify both OAuth redirect requests, not a real third-party login.
 
@@ -95,7 +95,7 @@ Three.js r180 is loaded only when needed (MIT license). All geometry and card il
 - [x] All 15 library games have switchable 3D and 2D views, with desktop and mobile viewport regression coverage.
 - [x] Private parties have an overview and step-based third-person and first-person movement. Guests receive the other players' positions and chosen outfit colors. The existing menu remains available.
 - [x] Party host rejects replayed sequenced actions and binds lobby updates to the sender's assigned seat. Older clients can still send actions without sequence numbers.
-- [x] Show solo XP, levels and four milestones from existing records. XP is 25 per win, 15 per draw and 10 per loss. Each 100 XP advances one level. Existing guest and signed-in records supply progress without a database migration. XP has no effect on ranked ratings or cosmetic coins.
+- [x] Show solo XP, levels and twelve milestones from existing records. XP is 25 per win, 20 per draw and 15 per loss. Progression is casual-only; the smaller outcome gap rewards participation, and existing records never lose XP. Each 100 XP advances one level. Existing guest and signed-in records supply progress without a database migration. XP has no effect on ranked ratings or cosmetic coins.
 - [x] Guests can sit at the central table to ready up, then stand up to cancel. The host starts the round through the existing ready gate. Remote avatar movement interpolates when reduced motion is off.
 - [x] All eight party variants have optional 3D views. Draw & Guess, UNO and Memory continue to render only visible player state.
 - [ ] Add more cabinet interactions, seating across multiple tables and lobby-to-game camera transitions.
@@ -108,5 +108,36 @@ Three.js r180 is loaded only when needed (MIT license). All geometry and card il
 
 Keep changes on the development branch until its checks pass. No production publish is implied by a development commit.
 
-## 3.5 compatibility release
-Includes the tested development game engines, local puzzle/table sports collection, 3D graphics, free avatar and room options, AI difficulty, offline app shell and casual progression. Existing production account/shop/ranked RPC contract and SQL schema are retained. New account-backed cosmetic categories, social privacy controls, ranked extensions and database migrations are excluded. Do not apply development SQL to production. Real-device and live network tests remain limited. Rollback reference: backup-main-before-3.5-2026-12-12.
+## 4.0 development checkpoint
+
+The [development branch](https://github.com/Thatboer/Games/tree/arcade-3d) and [draft PR #2](https://github.com/Thatboer/Games/pull/2) contain the 4.0 work. See the [changelog](CHANGELOG.md), [roadmap](ROADMAP.md), and [verification report](FINAL_REPORT.md).
+
+- **Play.** Use Graphics settings to choose a default 2D or 3D view, graphics quality, table finish, optional music, and result effects. In a supported game, use How to play to enter or exit fullscreen. Keep the original 2D board available when the 3D renderer cannot start.
+- **Parties.** In a private lobby, select 3D view and choose Walk for movement controls. The host can choose the game, invite friends, adjust the room, and start once the active seats are ready. Extra seats can see the Classic and Connect Four boards and public round status. Hands, fleets, secret choices, and drawing answers stay out of the spectator packet.
+- **Local collection.** The offline library includes 2048, Sudoku, Word Guess, Mahjong Solitaire, Draw Dominoes, Ludo, Backgammon, Ten-pin Bowling, Pool Practice, Air Hockey, Table Tennis, and Foosball. The local collection uses arcade rules and supports keyboard or touch where applicable.
+- **Accounts.** Use earned Arcade Coins to unlock optional cosmetics. Daily claims reset on UTC dates without streak penalties. Friend presence, party inbox invitations, and leaderboard listing have opt-in controls. Casual matchmaking and consent-based rematches leave ratings alone. Reports need an operational review process.
+- **Install.** On compatible desktop and Android browsers, open Graphics settings and use Install arcade when offered. In Safari on iPhone or iPad, choose Share → Add to Home Screen. The PWA stores the public shell. Accounts, network games, and uncached dependencies require a connection.
+
+### Verify a release candidate
+
+Run these commands from the repository root in a development checkout. Use the isolated [GitHub Actions workflow](.github/workflows/tests.yml) for the clean and prior-schema PostgreSQL tests.
+
+```text
+npm ci --ignore-scripts --no-audit --no-fund
+npm test
+npx playwright install chromium
+npm run test:browser
+npm run benchmark
+```
+
+The browser scripts serve the checkout on loopback, stub authentication and peer transport, and save images under `browser-screenshots/`. The benchmark measures CPU-side opening decisions. Review the roadmap for device, cross-network, and live staging checks before promoting the candidate.
+
+### Stage, publish, and roll back
+
+1. Pin a green development commit and save its test run and screenshot artifact. Test it on a separate preview origin or locally, with a separate staging Supabase project if one is available. Check sign-in, wallet and profile isolation, private matchmaking, reconnect, and offline/online behavior. Keep the production URL and credentials out of the preview.
+2. For a fresh staging database use `arcade-social.sql`. For the supported prior staging schema use `arcade-social-upgrade-4.sql`. Rehearse the upgrade against a disposable copy and keep the pre-upgrade backup. Apply only the script matching the database state.
+3. After explicit release approval, use the reviewed PR and existing Pages publish flow. Record the deployed commit and verify the public home, account hub, a 2D and 3D game, and PWA update. Bump the service-worker version for changed public assets.
+4. For a frontend rollback, republish the last known good artifact or revert the release through the normal reviewed branch process. Publish a new service-worker version with the rollback so installed clients can discover it. For a failed data migration, stop the release and follow the separately approved restore procedure using the verified backup. Keep earned balances, game history, and user data intact.
+
+### Party recovery and trust boundaries
+The host owns the round. Hosts can lock new admissions without removing existing seats or blocking valid reconnects. A six-character invite code is a bearer credential, not account identity. Share it privately. A deliberate host exit sends a best-effort closure notification; unexpected network loss uses bounded reconnection attempts. Automatic host migration is intentionally not implemented: copying authoritative private hands, decks or fleets to another player would compromise fairness. A future trusted server or a new consensual round is needed for safe migration. Peer rooms are casual only; ranked moves and results are validated by the database RPC.
