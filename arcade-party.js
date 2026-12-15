@@ -126,7 +126,7 @@ function launch(asHost,roomCode,attempt=0){
   net.on('open',()=>{if(ticket!==epoch)return;if(asHost){clearTimeout(handshakeTimer);handshakeTimer=0;connected=true;publish();setMessage('Party created. Invite up to five friends.')}else if(!guestWire&&!joinDenied)joinHost(ticket)});
   net.on('connection',c=>{if(ticket!==epoch||!asHost){c.close();return}bindHost(c,ticket)});
   net.on('disconnected',()=>{if(ticket===epoch&&!net.destroyed)try{net.reconnect()}catch{}});
-  net.on('error',e=>{if(ticket!==epoch)return;if(asHost&&e.type==='unavailable-id'&&attempt<4){launch(true,generateRoomCode(),attempt+1);return}setMessage(e.type==='peer-unavailable'?'Party not found, or host disconnected.':'Party connection interrupted.');if(!asHost&&!connected&&!joinDenied&&e.type==='peer-unavailable'){if(guestWire){const old=guestWire;guestWire=null;try{old.close()}catch{}}clearTimeout(handshakeTimer);handshakeTimer=0;retry(ticket)}});
+  net.on('error',e=>{if(ticket!==epoch)return;if(asHost&&e.type==='unavailable-id'&&attempt<4){launch(true,generateRoomCode(6),attempt+1);return}setMessage(e.type==='peer-unavailable'?'Party not found, or host disconnected.':'Party connection interrupted.');if(!asHost&&!connected&&!joinDenied&&e.type==='peer-unavailable'){if(guestWire){const old=guestWire;guestWire=null;try{old.close()}catch{}}clearTimeout(handshakeTimer);handshakeTimer=0;retry(ticket)}});
  }catch{setMessage('Could not open party connection.')}
 }
 function joinHost(ticket){
@@ -467,7 +467,7 @@ function afterRender(){if(!partyMode)return;$p('gameSelect').disabled=true;$p('d
 function back(){if(role==='host'&&info?.phase==='game')backToLobby();else home()}
 function invite(){const u=new URL(location.href);u.search='?party='+code;u.hash='';navigator.clipboard?.writeText(u.href).then(()=>setMessage('Party invite copied!'),()=>prompt('Copy party invite:',u.href))||prompt('Copy party invite:',u.href)}
 window.arcadeParty={moveLobby,travelLobby,toggleTableSeat,lobbyMotion:()=>({seat,poses,initial:lobbyPose(seat)}),close,actor,can:canPlay,players:()=>info?.active.length||2,sync,action,tick,rematch,beforeRender,afterRender,back,invite};
-$p('partyHost').onclick=()=>launch(true,generateRoomCode());
+$p('partyHost').onclick=()=>launch(true,generateRoomCode(6));
 $p('partyJoin').onclick=()=>{const c=normalizeRoomCode($p('code').value);if(!c||c.length!==6){$p('homeMessage').textContent='Enter the 6-character party code.';return}launch(false,c)};
 $p('partyExit').onclick=home;
 if($p('partyRetry'))$p('partyRetry').onclick=retryConnection;
