@@ -110,3 +110,31 @@ test('the browser and AI worker both load the same generated Connect Four core',
   assert.match(html, /arcade-connect-four\.js/);
   assert.match(worker, /importScripts\('arcade-connect-four\.js','arcade-engine\.js'/);
 });
+
+test('Connect Four implements the shared typed engine contract with isolated player views', () => {
+  const board = C.rules.initialState();
+  assert.equal(C.rules.isValidState(board), true);
+  const next = C.rules.apply(board, 1, { column: 3 });
+  assert.ok(next);
+  assert.equal(board[38], 0);
+  const view = C.rules.view(next, 2);
+  assert.ok(view);
+  assert.deepEqual(view.legalColumns, [0, 1, 2, 3, 4, 5, 6]);
+  assert.notEqual(view.board, next);
+  view.board[38] = 2;
+  assert.equal(next[38], 1);
+  assert.equal(C.rules.apply(next, 1, { column: 7 }), null);
+});
+
+test('typed contract rejects finished states and invalid actions without changing input', () => {
+  const board = C.rules.initialState();
+  let position = board;
+  for (const [player, column] of [[1, 0], [2, 1], [1, 0], [2, 1], [1, 0], [2, 1], [1, 0]]) {
+    position = C.rules.apply(position, player, { column });
+    assert.ok(position);
+  }
+  assert.equal(C.rules.view(position, 2).winner, 1);
+  assert.equal(C.rules.apply(position, 2, { column: 2 }), null);
+  assert.equal(C.rules.apply(board, 1, { column: 99 }), null);
+  assert.deepEqual(board, Array(42).fill(0));
+});
