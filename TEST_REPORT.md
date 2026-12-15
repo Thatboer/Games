@@ -4,10 +4,10 @@
 
 | Check | Result | Limits |
 | --- | --- | --- |
-| npm run typecheck | Passed, strict TypeScript | Covers shared contracts plus Connect Four, Classic Tic-Tac-Toe, Gomoku, Reversi, Ultimate Tic-Tac-Toe and Dots & Boxes |
-| npm test | Passed, 188 tests, 0 failures | Includes ten Connect Four tests, three each for Classic Tic-Tac-Toe, Gomoku, Reversi and Ultimate Tic-Tac-Toe, five Dots & Boxes tests, plus 100 randomized game simulations |
-| npm run test:browser | Passed | Chromium software WebGL. All six typed games run through the solo AI worker and pass browser adapter checks. Six-tab party transport and account RPCs are mocked |
-| node browser-check.cjs | Passed with explicit typed Connect Four, Classic Tic-Tac-Toe, Gomoku, Reversi, Ultimate Tic-Tac-Toe and Dots & Boxes browser-adapter assertions | Responsive launches at 1440, 390, 320, 430, 844, 912, 1366 and 1920 pixels. Account actions are mocked |
+| npm run typecheck | Passed, strict TypeScript | Covers shared contracts plus Connect Four, Classic Tic-Tac-Toe, Gomoku, Reversi, Ultimate Tic-Tac-Toe, Dots & Boxes and Checkers |
+| npm test | Passed, 195 tests, 0 failures | Includes ten Connect Four tests, three each for Classic Tic-Tac-Toe, Gomoku, Reversi and Ultimate Tic-Tac-Toe, five Dots & Boxes tests, six Checkers tests, plus 100 randomized game simulations |
+| npm run test:browser | Passed | Chromium software WebGL. All seven typed games run through the solo AI worker and pass browser adapter checks. Six-tab party transport and account RPCs are mocked |
+| node browser-check.cjs | Passed with explicit typed Connect Four, Classic Tic-Tac-Toe, Gomoku, Reversi, Ultimate Tic-Tac-Toe, Dots & Boxes and Checkers browser-adapter assertions | Responsive launches at 1440, 390, 320, 430, 844, 912, 1366 and 1920 pixels. Account actions are mocked |
 | npm audit --audit-level=low | Passed, zero vulnerabilities | Locked npm graph only |
 | npm run benchmark | Passed | CPU decision timing on Node 24.24.0 Linux x64 |
 
@@ -29,3 +29,10 @@ Live Supabase auth, production compatibility, cross-network PeerJS/WebRTC reliab
 - Added five focused core/adapter tests covering legal edge count, invalid turns and edges, input/view copying, extra turns after scoring and full-board terminal results.
 - Added explicit browser adapter validation and a hard-level AI-worker response check.
 - `npm test`: 188 passed, 0 failed. `npm run test:browser`: passed all scripts, including Dots & Boxes adapter validation and a hard-level AI-worker response.
+
+## Checkers migration verification
+- Added `src/core/checkers.ts` with immutable English draughts rules, mandatory captures, chained jumps, king promotion, repetition and the existing 80-quiet-move draw. The existing 64-cell board and signed king values remain unchanged.
+- Added six focused tests covering legal moves, forced captures, chains, promotion, terminal draws, copies and adapter compatibility.
+- Browser adapter and hard-level solo AI-worker checks passed.
+- `npm test`: 195 passed, 0 failed. `npm run test:browser`: passed all browser scripts at the tested viewport set.
+- `npm audit --audit-level=low`: zero vulnerabilities.
