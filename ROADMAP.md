@@ -2,7 +2,7 @@
 
 Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free components and earned cosmetic currency. Test each change before checking it off. Keep credentials, production data, and deployment outside development.
 
-Current checklist: **181/237 items marked complete (76.4%)**. The last recorded full unit, browser, software WebGL, isolated PostgreSQL and locked dependency checks passed at `a0c3123`. This percentage counts roadmap checkboxes, not overall release readiness.
+Current checklist: **182/237 items marked complete (76.8%)**. The last recorded full unit, browser, software WebGL, isolated PostgreSQL and locked dependency checks passed at `a0c3123`. This percentage counts roadmap checkboxes, not overall release readiness.
 
 ## Phase 1 — Existing system audit
 
@@ -128,7 +128,7 @@ Current checklist: **181/237 items marked complete (76.4%)**. The last recorded 
 ## Phase 8 — Social features
 
 - [x] Improve player profiles
-- [ ] Improve friend lists
+- [x] Improve friend lists
 - [x] Add private friend invitations
 - [x] Add online presence controls
 - [x] Add private party invitations
@@ -218,6 +218,11 @@ Current checklist: **181/237 items marked complete (76.4%)**. The last recorded 
 
 - Reviewed solo and party bot call paths. UNO and Battleship use actor-specific views, drawing guesses use public strokes only, and party bots receive sanitized group views. Existing group-game code already separates private quiz/RPS answers and Memory observations.
 - Added a UI regression test that captures the actual solo UNO and Battleship bot inputs and confirms the human hand and fleet are hidden. Multiplayer AI and game rules remain unchanged.
+
+## Friend-list verification
+
+- Friend lists support name filtering, private activity status, report/block/remove actions, and party invitations to friends who allow them.
+- Added a browser flow that checks filtering behavior and sends a party invite with the active six-character room code. Verified at desktop width with the mocked account service.
 
 ## Phase 13 — Installable application
 
