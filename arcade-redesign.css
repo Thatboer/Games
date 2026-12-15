@@ -833,3 +833,34 @@ body:has(#game:not([hidden]) .arcade-three-canvas)>main{max-width:none}
     animation: arcade-stage-in 160ms ease-out;
   }
 }
+
+/* Shared table surfaces and controls */
+.sport-canvas {
+  border: 1px solid #705a86;
+  border-radius: 14px;
+  box-shadow: 0 12px 32px #08060db8, 0 0 0 4px #241a30;
+}
+.sport-controls {
+  gap: .75rem;
+  padding: .75rem;
+  border: 1px solid #3c2b4d;
+  border-radius: 12px;
+  background: #191222;
+}
+.sport-controls label {
+  font-size: .875rem;
+  color: #e3d6ee;
+}
+.sport-controls input[type="range"] { accent-color: #b566ff; }
+.sport-controls select { min-height: 40px; }
+
+#home .featured {
+  background: radial-gradient(ellipse at 82% 32%, #57248860, transparent 60%), #1c1428;
+  border-color: #68458c;
+}
+#home .tile-frame .tile { border-color: #423252; }
+#home .tile-frame .tile:hover { border-color: #a45ce0; }
+#home .puzzle-card[data-open-puzzle="pool"] .puzzle-card-art {
+  background: radial-gradient(ellipse, #266956 0%, #123a30 75%);
+  border-color: #498f72;
+}

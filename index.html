@@ -14,24 +14,24 @@
 <meta property="og:description" content="15 free games. Play solo or invite a friend.">
 <meta property="og:image" content="https://thatboer.github.io/Games/boer-logo.svg?v=2">
 <link rel="stylesheet" href="arcade.css?v=fit-1">
-<link rel="stylesheet" href="arcade-redesign.css?v=4.0-partyfx1">
+<link rel="stylesheet" href="arcade-redesign.css?v=4.0-pool1">
 <script defer src="vendor/peerjs.min.js"></script>
 <script>window.chessReady=import("https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js").then(m=>{window.Chess=m.Chess;return true},()=>false)</script>
 <script defer src="arcade-connect-four.js?v=4.0-core1"></script>
-<script defer src="arcade-engine.js?v=4.0-view2"></script>
-<script defer src="arcade-bots.js?v=4.0-ai4"></script>
+<script defer src="arcade-engine.js?v=4.0-pool1"></script>
+<script defer src="arcade-bots.js?v=4.0-pool1"></script>
 <script defer src="arcade-art-v2.js"></script>
 <script defer src="arcade-visuals.js?v=4.0-audio2"></script>
 <script defer src="arcade-profile.js?v=4.0-progression2"></script>
-<script defer src="arcade-ui.js?v=4.0-view2"></script>
+<script defer src="arcade-ui.js?v=4.0-pool1"></script>
 <script defer src="party-lobby.js?v=9"></script>
-<script defer src="party-games.js?v=5"></script>
-<script defer src="arcade-party.js?v=23"></script>
+<script defer src="party-games.js?v=4.0-pool1"></script>
+<script defer src="arcade-party.js?v=4.0-pool1"></script>
 <script defer src="arcade-3d.js?v=21"></script>
 <script defer src="auth-config.js"></script>
 <script defer src="arcade-social.js?v=7"></script>
 <script defer src="arcade-auth.js?v=boer-4-auth2"></script>
-<script defer src="arcade-puzzles.js?v=5"></script>
+<script defer src="arcade-puzzles.js?v=4.0-pool1"></script>
 <script defer src="arcade-pwa.js?v=3"></script>
 </head>
 <body>
@@ -63,7 +63,7 @@
   <button type="button" data-open-puzzle="ludo" class="puzzle-card"><span class="puzzle-card-art" aria-hidden="true"><b>1</b><b>2</b><b>3</b><b>4</b></span><span><strong>Ludo</strong><small>Race four tokens home.</small><span class="mode-chip">Solo</span></span></button>
   <button type="button" data-open-puzzle="backgammon" class="puzzle-card"><span class="puzzle-card-art" aria-hidden="true"><b>6</b><b>5</b><b>4</b><b>3</b></span><span><strong>Backgammon</strong><small>Bear off all fifteen checkers.</small><span class="mode-chip">Solo</span></span></button>
   <button type="button" data-open-puzzle="bowling" class="puzzle-card"><span class="puzzle-card-art" aria-hidden="true"><b>10</b><b>9</b><b>8</b><b>7</b></span><span><strong>Ten-pin Bowling</strong><small>Aim, bowl and score ten frames.</small><span class="mode-chip">Solo</span></span></button>
-  <button type="button" data-open-puzzle="pool" class="puzzle-card"><span class="puzzle-card-art" aria-hidden="true"><b>8</b><b>2</b><b>5</b><b>1</b></span><span><strong>Pool Practice</strong><small>Pocket fifteen balls with cue physics.</small><span class="mode-chip">Solo</span></span></button>
+  <button type="button" data-open-puzzle="pool" class="puzzle-card"><span class="puzzle-card-art" aria-hidden="true"><b>8</b><b>2</b><b>5</b><b>1</b></span><span><strong>Pool</strong><small>Practice your shots or race a friend to eight.</small><span class="mode-chip">Solo / 2 players</span></span></button>
   <button type="button" data-open-puzzle="airhockey" class="puzzle-card"><span class="puzzle-card-art" aria-hidden="true"><b>◉</b><b>·</b><b>·</b><b>◉</b></span><span><strong>Air Hockey</strong><small>Score seven with your striker.</small><span class="mode-chip">Solo</span></span></button>
   <button type="button" data-open-puzzle="tabletennis" class="puzzle-card"><span class="puzzle-card-art" aria-hidden="true"><b>▌</b><b>·</b><b>·</b><b>▐</b></span><span><strong>Table Tennis</strong><small>Time your swings and returns.</small><span class="mode-chip">Solo</span></span></button>
   <button type="button" data-open-puzzle="foosball" class="puzzle-card"><span class="puzzle-card-art" aria-hidden="true"><b>I</b><b>II</b><b>I</b><b>II</b></span><span><strong>Foosball</strong><small>Move your rods and score goals.</small><span class="mode-chip">Solo</span></span></button>
@@ -81,7 +81,7 @@
 <div id="status" role="status"></div><div class="game-stage"><div id="surface" class="surface"></div><div id="roundActions" class="round-actions" hidden><div class="round-result"><div id="resultParticles" class="result-particles" aria-hidden="true"></div><div class="result-mark" id="resultMark" aria-hidden="true"></div><p id="roundResult"></p><p id="resultSummary" class="result-summary"></p><button type="button" id="playAgain" class="btn primary">New Game</button></div></div></div><details class="game-help"><summary>How to play</summary><p id="gameRules"></p><button type="button" class="btn" id="arcadeFullscreen" data-arcade-fullscreen hidden aria-pressed="false">Fullscreen</button><span data-fullscreen-status role="status"></span></details>
 </section>
 <section id="puzzleGame" class="puzzle-game" hidden>
- <div class="puzzle-toolbar"><button type="button" id="puzzleBack" class="btn">All games</button><select id="puzzleSelect" aria-label="Select puzzle"><option value="tiles">2048</option><option value="sudoku">Sudoku</option><option value="word">Word Guess</option><option value="mahjong">Mahjong Solitaire</option><option value="domino">Draw Dominoes</option><option value="ludo">Ludo</option><option value="backgammon">Backgammon</option><option value="bowling">Ten-pin Bowling</option><option value="pool">Pool Practice</option><option value="airhockey">Air Hockey</option><option value="tabletennis">Table Tennis</option><option value="foosball">Foosball</option></select><button type="button" id="puzzleReset" class="btn primary">New game</button></div>
+ <div class="puzzle-toolbar"><button type="button" id="puzzleBack" class="btn">All games</button><select id="puzzleSelect" aria-label="Select puzzle"><option value="tiles">2048</option><option value="sudoku">Sudoku</option><option value="word">Word Guess</option><option value="mahjong">Mahjong Solitaire</option><option value="domino">Draw Dominoes</option><option value="ludo">Ludo</option><option value="backgammon">Backgammon</option><option value="bowling">Ten-pin Bowling</option><option value="pool">Pool</option><option value="airhockey">Air Hockey</option><option value="tabletennis">Table Tennis</option><option value="foosball">Foosball</option></select><button type="button" id="puzzleReset" class="btn primary">New game</button></div>
  <div class="puzzle-heading"><h1 id="puzzleName" tabindex="-1">2048</h1><label id="puzzleDifficultyWrap" hidden>Difficulty <select id="puzzleDifficulty"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label></div>
  <p id="puzzleStatus" role="status"></p><div id="puzzleSurface"></div><details class="puzzle-help"><summary>How to play</summary><p id="puzzleRules"></p><button type="button" class="btn" data-arcade-fullscreen hidden aria-pressed="false">Fullscreen</button><span data-fullscreen-status role="status"></span></details>
 </section>

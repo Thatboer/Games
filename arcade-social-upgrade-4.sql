@@ -216,7 +216,7 @@ begin
   delete from arcade_social.rematches where created<now()-interval '10 minutes';
   insert into arcade_social.rematches(match_id,uid) values(mid,u) on conflict do nothing;
   if not exists(select 1 from arcade_social.rematches where match_id=mid and uid=opponent) then return jsonb_build_object('rematchWaiting',true);end if;
-  insert into arcade_social.matches(game,p1,p2,board,rated,mode) values(m.game,m.p2,m.p1,array_fill(0,array[case m.game when 'classic' then 9 else 42 end]),false,'casual') returning * into m;
+  insert into arcade_social.matches(game,p1,p2,board,rated,mode) values(m.game,case when m.winner=1 then m.p1 else m.p2 end,case when m.winner=1 then m.p2 else m.p1 end,array_fill(0,array[case m.game when 'classic' then 9 else 42 end]),false,'casual') returning * into m;
   delete from arcade_social.rematches where match_id=mid;
   delete from arcade_social.queue where uid in(u,opponent);
   return jsonb_build_object('match',arcade_social.snapshot(m,u));

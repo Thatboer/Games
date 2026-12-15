@@ -120,6 +120,7 @@ begin
  x:=public.boer_arcade_social('rematch',jsonb_build_object('id',mid));if not (x->>'rematchWaiting')::boolean then raise exception 'Rematch must wait for consent';end if;
  perform set_config('request.jwt.claim.sub',u1::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u1,'role','authenticated')::text,true);
  x:=public.boer_arcade_social('rematch',jsonb_build_object('id',mid));if (x->'match'->>'rated')::boolean or x->'match'->>'id' is null then raise exception 'Rematch creation';end if;
+ if (x->'match'->>'seat')::int is distinct from 2 then raise exception 'Rematch winner did not get the first move';end if;
  perform public.boer_arcade_social('friend_block',jsonb_build_object('id',fid));x:=public.boer_arcade_social('blocked');if jsonb_array_length(x)<>1 then raise exception 'Blocked list';end if;
  perform public.boer_arcade_social('unblock',jsonb_build_object('id',x->0->>'id'));if jsonb_array_length(public.boer_arcade_social('blocked'))<>0 then raise exception 'Unblock';end if;
  if has_table_privilege('authenticated','arcade_social.reports','SELECT') or has_table_privilege('authenticated','arcade_social.party_invites','SELECT') then raise exception 'Private data grants';end if;

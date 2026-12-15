@@ -22,7 +22,7 @@ const limit=id=>id==='groupPong'?4:6;
 const min=id=>id==='groupPong'?4:2;
 const has=id=>Object.hasOwn(names,id);
 function finish(s,values,small=false){const best=small?Math.min(...values):Math.max(...values),w=values.map((v,i)=>v===best?i+1:0).filter(Boolean);s.winner=w.length===1?w[0]:-1;s.drawGame=w.length!==1;s.winners=w;s.phase='done'}
-function fresh(id,players,now=Date.now(),rng=Math.random){
+function fresh(id,players,now=Date.now(),rng=Math.random,starter=1){
  if(!has(id)||!Number.isInteger(players)||players<min(id)||players>limit(id))throw RangeError('Invalid group game or seat count');
  const s={id,players,turn:1,rev:0,winner:0,drawGame:false,winners:[],score:array(players,0),phase:'play',last:''};
  if(id==='groupReaction'){s.phase='wait';s.goAt=now+1800+Math.floor(rng()*2400);s.results=array(players,null)}
@@ -33,6 +33,11 @@ function fresh(id,players,now=Date.now(),rng=Math.random){
  if(id==='memory'){s.cards=shuffle(range(16).map(i=>Math.floor(i/2)),rng);s.matched=array(16,false);s.open=[];s.revealUntil=0}
  if(id==='quiz'){s.order=shuffle(range(questions.length),rng).slice(0,8);s.q=0;s.answers=array(players,null);s.deadline=now+20000;s.phase='question';s.correct=null}
  if(id==='rps'){s.stage=1;s.picks=array(players,null);s.phase='choose';s.deadline=now+20000;s.revealUntil=0}
+ if(valid(starter-1,players)&&starter!==1){
+  s.turn=starter;
+  if(id==='groupDraw')s.drawer=starter;
+  if(id==='groupPong')s.ball[2]=starter%2?5:-5;
+ }
  return s
 }
 function quizResolve(s,now){const q=questions[s.order[s.q]];s.correct=q[2];s.answers.forEach((a,i)=>{if(a===q[2])s.score[i]++});s.phase='reveal';s.deadline=now+2500}

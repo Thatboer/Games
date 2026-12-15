@@ -21,7 +21,7 @@ case 'gomoku':return lines(s.a,15,15,5,p);
 case 'reversi':return s.a.reduce((v,x,i)=>v+(x===p?1:x===q?-1:0)*([0,7,56,63].includes(i)?25:1),0)+4*(s.a.filter((v,i)=>A.flips(s.a,i,p).length).length-s.a.filter((v,i)=>A.flips(s.a,i,q).length).length);
 case 'checkers':return s.a.reduce((v,x,i)=>v+(Math.abs(x)===p?1:Math.abs(x)===q?-1:0)*(x<0?175:100),0);
 case 'dots':{let v=40*(s.score[p-1]-s.score[q-1]);for(let r=0;r<4;r++)for(let c=0;c<4;c++)if(!s.box[r*4+c]){let n=[s.h[r*4+c],s.h[(r+1)*4+c],s.v[r*5+c],s.v[r*5+c+1]].filter(Boolean).length;if(n===3)v+=s.turn===p?12:-12;}return v}
-case 'chess':{const c=A.chessGame(s),values={p:100,n:320,b:330,r:500,q:900,k:0};if(!c)return 0;return c.board().flat().reduce((v,x,i)=>v+(x?((x.color==='w'?1:2)===p?1:-1)*(values[x.type]+(x.type!=='k'?7-Math.abs(3.5-i%8)-Math.abs(3.5-Math.floor(i/8)):0)):0),0)}
+case 'chess':{const c=A.chessGame(s),values={p:100,n:320,b:330,r:500,q:900,k:0};if(!c)return 0;return c.board().flat().reduce((v,x,i)=>v+(x?((x.color==='w'?(s.starter||1):3-(s.starter||1))===p?1:-1)*(values[x.type]+(x.type!=='k'?7-Math.abs(3.5-i%8)-Math.abs(3.5-Math.floor(i/8)):0)):0),0)}
 }return 0}
 function child(s,m){let t=clone(s);return A.apply(t,t.turn,m)?t:null}
 function search(s,p,depth,alpha,beta){if(!depth||s.winner)return score(s,p);let all=moves(s);if(!all.length)return score(s,p);let maximize=s.turn===p,best=maximize?-Infinity:Infinity;for(const m of all){let t=child(s,m);if(!t)continue;let v=search(t,p,depth-1,alpha,beta);if(maximize){best=Math.max(best,v);alpha=Math.max(alpha,best)}else{best=Math.min(best,v);beta=Math.min(beta,best)}if(beta<=alpha)break}return Number.isFinite(best)?best:score(s,p)}

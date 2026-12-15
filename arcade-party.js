@@ -254,15 +254,15 @@ function start(){
  const active=model.start(capacity(k));if(!active){setMessage('At least two players must be connected and everyone must be ready.');return}
  lastRound=null;snapshot();startRound(k)
 }
-function startRound(k){
+function startRound(k,starter){
  if(!model||info.phase!=='game')return;
  if(k==='groupDraw'&&model.isBot(info.active[0])){setMessage('Drawing requires a human host.');backToLobby();return}
  lastRound=null;pauseAt=0;seenCards.clear();window.partyInk=null;window.partyGuessDraft='';drawBotClock=botClock=tickClock=performance.now();unoPage=0;unoPick=null;selected=-1;session=[0,0,0];
- if(group.has(k)){state=group.fresh(k,info.active.length);state.round=crypto.randomUUID();id=k;sync()}
- else{newGame(k);if(k==='battleship'){for(let p=1;p<=2;p++)if(model.isBot(info.active[p-1]))A.apply(state,p,{type:'ready'});sync()}}
+ if(group.has(k)){state=group.fresh(k,info.active.length,Date.now(),Math.random,starter);state.round=crypto.randomUUID();id=k;sync()}
+ else{newGame(k,starter??null);if(k==='battleship'){for(let p=1;p<=2;p++)if(model.isBot(info.active[p-1]))A.apply(state,p,{type:'ready'});sync()}}
  setMessage('Party round · '+info.active.length+' active players')
 }
-function restart(){if(role==='host'&&model&&state?.winner&&!model.paused())startRound(info.game)}
+function restart(){if(role==='host'&&model&&state?.winner&&!model.paused())startRound(info.game,state.drawGame?undefined:state.winner)}
 function backToLobby(){if(role!=='host'||!model)return;model.back();state=shown=null;publish();setMessage('Choose a game and ready up.')}
 function rematch(){if(role==='host')restart();else if(connected&&shown?.winner)safeSend(guestWire,{type:'rematch',round:shown.round})}
 function action(m,p){

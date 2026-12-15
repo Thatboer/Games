@@ -21,7 +21,7 @@ function battleAction(s,p,m){let k=p-1;if(s.phase==='placement'){
 if(s.ready[k])return false;
 if(m.type==='place'){let n=s.placements[k].findIndex(x=>x.id===m.shipId);if(n<0)return false;let next=s.placements[k].map((ship,i)=>i===n?{...ship,row:m.row,col:m.col,dir:m.dir}:ship),a=fleetGrid(next);if(!a)return false;s.placements[k]=next;s.fleets[k]=a}
 else if(m.type==='shuffle'){s.placements[k]=randomFleet();s.fleets[k]=fleetGrid(s.placements[k])}
-else if(m.type==='ready'){if(!fleetGrid(s.placements[k]))return false;s.ready[k]=true;if(s.ready.every(Boolean)){s.phase='battle';s.turn=1}else s.turn=other(p)}
+else if(m.type==='ready'){if(!fleetGrid(s.placements[k]))return false;s.ready[k]=true;if(s.ready.every(Boolean)){s.phase='battle';s.turn=s.starter||1}else s.turn=other(p)}
 else return false;
 }else if(s.phase==='battle'){
 if(p!==s.turn||!(m.type===undefined||m.type==='fire')||!valid(m.i,FLEET_SIZE*FLEET_SIZE)||s.shots[k][m.i])return false;let target=other(p)-1,ship=s.fleets[target][m.i];s.shots[k][m.i]=ship?2:1;if(ship){let cells=shipCells(s.placements[target][ship-1]);if(cells.every(i=>s.shots[k][i]===2))s.sunk[k].push({...s.placements[target][ship-1]})}if(s.sunk[k].length===shipSpecs.length)s.winner=p;else s.turn=other(p)
@@ -112,14 +112,21 @@ if(id==='draw'){s.drawer=1;s.word=['apple','rocket','tree','cat','house','boat',
 if(id==='golf'){s.holed=[false,false];s.course=0;s.balls=[[55,150],[55,150]];s.hole=[545,150];s.done=[false,false];s.strokes=[0,0]}
 if(id==='reaction'){s.phase='idle';s.goAt=0;s.started=0}
 if(id==='uno')unoFresh(s,options.players??2);
+const starter=options.starter;
+if(Number.isInteger(starter)&&starter>=1&&starter<=(s.players??2)){
+ s.starter=starter;s.turn=starter;
+ if(id==='draw')s.drawer=starter;
+ if(id==='pong')s.ball[2]=starter===1?4:-4;
+ if(id==='checkers')s.positions={[s.a.join(',')+'|'+starter]:1};
+}
 return s}
 function ticWin(a){for(let i=0;i<9;i++)if((a[i]===1||a[i]===2)&&line(a,i,3,3,a[i],3))return a[i];return a.every(Boolean)?3:0}
 function chessGame(s){if(typeof Chess==='undefined'||!Array.isArray(s.history))return null;try{const c=new Chess();for(const m of s.history)if(!c.move(m))return null;return c}catch{return null}}
 function apply(s,p,m,now=Date.now()){
 if(!s||s.winner||!m||typeof m!=='object'||!Number.isInteger(p)||p<1||p>(s.id==='uno'?s.players:2))return false;let id=s.id,i=m.i,j=m.j;if(id==='battleship')return battleAction(s,p,m);if(id==='uno')return unoApply(s,p,m);
-if(id==='pong'){if(m.type==='start'&&!s.running){s.running=true}else if(m.type==='paddle'&&Number.isFinite(m.y)&&s.running){s.y[p-1]=Math.max(28,Math.min(272,m.y))}else return false}
-else if(id==='snake'){if(m.type==='start'&&!s.running)s.running=true;else if(m.type==='dir'&&s.running&&valid(i,4)){let d=[[0,-1],[1,0],[0,1],[-1,0]][i];if(d[0]===-s.dir[p-1][0]&&d[1]===-s.dir[p-1][1])return false;s.next[p-1]=d}else return false}
-else if(id==='reaction'){if(!Number.isFinite(now)||now<0)return false;if(m.type==='start'&&s.phase==='idle'){s.phase='wait';s.goAt=now+1500+Math.floor(Math.random()*3500)}else if(m.type==='hit'&&(s.phase==='wait'||s.phase==='go')){let green=s.phase==='go'||now>=s.goAt;s.winner=green?p:other(p);s.ms=green?Math.max(0,now-(s.phase==='go'?s.started:s.goAt)):null;s.phase='done'}else return false}
+if(id==='pong'){if(m.type==='start'&&!s.running&&(!s.starter||s.starter===p)){s.running=true}else if(m.type==='paddle'&&Number.isFinite(m.y)&&s.running){s.y[p-1]=Math.max(28,Math.min(272,m.y))}else return false}
+else if(id==='snake'){if(m.type==='start'&&!s.running&&(!s.starter||s.starter===p))s.running=true;else if(m.type==='dir'&&s.running&&valid(i,4)){let d=[[0,-1],[1,0],[0,1],[-1,0]][i];if(d[0]===-s.dir[p-1][0]&&d[1]===-s.dir[p-1][1])return false;s.next[p-1]=d}else return false}
+else if(id==='reaction'){if(!Number.isFinite(now)||now<0)return false;if(m.type==='start'&&s.phase==='idle'&&(!s.starter||s.starter===p)){s.phase='wait';s.goAt=now+1500+Math.floor(Math.random()*3500)}else if(m.type==='hit'&&(s.phase==='wait'||s.phase==='go')){let green=s.phase==='go'||now>=s.goAt;s.winner=green?p:other(p);s.ms=green?Math.max(0,now-(s.phase==='go'?s.started:s.goAt)):null;s.phase='done'}else return false}
 else if(id==='draw'){if(p===s.drawer&&m.type==='stroke'&&Array.isArray(m.points)&&m.points.length===4&&m.points.every(n=>Number.isFinite(n)&&n>=0&&n<=1)&&s.strokes.length<3500)s.strokes.push(m.points.slice());else if(p===s.drawer&&m.type==='clear')s.strokes=[];else if(p!==s.drawer&&m.type==='guess'&&typeof m.text==='string'&&m.text.trim().length>0&&m.text.length<=32){s.guesses++;if(m.text.trim().toLowerCase()===s.word)s.winner=p;else if(s.guesses>=10)s.winner=s.drawer}else return false}
 else {
 if(p!==s.turn)return false;
@@ -144,6 +151,7 @@ function view(s,p){let t=JSON.parse(JSON.stringify(s));if(s.id==='battleship'&&!
 function validView(s){
  if(!s||typeof s!=='object'||Array.isArray(s)||!Object.hasOwn(names,s.id)||typeof s.round!=='string'||!s.round.length||s.round.length>100||!Number.isSafeInteger(s.rev)||s.rev<0)return false;
  const limit=s.id==='uno'?s.players:2;
+ if(s.starter!==undefined&&(!Number.isInteger(s.starter)||s.starter<1||s.starter>limit))return false;
  if(!Number.isInteger(limit)||limit<2||limit>6||!Number.isInteger(s.turn)||s.turn<1||s.turn>limit||!Number.isInteger(s.winner)||s.winner< -1||s.winner>Math.max(3,limit)||!Array.isArray(s.score)||s.score.length!==limit||s.score.some(n=>!Number.isFinite(n)||n<0))return false;
  const array=(v,n,check=()=>true)=>Array.isArray(v)&&v.length===n&&v.every(check),digit=v=>Number.isInteger(v)&&v>=0&&v<=2,finite=v=>Number.isFinite(v),pair=v=>array(v,2,finite);
  switch(s.id){
