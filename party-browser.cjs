@@ -17,6 +17,7 @@ await context.route('https://cdn.jsdelivr.net/npm/three@0.180.0/build/**',r=>{co
 await context.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm',r=>r.abort());
 async function tab(){const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(url);await p.locator('#catalog .tile').first().waitFor();return p}
 const host=await tab();await host.locator('#partyHost').click();await host.getByRole('button',{name:'Start game',exact:true}).waitFor();const code=await host.locator('#roomText').textContent();assert.match(code,/^[A-HJ-NP-Z2-9]{6}$/);
+await host.getByRole('button',{name:'Invite friends',exact:true}).waitFor();
 await host.locator('#view3D').click();await host.locator('.three-lobby-stage canvas').waitFor();
 await host.getByRole('combobox',{name:'3D table finish'}).selectOption('slate');
 assert.equal(await host.locator('.three-lobby-stage canvas').count(),1);
@@ -106,6 +107,16 @@ await host.locator('#view3D').click();await host.locator('.three-uno-stage canva
 await guests[0].locator('#view3D').click();await guests[0].locator('.three-uno-stage canvas').waitFor();
 assert.ok(await guests[0].evaluate(()=>shown.hands.filter(Boolean).length===1&&shown.deck===null));
 await host.screenshot({path:path.join(__dirname,'browser-screenshots','3d-party-uno-six-390.png')});
+
+const firstRoom=await host.evaluate(()=>state.round),simultaneousHost=await tab();
+await simultaneousHost.locator('#partyHost').click();await simultaneousHost.getByRole('button',{name:'Start game',exact:true}).waitFor();
+await simultaneousHost.getByRole('combobox',{name:'Party game'}).selectOption('classic');
+const secondCode=await simultaneousHost.locator('#roomText').textContent();assert.notEqual(secondCode,code);
+const simultaneousGuest=await tab();await simultaneousGuest.locator('#code').fill(secondCode);await simultaneousGuest.locator('#partyJoin').click();await simultaneousGuest.getByRole('button',{name:'Ready up',exact:true}).waitFor();
+await simultaneousHost.getByRole('button',{name:'Start game',exact:true}).click();await simultaneousGuest.getByRole('button',{name:'Ready up',exact:true}).click();await simultaneousHost.getByRole('button',{name:'Start game',exact:true}).click();
+await simultaneousHost.waitForFunction(()=>shown?.id==='classic');await simultaneousGuest.waitForFunction(()=>shown?.id==='classic');await simultaneousHost.evaluate(()=>window.arcadeParty.action({b:0,i:0},1));await simultaneousGuest.waitForFunction(()=>shown?.boards[0][0]===1);
+assert.equal(await host.evaluate(()=>state.round),firstRoom,'separate party room keeps its active UNO match');
+await simultaneousGuest.close();await simultaneousHost.close();
 
 const before=await host.evaluate(()=>state.rev);
 await guests[4].evaluate(()=>{const c=[...window.testPeer.wires.values()][0];c.send({type:'action',id:shown.id,round:shown.round,rev:shown.rev,m:{type:'draw'},actor:1})});
@@ -219,6 +230,6 @@ for(const k of ['groupReaction','groupGolf','groupDraw','groupSnake','groupPong'
 const closeHost=await tab(),closeGuest=await tab();await closeHost.locator('#partyHost').click();await closeHost.getByRole('button',{name:'Start game',exact:true}).waitFor();
 const closeCode=await closeHost.locator('#roomText').textContent();await closeGuest.locator('#code').fill(closeCode);await closeGuest.locator('#partyJoin').click();await closeGuest.getByRole('button',{name:'Ready up',exact:true}).waitFor();
 await closeHost.locator('#partyExit').click();await closeGuest.waitForFunction(()=>document.getElementById('message').textContent.includes('host closed the party'));assert.equal(await closeGuest.locator('#partyRetry').isVisible(),false);await closeGuest.close();await closeHost.close();
-assert.deepEqual(errors,[]);console.log('Six browser tabs: capacity, ready gate, private hands, actor spoof rejection, reconnect, spectators and eight group interfaces passed (mock transport).');
+assert.deepEqual(errors,[]);console.log('Six-seat party, simultaneous independent match, capacity, ready gate, private hands, actor spoof rejection, reconnect, spectators and eight group interfaces passed (mock transport).');
 await context.close();
 }finally{if(browser)await browser.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
