@@ -17,7 +17,7 @@ const server=http.createServer((req,res)=>{
 (async()=>{let browser;try{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const url='http://127.0.0.1:'+server.address().port+'/Games/';
- browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_EXECUTABLE_PATH||undefined,args:['--no-sandbox']});
  const c=await browser.newContext({viewport:{width:390,height:844}}),p=await c.newPage(),errors=[];
  p.on('pageerror',e=>errors.push(e.message));await c.route('https://cdn.jsdelivr.net/**',r=>r.abort());
  await p.goto(url);await p.locator('#catalog .tile').first().waitFor();
