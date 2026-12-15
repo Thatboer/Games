@@ -2,14 +2,14 @@
 
 ## Current implementation status
 
-The dedicated claude-arcade-rebuild branch started from the prior rebuild setup at 254de61. This checkpoint implements the typed Connect Four, Classic Tic-Tac-Toe, Gomoku and Reversi migrations using a shared deterministic game contract. It does not represent a full product rebuild or release candidate.
+The dedicated claude-arcade-rebuild branch started from the prior rebuild setup at 254de61. This checkpoint implements the typed Connect Four, Classic Tic-Tac-Toe, Gomoku, Reversi and Ultimate Tic-Tac-Toe migrations using a shared deterministic game contract. It does not represent a full product rebuild or release candidate.
 
-The core arcade has 15 main games, eight party variants and 12 additional local games. The existing static app, profile/account flows, party transport, PWA and optional 3D worlds remain in place. All four migrated modules conform to the shared contract and route through existing adapters while preserving serialized game-state formats.
+The core arcade has 15 main games, eight party variants and 12 additional local games. The existing static app, profile/account flows, party transport, PWA and optional 3D worlds remain in place. All five migrated modules conform to the shared contract and route through existing adapters while preserving serialized game-state formats.
 
 ## Current verification
 
 - Strict TypeScript typecheck passed.
-- npm test passed 180 tests with no failures, including focused Connect Four, Classic Tic-Tac-Toe, Gomoku and Reversi tests and 100 randomized game simulations.
+- npm test passed 183 tests with no failures, including focused Connect Four, Classic Tic-Tac-Toe, Gomoku, Reversi and Ultimate Tic-Tac-Toe tests and 100 randomized game simulations.
 - npm run test:browser passed all browser scripts, including 15 main-game launches, six-tab mocked party transport, software WebGL at 1440×900, 390×844, 320×740 and 844×390, PWA/offline coverage and 12 solo games.
 - npm audit --audit-level=low found zero vulnerabilities in the locked npm dependency graph. Browser evidence screenshots are in rebuild-evidence/.
 - npm run benchmark passed on Node 24.24.0, Linux x64. Values and limits are documented in PERFORMANCE_REPORT.md.
