@@ -2,7 +2,7 @@
 
 Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free components and earned cosmetic currency. Test each change before checking it off. Keep credentials, production data, and deployment outside development.
 
-Current checkpoint: **172/237 verified (72.6%)**. Full unit, browser, software WebGL, isolated PostgreSQL and locked dependency checks last passed at `a0c3123`. Follow-up checks and the exact remaining work are in [FINAL_REPORT.md](FINAL_REPORT.md).
+Current checklist: **179/237 items marked complete (75.5%)**. The last recorded full unit, browser, software WebGL, isolated PostgreSQL and locked dependency checks passed at `a0c3123`. This percentage counts roadmap checkboxes, not overall release readiness.
 
 ## Phase 1 — Existing system audit
 
@@ -168,7 +168,7 @@ Current checkpoint: **172/237 verified (72.6%)**. Full unit, browser, software W
 - [x] Improve Battleship AI
 - [x] Improve Connect Four AI
 - [x] Improve party game AI
-- [ ] Keep hidden player information out of bots
+- [x] Keep hidden player information out of bots
 - [x] Benchmark AI response times
 - [x] Move expensive calculations off the UI thread where appropriate
 
@@ -211,6 +211,11 @@ Current checkpoint: **172/237 verified (72.6%)**. Full unit, browser, software W
 - New duel invites use 12-character codes. Existing six-character and legacy 16-character hexadecimal duel codes remain accepted. Parties keep six-character codes and their separate seat-secret admission flow.
 - Duel handshakes now time out after 15 seconds and show a recovery hint. Existing party reconnect, message-size and seat-secret handling remain in place.
 - Verification on this update: 196 unit tests passed. The PeerJS offline browser check, responsive game browser checks, party browser suite, WebGL, PWA and puzzle browser suites passed individually. The browser transport tests use a mock, and a real cross-network player-to-player session remains unverified.
+
+## AI privacy verification
+
+- Reviewed solo and party bot call paths. UNO and Battleship use actor-specific views, drawing guesses use public strokes only, and party bots receive sanitized group views. Existing group-game code already separates private quiz/RPS answers and Memory observations.
+- Added a UI regression test that captures the actual solo UNO and Battleship bot inputs and confirms the human hand and fleet are hidden. Multiplayer AI and game rules remain unchanged.
 
 ## Phase 13 — Installable application
 
