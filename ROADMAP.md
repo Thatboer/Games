@@ -2,7 +2,7 @@
 
 Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free components and earned cosmetic currency. Test each change before checking it off. Keep credentials, production data, and deployment outside development.
 
-Current checklist: **179/237 items marked complete (75.5%)**. The last recorded full unit, browser, software WebGL, isolated PostgreSQL and locked dependency checks passed at `a0c3123`. This percentage counts roadmap checkboxes, not overall release readiness.
+Current checklist: **181/237 items marked complete (76.4%)**. The last recorded full unit, browser, software WebGL, isolated PostgreSQL and locked dependency checks passed at `a0c3123`. This percentage counts roadmap checkboxes, not overall release readiness.
 
 ## Phase 1 — Existing system audit
 
@@ -70,7 +70,7 @@ Current checklist: **179/237 items marked complete (75.5%)**. The last recorded 
 - [x] Improve camera collision
 - [x] Add avatar collision
 - [x] Improve mobile movement controls
-- [ ] Add game invitations inside the lobby
+- [x] Add game invitations inside the lobby
 - [x] Add smooth transitions into matches
 - [x] Improve spectator experiences
 - [x] Synchronize multiplayer interactions
@@ -200,7 +200,7 @@ Current checklist: **179/237 items marked complete (75.5%)**. The last recorded 
 - [ ] Prevent unauthorized room access
 - [ ] Validate all multiplayer messages
 - [x] Test two through six players
-- [ ] Test simultaneous matches
+- [x] Test simultaneous matches
 - [x] Test spectators
 - [ ] Test unstable connections
 - [x] Test private game-state isolation
@@ -211,6 +211,8 @@ Current checklist: **179/237 items marked complete (75.5%)**. The last recorded 
 - New duel invites use 12-character codes. Existing six-character and legacy 16-character hexadecimal duel codes remain accepted. Parties keep six-character codes and their separate seat-secret admission flow.
 - Duel handshakes now time out after 15 seconds and show a recovery hint. Existing party reconnect, message-size and seat-secret handling remain in place.
 - Verification on this update: 196 unit tests passed. The PeerJS offline browser check, responsive game browser checks, party browser suite, WebGL, PWA and puzzle browser suites passed individually. The browser transport tests use a mock, and a real cross-network player-to-player session remains unverified.
+- The party lobby exposes its saved-friend invitation action and falls back to a private invite link when the friend service is unavailable.
+- A browser scenario now runs a six-seat UNO party alongside a separate duel party and confirms that actions and game state remain isolated across both rooms. This verifies application-level isolation under the mocked transport.
 
 ## AI privacy verification
 
