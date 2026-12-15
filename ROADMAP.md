@@ -2,7 +2,7 @@
 
 Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free components and earned cosmetic currency. Test each change before checking it off. Keep credentials, production data, and deployment outside development.
 
-Current checklist: **188/237 items marked complete (79.3%)**. The last recorded full unit, browser, software WebGL, isolated PostgreSQL and locked dependency checks passed at `a0c3123`. This percentage counts roadmap checkboxes, not overall release readiness.
+Current checklist: **189/237 items marked complete (79.7%)**. The last recorded full unit, browser, software WebGL, isolated PostgreSQL and locked dependency checks passed at `a0c3123`. This percentage counts roadmap checkboxes, not overall release readiness.
 
 ## Phase 1 — Existing system audit
 
@@ -13,7 +13,7 @@ Current checklist: **188/237 items marked complete (79.3%)**. The last recorded 
 - [x] Verify existing 3D functionality
 - [ ] Audit database architecture
 - [ ] Audit authentication
-- [ ] Audit multiplayer networking
+- [x] Audit multiplayer networking
 - [ ] Fix existing bugs
 - [x] Establish performance benchmarks
 - [x] Run all existing tests
@@ -212,6 +212,7 @@ Current checklist: **188/237 items marked complete (79.3%)**. The last recorded 
 - Duel handshakes now time out after 15 seconds and show a recovery hint. Existing party reconnect, message-size and seat-secret handling remain in place.
 - Verification on this update: 198 unit tests passed. The PeerJS offline browser check, responsive game browser checks, party browser suite, WebGL, PWA and puzzle browser suites passed individually. The browser transport tests use a mock, and a real cross-network player-to-player session remains unverified.
 - Party transport tests cover interrupted links, automatic reconnect, manual retry, host exit, and stopping retries after the host closes the room. Seats are assigned by the host and bound to a private resume secret. Duel guests can submit only guest actions, while round/revision/sequence checks reject stale or duplicate moves. Bounded message and game-view validation guard network inputs. Host migration is intentionally not attempted because party game state is held by the host.
+- The multiplayer audit reviewed both duel and party startup, room admission, actor/seat assignment, recovery secrets, message validation, state redaction and reconnect behavior. Direct real-world cross-network testing remains open.
 - Added Expert-tier legality checks across all turn-based bot games, including UNO, chess and Battleship, plus all difficulty levels for real-time Pong and Snake bot actions.
 - The party lobby exposes its saved-friend invitation action and falls back to a private invite link when the friend service is unavailable.
 - A browser scenario now runs a six-seat UNO party alongside a separate duel party and confirms that actions and game state remain isolated across both rooms. This verifies application-level isolation under the mocked transport.
