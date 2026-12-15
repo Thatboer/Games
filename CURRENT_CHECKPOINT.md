@@ -12,7 +12,7 @@
 - Connected typed rules to the existing Connect Four and Classic Tic-Tac-Toe engine adapters and player-view validation.
 - Loaded the generated core in the browser and AI worker.
 - Preserved existing serialized state formats, including the 42-cell Connect Four board.
-- Added ten focused Connect Four and three Classic Tic-Tac-Toe rule/adapter/contract tests, plus browser adapter assertions for both games.
+- Added ten focused Connect Four and three Classic Tic-Tac-Toe rule/adapter/contract tests, plus browser adapter assertions and solo-worker checks for both games.
 - Added feature, architecture, test, performance and security reports plus dependency/migration/deployment/rollback notices. Captured homepage, 2D and 3D Connect Four, and connected-lounge screenshots in rebuild-evidence/.
 
 ## Verification
