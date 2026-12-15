@@ -14,13 +14,14 @@ jobs:
         with:
           node-version: '22'
       - run: npm audit --audit-level=low
-      - name: Audit browser CDN dependencies
+      - name: Audit browser runtime dependencies
         run: |
           mkdir -p "$RUNNER_TEMP/arcade-runtime-audit"
           node - <<'JS'
           const fs = require('node:fs');
           const path = require('node:path');
           const dependencies = {};
+          const packageInfo = JSON.parse(fs.readFileSync('package.json', 'utf8'));
           for (const file of ['index.html', 'arcade-ui.js', 'arcade-3d.js', 'arcade-auth.js']) {
             const source = fs.readFileSync(file, 'utf8');
             for (const match of source.matchAll(/https:\/\/cdn\.jsdelivr\.net\/npm\/((?:@[\w.-]+\/)?[\w.-]+)@(\d+\.\d+\.\d+)\//g)) {
@@ -29,6 +30,11 @@ jobs:
               dependencies[name] = version;
             }
           }
+          const bundledPeerJs = packageInfo.dependencies?.peerjs || packageInfo.devDependencies?.peerjs;
+          if (bundledPeerJs !== '1.5.5' || !fs.existsSync('vendor/peerjs.min.js')) {
+            throw Error('Missing pinned local PeerJS client or version mismatch');
+          }
+          dependencies.peerjs = bundledPeerJs;
           for (const name of ['peerjs', 'chess.js', 'three', '@supabase/supabase-js']) {
             if (!dependencies[name]) throw Error('Missing browser dependency pin for ' + name);
           }
