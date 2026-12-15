@@ -2,7 +2,7 @@
 
 ## Verified in this checkpoint
 - Locked npm dependencies pass npm audit --audit-level=low with zero findings.
-- The typed Connect Four engine rejects malformed boards and floating pieces. The existing state-view validator applies this check before accepting a Connect Four player view.
+- The typed Connect Four engine rejects malformed boards and floating pieces. Classic Tic-Tac-Toe and Gomoku validate board shape and legal move placement. Existing state-view validation applies those checks before accepting their public boards.
 - Existing and new tests pass for private player views across the rules suite. Browser party transport remains simulated.
 
 ## Open review
