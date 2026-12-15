@@ -3,11 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "test": "npm run typecheck && node --test arcade.test.cjs arcade-ui.test.cjs test.js engine-reference.test.cjs arcade-auth.test.cjs uno.test.cjs party.test.cjs puzzle.test.cjs arcade-media.test.cjs connect-four.test.cjs classic-core.test.cjs gomoku-core.test.cjs reversi-core.test.cjs",
+    "test": "npm run typecheck && node --test arcade.test.cjs arcade-ui.test.cjs test.js engine-reference.test.cjs arcade-auth.test.cjs uno.test.cjs party.test.cjs puzzle.test.cjs arcade-media.test.cjs connect-four.test.cjs classic-core.test.cjs gomoku-core.test.cjs reversi-core.test.cjs ultimate-core.test.cjs",
     "test:browser": "node browser-check.cjs && node party-browser.cjs && node three-browser.cjs && node pwa-browser.cjs && node puzzle-browser.cjs",
     "benchmark": "node benchmark.cjs",
-    "build:core": "tsc --target ES2020 --module none --strict --outFile arcade-connect-four.js src/core/contracts.ts src/core/connect-four.ts src/core/classic.ts src/core/gomoku.ts src/core/reversi.ts && node -e \"require('node:fs').appendFileSync('arcade-connect-four.js', '\\nif (typeof globalThis !== \\\"undefined\\\") { globalThis.ConnectFourCore = ConnectFourCore; globalThis.ClassicCore = ClassicCore; globalThis.GomokuCore = GomokuCore; globalThis.ReversiCore = ReversiCore; }\\nif (typeof module !== \\\"undefined\\\") module.exports = ConnectFourCore;\\n')\"",
-    "typecheck": "tsc --target ES2020 --module none --strict --noEmit src/core/contracts.ts src/core/connect-four.ts src/core/classic.ts src/core/gomoku.ts src/core/reversi.ts",
+    "build:core": "tsc --target ES2020 --module none --strict --outFile arcade-connect-four.js src/core/contracts.ts src/core/connect-four.ts src/core/classic.ts src/core/gomoku.ts src/core/reversi.ts src/core/ultimate.ts && node -e \"require('node:fs').appendFileSync('arcade-connect-four.js', '\\nif (typeof globalThis !== \\\"undefined\\\") { globalThis.ConnectFourCore = ConnectFourCore; globalThis.ClassicCore = ClassicCore; globalThis.GomokuCore = GomokuCore; globalThis.ReversiCore = ReversiCore; globalThis.UltimateCore = UltimateCore; }\\nif (typeof module !== \\\"undefined\\\") module.exports = ConnectFourCore;\\n')\"",
+    "typecheck": "tsc --target ES2020 --module none --strict --noEmit src/core/contracts.ts src/core/connect-four.ts src/core/classic.ts src/core/gomoku.ts src/core/reversi.ts src/core/ultimate.ts",
     "pretest": "npm run build:core",
     "pretest:browser": "npm run build:core"
   },
