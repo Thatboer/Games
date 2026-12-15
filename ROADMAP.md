@@ -2,7 +2,7 @@
 
 Baseline: `e6e2f8e` on `arcade-3d`. Review through draft PR #2. Use free components and earned cosmetic currency. Test each change before checking it off. Keep credentials, production data, and deployment outside development.
 
-Current checklist: **182/237 items marked complete (76.8%)**. The last recorded full unit, browser, software WebGL, isolated PostgreSQL and locked dependency checks passed at `a0c3123`. This percentage counts roadmap checkboxes, not overall release readiness.
+Current checklist: **187/237 items marked complete (78.9%)**. The last recorded full unit, browser, software WebGL, isolated PostgreSQL and locked dependency checks passed at `a0c3123`. This percentage counts roadmap checkboxes, not overall release readiness.
 
 ## Phase 1 — Existing system audit
 
@@ -191,18 +191,18 @@ Current checklist: **182/237 items marked complete (76.8%)**. The last recorded 
 
 - [x] Audit connection handling
 - [x] Improve reconnection
-- [ ] Handle host disconnections
+- [x] Handle host disconnections
 - [x] Evaluate safe host migration
 - [ ] Improve latency handling
 - [x] Prevent duplicate actions
 - [x] Prevent illegal actions
-- [ ] Prevent player impersonation
-- [ ] Prevent unauthorized room access
-- [ ] Validate all multiplayer messages
+- [x] Prevent player impersonation
+- [x] Prevent unauthorized room access
+- [x] Validate all multiplayer messages
 - [x] Test two through six players
 - [x] Test simultaneous matches
 - [x] Test spectators
-- [ ] Test unstable connections
+- [x] Test unstable connections
 - [x] Test private game-state isolation
 
 ## Multiplayer startup update
@@ -210,7 +210,8 @@ Current checklist: **182/237 items marked complete (76.8%)**. The last recorded 
 - Both duel and party pages load the pinned PeerJS 1.5.5 client from the repository, so startup no longer depends on jsDelivr. The bundled default includes STUN and TURN relay configuration.
 - New duel invites use 12-character codes. Existing six-character and legacy 16-character hexadecimal duel codes remain accepted. Parties keep six-character codes and their separate seat-secret admission flow.
 - Duel handshakes now time out after 15 seconds and show a recovery hint. Existing party reconnect, message-size and seat-secret handling remain in place.
-- Verification on this update: 196 unit tests passed. The PeerJS offline browser check, responsive game browser checks, party browser suite, WebGL, PWA and puzzle browser suites passed individually. The browser transport tests use a mock, and a real cross-network player-to-player session remains unverified.
+- Verification on this update: 197 unit tests passed. The PeerJS offline browser check, responsive game browser checks, party browser suite, WebGL, PWA and puzzle browser suites passed individually. The browser transport tests use a mock, and a real cross-network player-to-player session remains unverified.
+- Party transport tests cover interrupted links, automatic reconnect, manual retry, host exit, and stopping retries after the host closes the room. Seats are assigned by the host and bound to a private resume secret. Duel guests can submit only guest actions, while round/revision/sequence checks reject stale or duplicate moves. Bounded message and game-view validation guard network inputs. Host migration is intentionally not attempted because party game state is held by the host.
 - The party lobby exposes its saved-friend invitation action and falls back to a private invite link when the friend service is unavailable.
 - A browser scenario now runs a six-seat UNO party alongside a separate duel party and confirms that actions and game state remain isolated across both rooms. This verifies application-level isolation under the mocked transport.
 
