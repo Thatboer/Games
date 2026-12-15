@@ -421,3 +421,19 @@ Boer Arcade 4.0 development checkpoint. 77/236 verified checklist items (32.6%),
 - AI worker checklist item is now verified: 78/236 (33.1%). Worker scope is medium/hard public-board solo AI; other modes remain subject to the open AI checklist.
 - Verified run: https://github.com/Thatboer/Games/actions/runs/48725255446
 - Next batch: additional games (Dominoes, Mahjong Solitaire, Ludo, Backgammon and the remaining sports/table games), then remaining graphics, social, competitive, security and QA items. Run tests and mark only verified work complete. Continue independent items when external verification is blocked. Never modify production or merge main.
+
+## Eight-ball development checkpoint (2026-12-15)
+
+- [x] Inspect existing solo pool and host-based party architecture.
+- [x] Choose MIT Planck.js adapter rather than copy GPL-3.0 Tailuge implementation.
+- [x] Add initial independent eight-ball adjudicator and unit tests.
+- [x] Add isolated Planck.js simulation adapter (requires runtime integration and validation).
+- [x] Add host-only room action reducer with sequence validation and unit tests.
+- [ ] Pin/install Planck.js and update lockfile, load in browser without disrupting existing games.
+- [ ] Wire pool to the actual arcade UI and two-player party transport.
+- [ ] Complete 8-ball break, eight-on-break, ball-in-hand and open-table rules to selected ruleset.
+- [ ] Verify ball collision/pocket geometry and deterministic shots with real Planck.js.
+- [ ] Verify desktop, touch, reconnect, spectator, foul and complete two-player match flows in browsers.
+- [ ] Verify CI and full regression suite before claiming playable completion.
+
+The new files are foundation modules only; the existing local pool practice remains unchanged. Do not increase the 172/237 verified roadmap count based on these substeps.
