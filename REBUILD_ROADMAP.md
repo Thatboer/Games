@@ -1,0 +1,40 @@
+# Rebuild roadmap
+Check only with linked evidence. Existing ROADMAP.md remains the detailed 237-item reference; map every requirement to this phased plan. No blanket completion claims.
+
+## Phase 0: baseline
+- [ ] Verify Git branch, working tree and source inventory; compare production and development.
+- [ ] Run existing unit, browser, WebGL, offline, isolated SQL and dependency checks; record baseline and limitations.
+- [ ] Build feature/mode/rule matrix, architecture decision and benchmark plan.
+- [ ] Evaluate candidate open-source dependencies and licenses.
+
+## Phase 1: working core and main games
+- [ ] Define strict typed deterministic engine/state/action/player-view interfaces and compatibility adapters.
+- [ ] Build cancellable AI worker harness, renderer and input interfaces; preserve original runtime until replacement verified.
+- [ ] Complete Connect Four vertical slice with rules, AI, 2D, 3D, mobile and network regression.
+- [ ] Migrate remaining 14 main games individually; retain rule and hidden-view tests.
+- [ ] Upgrade original visual system, library, settings, loading and results with responsive accessible gameplay.
+- [ ] Validate all main game difficulties, legal actions, performance and fallback.
+
+## Phase 2: multiplayer and expanded library
+- [ ] Preserve all eight existing party variants, private lobbies, reconnection and host trust boundaries.
+- [ ] Validate message/actor/sequence/state, privacy and multiple simultaneous matches.
+- [ ] Preserve and improve all 12 additional local games; assess multiplayer and physics per game.
+- [ ] Build game-specific 3D scenes and animations, asset licenses, audio and reduced-motion support.
+
+## Phase 3: immersive world and customization
+- [ ] Implement connected optional rooms, cameras, avatars, movement, collisions, cabinet/table interactions, spectating.
+- [ ] Preserve wardrobe, room presets, owner permissions and synchronized cosmetic presentation.
+- [ ] Improve loading, quality presets, resource cleanup and mobile controls.
+
+## Phase 4: accounts, progression, social and competition
+- [ ] Preserve existing account contracts, guest play, saved records and cosmetic data.
+- [ ] Verify additive migration in disposable database, rollback, RLS, grants, currency atomicity and request budgets.
+- [ ] Improve profiles, private friends/invites, privacy, blocking/reporting and moderation.
+- [ ] Verify trusted competitive ranking, history/replays, matchmaking, rematches and private tournaments; defer unsupported server authority.
+
+## Phase 5: release candidate
+- [ ] Complete original ROADMAP.md mapping and feature parity tests.
+- [ ] Pass unit, reference, integration, browser, WebGL, PWA, isolated database, security and accessibility checks.
+- [ ] Capture and review screenshots; compare performance against baseline; document live/physical device limitations.
+- [ ] Complete dependency license/security audits and migration/deployment/rollback instructions.
+- [ ] Open separate draft PR, document exact tests and blockers, request release review. No production merge or deploy.
