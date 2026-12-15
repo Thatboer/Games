@@ -60,6 +60,8 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
    await p.waitForFunction(()=>state?.id==='ultimate'&&state.rev>=2&&document.getElementById('game').dataset.botWorker==='applied',{},{timeout:15000});
    await p.evaluate(()=>{startLocal('dots','solo');document.getElementById('difficulty').value='hard';action({axis:'h',i:0})});
    await p.waitForFunction(()=>state?.id==='dots'&&state.rev>=2&&document.getElementById('game').dataset.botWorker==='applied',{},{timeout:15000});
+   await p.evaluate(()=>{startLocal('checkers','solo');document.getElementById('difficulty').value='hard';action({i:40,j:33})});
+   await p.waitForFunction(()=>state?.id==='checkers'&&state.rev>=2&&document.getElementById('game').dataset.botWorker==='applied',{},{timeout:15000});
    await p.evaluate(()=>{startLocal('connect','solo');document.getElementById('difficulty').value='hard';action({i:3});chooseSoloBot(state,'hard');startLocal('classic','local')});
    await p.waitForTimeout(250);assert.equal(await p.evaluate(()=>state.rev),0);
    console.log('Solo AI worker and cancellation passed')
