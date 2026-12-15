@@ -7,6 +7,16 @@ namespace ConnectFourCore {
   export type Cell = 0 | Player;
   export type Board = readonly Cell[];
 
+  export interface DropAction {
+    readonly column: number;
+  }
+
+  export interface PlayerView {
+    readonly board: Board;
+    readonly legalColumns: readonly number[];
+    readonly winner: Player | 0 | 3;
+  }
+
   export interface DropResult {
     readonly board: Cell[];
     readonly row: number;
@@ -75,4 +85,30 @@ namespace ConnectFourCore {
     const winner = hasWon(next, row, column, player) ? player : next.every(cell => cell !== 0) ? 3 : 0;
     return { board: next, row, column, winner };
   }
+  function boardWinner(board: Board): Player | 0 | 3 {
+    for (let row = 0; row < ROWS; row++) {
+      for (let column = 0; column < COLUMNS; column++) {
+        const player = board[row * COLUMNS + column];
+        if (isPlayer(player) && hasWon(board, row, column, player)) return player;
+      }
+    }
+    return board.every(cell => cell !== 0) ? 3 : 0;
+  }
+
+  export const rules: ArcadeCoreContracts.DeterministicGame<Board, DropAction, PlayerView> = {
+    id: 'connect',
+    initialState: () => Array<Cell>(ROWS * COLUMNS).fill(0),
+    isValidState: isBoard,
+    apply: (board, actor, action) => {
+      if (!action || typeof action !== 'object') return null;
+      if (boardWinner(board) !== 0) return null;
+      const result = drop(board, actor, action.column);
+      return result ? result.board : null;
+    },
+    view: (board, actor) => {
+      if (!isPlayer(actor) || !isBoard(board)) return null;
+      return { board: board.slice(), legalColumns: legalColumns(board), winner: boardWinner(board) };
+    }
+  };
+
 }
