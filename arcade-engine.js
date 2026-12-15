@@ -1,5 +1,6 @@
 const Arcade = (function rules(){
 const other=p=>3-p, range=n=>Array.from({length:n},(_,i)=>i), grid=(n,v=0)=>Array(n).fill(v), directions=[[1,0],[0,1],[1,1],[1,-1]];
+const connectFourCore=(()=>{try{return globalThis.ConnectFourCore||require('./arcade-connect-four.js')}catch{return null}})();
 const names={classic:'Classic Tic-Tac-Toe',ultimate:'Ultimate Tic-Tac-Toe',connect:'Connect Four',gomoku:'Gomoku',dots:'Dots & Boxes',reversi:'Reversi',checkers:'Checkers',chess:'Chess',battleship:'Battleship',pong:'Pong',snake:'Snake Duel',draw:'Draw & Guess',golf:'Mini Golf',reaction:'Reaction Duel',uno:'UNO'};
 const valid=(n,max)=>Number.isInteger(n)&&n>=0&&n<max;
 const cell=(r,c,w,h)=>r>=0&&c>=0&&r<h&&c<w?r*w+c:-1;
@@ -117,7 +118,8 @@ else if(id==='draw'){if(p===s.drawer&&m.type==='stroke'&&Array.isArray(m.points)
 else {
 if(p!==s.turn)return false;
 if(id==='classic'||id==='ultimate'){let b=m.b;if(!valid(b,s.boards.length)||!valid(i,9)||s.claims[b]||s.boards[b][i]||s.target!==-1&&s.target!==b)return false;s.boards[b][i]=p;s.moves.push({b,i,p});s.claims[b]=ticWin(s.boards[b]);s.winner=id==='classic'?s.claims[0]:ticWin(s.claims);s.target=id==='ultimate'&&!s.claims[i]?i:-1;s.turn=other(p)}
-else if(id==='connect'||id==='gomoku'){let w=id==='connect'?7:15,h=id==='connect'?6:15;if(id==='connect'){if(!valid(i,7))return false;let col=i;i=-1;for(let r=h-1;r>=0;r--)if(!s.a[r*w+col]){i=r*w+col;break}}if(!valid(i,w*h)||s.a[i])return false;s.a[i]=p;s.winner=line(s.a,i,w,h,p,id==='connect'?4:5)?p:s.a.every(Boolean)?3:0;s.turn=other(p)}
+else if(id==='connect'){if(!valid(i,7))return false;if(connectFourCore){const result=connectFourCore.drop(s.a,p,i);if(!result)return false;s.a=result.board;s.winner=result.winner;s.turn=other(p)}else{let cell=-1;for(let row=5;row>=0;row--)if(!s.a[row*7+i]){cell=row*7+i;break}if(cell<0)return false;s.a[cell]=p;s.winner=line(s.a,cell,7,6,p,4)?p:s.a.every(Boolean)?3:0;s.turn=other(p)}}
+else if(id==='gomoku'){const w=15,h=15;if(!valid(i,w*h)||s.a[i])return false;s.a[i]=p;s.winner=line(s.a,i,w,h,p,5)?p:s.a.every(Boolean)?3:0;s.turn=other(p)}
 else if(id==='reversi'){let f=flips(s.a,i,p);if(!f.length)return false;s.a[i]=p;for(let j of f)s.a[j]=p;s.turn=other(p);if(!s.a.some((_,k)=>flips(s.a,k,s.turn).length)){s.turn=p;if(!s.a.some((_,k)=>flips(s.a,k,p).length)){let a=s.a.filter(v=>v===1).length,b=s.a.filter(v=>v===2).length;s.winner=a===b?3:a>b?1:2}}}
 else if(id==='checkers'){let a=checkMoves(s.a,p,s.chain).find(x=>x[0]===i&&x[1]===j);if(!a)return false;let piece=s.a[i];s.a[i]=0;s.a[j]=piece;if(a[2]>=0)s.a[a[2]]=0;let promoted=piece>0&&(p===1?j<8:j>=56);if(promoted)s.a[j]=-p;if(a[2]>=0&&!promoted&&checkMoves(s.a,p,j).length)s.chain=j;else{s.chain=-1;s.turn=other(p);s.quiet=(a[2]>=0||piece>0)?0:(s.quiet||0)+1;const key=s.a.join(',')+'|'+s.turn;s.positions=s.positions||{};s.positions[key]=(s.positions[key]||0)+1;if(!checkMoves(s.a,s.turn).length)s.winner=p;else if(s.quiet>=80||s.positions[key]>=3)s.winner=3}}
 else if(id==='dots'){let a=m.axis==='h'?s.h:m.axis==='v'?s.v:null;if(!a||!valid(i,20)||a[i])return false;a[i]=p;let gained=0;for(let r=0;r<4;r++)for(let c=0;c<4;c++){let k=r*4+c;if(!s.box[k]&&s.h[r*4+c]&&s.h[(r+1)*4+c]&&s.v[r*5+c]&&s.v[r*5+c+1]){s.box[k]=p;gained++;s.score[p-1]++}}if(!gained)s.turn=other(p);if(s.box.every(Boolean))s.winner=s.score[0]===s.score[1]?3:s.score[0]>s.score[1]?1:2}
@@ -140,7 +142,7 @@ function validView(s){
  const array=(v,n,check=()=>true)=>Array.isArray(v)&&v.length===n&&v.every(check),digit=v=>Number.isInteger(v)&&v>=0&&v<=2,finite=v=>Number.isFinite(v),pair=v=>array(v,2,finite);
  switch(s.id){
   case 'classic':case 'ultimate':{const n=s.id==='classic'?1:9;return array(s.boards,n,b=>array(b,9,digit))&&array(s.claims,n,v=>Number.isInteger(v)&&v>=0&&v<=3)&&Number.isInteger(s.target)&&s.target>=-1&&s.target<n}
-  case 'connect':return array(s.a,42,digit);
+  case 'connect':return array(s.a,42,digit)&&(!connectFourCore||connectFourCore.isBoard(s.a));
   case 'gomoku':return array(s.a,225,digit);
   case 'reversi':return array(s.a,64,digit);
   case 'checkers':return array(s.a,64,v=>Number.isInteger(v)&&Math.abs(v)<=2)&&Number.isInteger(s.chain)&&s.chain>=-1&&s.chain<64;

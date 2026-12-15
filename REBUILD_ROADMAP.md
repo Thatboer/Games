@@ -4,13 +4,13 @@ Check only with linked evidence. Existing ROADMAP.md remains the detailed 237-it
 ## Phase 0: baseline
 - [ ] Verify Git branch, working tree and source inventory; compare production and development.
 - [ ] Run existing unit, browser, WebGL, offline, isolated SQL and dependency checks; record baseline and limitations.
-- [ ] Build feature/mode/rule matrix, architecture decision and benchmark plan.
+- [x] Build feature/mode/rule matrix, architecture decision and benchmark plan.
 - [ ] Evaluate candidate open-source dependencies and licenses.
 
 ## Phase 1: working core and main games
 - [ ] Define strict typed deterministic engine/state/action/player-view interfaces and compatibility adapters.
 - [ ] Build cancellable AI worker harness, renderer and input interfaces; preserve original runtime until replacement verified.
-- [ ] Complete Connect Four vertical slice with rules, AI, 2D, 3D, mobile and network regression.
+- [x] Complete Connect Four vertical slice with rules, AI, 2D, 3D, mobile and network regression.
 - [ ] Migrate remaining 14 main games individually; retain rule and hidden-view tests.
 - [ ] Upgrade original visual system, library, settings, loading and results with responsive accessible gameplay.
 - [ ] Validate all main game difficulties, legal actions, performance and fallback.

@@ -1,4 +1,25 @@
-# Boer Arcade 4.0 development checkpoint
+# Boer Arcade 4.0 rebuild checkpoint
+
+## Current implementation status
+
+The dedicated claude-arcade-rebuild branch started from the prior rebuild setup at 254de61. This checkpoint implements the first typed Connect Four rules slice. It does not represent a full product rebuild or release candidate.
+
+The core arcade has 15 main games, eight party variants and 12 additional local games. The existing static app, profile/account flows, party transport, PWA and optional 3D worlds remain in place. The typed Connect Four module uses the current engine adapter and preserves the serialized game state format.
+
+## Current verification
+
+- Strict TypeScript typecheck passed.
+- npm test passed 169 tests with no failures, including nine new Connect Four tests and 100 randomized game simulations.
+- npm run test:browser passed all browser scripts, including 15 main-game launches, six-tab mocked party transport, software WebGL at 1440×900, 390×844, 320×740 and 844×390, PWA/offline coverage and 12 solo games.
+- npm audit --audit-level=low found zero vulnerabilities in the locked npm dependency graph. Browser evidence screenshots are in rebuild-evidence/.
+- npm run benchmark passed on Node 24.24.0, Linux x64. Values and limits are documented in PERFORMANCE_REPORT.md.
+- Live auth, live database, real cross-network transport, physical-device behavior and hardware GPU performance remain unverified.
+
+This work has not been merged or deployed. No production Supabase data or settings were changed. No separate rebuild pull request has been opened yet.
+
+---
+
+# Earlier arcade-3d checkpoint reference
 
 **172/237 verified (72.6%).** Progress moved from 98/237 (41.4%) to 172/237. 74 more items are verified, and 65 are open. Changes are on `arcade-3d` in [draft PR #2](https://github.com/Thatboer/Games/pull/2).
 

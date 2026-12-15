@@ -1,8 +1,30 @@
 # Claude rebuild checkpoint
-Prepared on the dedicated claude-arcade-rebuild branch from a0ce2255f54a72067fa0305a015627064ea47125. This commit adds instructions only, no implementation changes.
 
-Known historical baseline: 3.5 compatibility release at 8f820791022ed5c54800104bb39d695136b63e55 passed 160 unit tests and full CI run 49059069672. Existing development checklist previously counted 177/237; roadmap prose contains older checkpoint counts. Recount and verify actual HEAD. Browser account and multiplayer tests use mocks; isolated PostgreSQL does not establish live production compatibility. Existing production database and production branch are not to be modified.
+- Branch: claude-arcade-rebuild
+- Base: 254de61, built on the verified 4.0 development commit a0ce225
+- The typed Connect Four implementation and verification have been committed locally.
+- Current implementation: strict typed Connect Four rule slice
+- Verified checklist progress: Connect Four vertical slice and feature/architecture matrix completed. Remaining checklist stays open.
+- Current product registries: 15 main games, eight party variants, 12 additional local games.
 
-Next: read CLAUDE.md, REBUILD_BRIEF.md, REBUILD_ROADMAP.md, ROADMAP.md, FINAL_REPORT.md, README.md; inspect registry and workflow. Run baseline tests, create feature matrix, choose minimal typed architecture and implement/test Connect Four vertical slice. Record exact commit, command output, failures, blockers and next task here before ending each session.
+## Implementation in this checkpoint
+- Added src/core/connect-four.ts and generated arcade-connect-four.js.
+- Connected the typed rules to the existing engine action and player-view validation.
+- Loaded the generated core in the browser and AI worker.
+- Preserved the existing 42-cell state and serialized network shape.
+- Added seven focused rule/adapter tests and an explicit browser adapter assertion.
+- Added feature, architecture, test, performance and security reports plus dependency/migration/deployment/rollback notices. Captured homepage, 2D and 3D Connect Four, and connected-lounge screenshots in rebuild-evidence/.
 
-Claude GitHub authorization/network setup remains user-side; no Claude execution has been started by this documentation commit.
+## Verification
+- npm test: 169 passed, 0 failed. Includes strict typecheck.
+- npm run test:browser: passed all scripts. Chromium software WebGL. Mock party transport and account RPCs.
+- npm audit --audit-level=low: zero vulnerabilities.
+- npm run benchmark: passed on Node 24.24.0, Linux x64. Measurements are in PERFORMANCE_REPORT.md.
+- No live Supabase, production database, cross-network play or physical device was tested.
+
+## Exact next tasks
+1. Review typed module edge cases and generated output, then inspect the staged diff.
+2. Add deterministic Connect Four AI tests for each difficulty and verify the worker returns only legal columns.
+3. Continue source review on party transport identity, room admission, reconnect and private-state boundaries.
+4. Continue remaining main game migrations one at a time, preserving current browser contracts.
+5. Update this checkpoint with commit and test evidence. Keep all production services untouched.

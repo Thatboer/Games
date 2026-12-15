@@ -34,3 +34,10 @@
 - Added fresh-schema and legacy-upgrade PostgreSQL coverage for RPC roles, wallet transactions, cosmetics, social privacy, matchmaking and replays.
 - Added unit and browser coverage for 3D, media, offline play, viewport fit, party reconnect, movement, spectator isolation, cosmetics, AI and the added games.
 - See [FINAL_REPORT.md](FINAL_REPORT.md) for verified checkpoints, artifacts, limitations, and remaining work.
+
+## 4.0 typed-core development
+
+- Added a strictly typed Connect Four rules module and generated static browser/worker script.
+- Routed the existing engine adapter through the typed rules without changing the multiplayer board format.
+- Reject malformed Connect Four boards with floating pieces at the player-view boundary.
+- Added tests for gravity, legal columns, invalid input, win directions and state compatibility.

@@ -3,13 +3,18 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "test": "node --test arcade.test.cjs arcade-ui.test.cjs test.js engine-reference.test.cjs arcade-auth.test.cjs uno.test.cjs party.test.cjs puzzle.test.cjs arcade-media.test.cjs",
+    "test": "npm run typecheck && node --test arcade.test.cjs arcade-ui.test.cjs test.js engine-reference.test.cjs arcade-auth.test.cjs uno.test.cjs party.test.cjs puzzle.test.cjs arcade-media.test.cjs connect-four.test.cjs",
     "test:browser": "node browser-check.cjs && node party-browser.cjs && node three-browser.cjs && node pwa-browser.cjs && node puzzle-browser.cjs",
-    "benchmark": "node benchmark.cjs"
+    "benchmark": "node benchmark.cjs",
+    "build:core": "tsc --target ES2020 --module none --strict --outFile arcade-connect-four.js src/core/connect-four.ts && node -e \"require('node:fs').appendFileSync('arcade-connect-four.js', '\\nif (typeof globalThis !== \\\"undefined\\\") globalThis.ConnectFourCore = ConnectFourCore;\\nif (typeof module !== \\\"undefined\\\") module.exports = ConnectFourCore;\\n')\"",
+    "typecheck": "tsc --target ES2020 --module none --strict --noEmit src/core/connect-four.ts",
+    "pretest": "npm run build:core",
+    "pretest:browser": "npm run build:core"
   },
   "devDependencies": {
     "chess.js": "1.4.0",
     "playwright": "1.55.1",
-    "three": "0.180.0"
+    "three": "0.180.0",
+    "typescript": "5.9.3"
   }
 }
