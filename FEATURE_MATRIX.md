@@ -1,6 +1,6 @@
 # Boer Arcade feature matrix
 
-This matrix describes the current rebuild base and first implementation slice. Counts come from the code registries.
+This matrix describes the current rebuild base and verified implementation slices. Counts come from the code registries.
 
 | Feature area | Current inventory | Main source | Verification | Compatibility commitment |
 | --- | --- | --- | --- | --- |
@@ -12,4 +12,4 @@ This matrix describes the current rebuild base and first implementation slice. C
 | Accounts and profile | Guest mode, Supabase sign-in, local profile and preferences | arcade-auth.js, arcade-profile.js, auth-config.js | Mock authentication and profile tests | Preserve guest play and existing local storage keys |
 | Social and competition | Friends, private invites, cosmetics, profile, casual/ranked RPC flows | arcade-social.js, arcade-social.sql | Mock RPC and isolated PostgreSQL CI evidence | Never trust peer results for ranked scoring; never use production DB in development |
 | PWA | Manifest, public shell caching, offline play and update handling | manifest.webmanifest, arcade-pwa.js, arcade-sw.js | PWA browser tests | Never cache tokens or private account/API responses |
-| First typed migration | Strict TypeScript Connect Four rules, generated browser/worker script, adapter into existing state/action API | src/core/connect-four.ts, arcade-connect-four.js, arcade-engine.js | Seven rule/adapter tests, browser adapter assertion | Preserve legacy 42-cell board, turn, winner and revision fields |
+| First typed migration | Shared strict TypeScript deterministic-game contract, Connect Four and Classic Tic-Tac-Toe rules, generated browser/worker script, adapters into existing state/action APIs | src/core/connect-four.ts, arcade-connect-four.js, arcade-engine.js | Thirteen focused rule/adapter/contract tests, browser adapter assertions for both games | Preserve legacy game state, turn, winner and revision fields |
