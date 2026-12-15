@@ -18,7 +18,7 @@ The app is a static site built from ordered browser scripts. The existing archit
 
 ## Incremental typed core
 
-src/core/contracts.ts defines the shared deterministic-game interface. src/core/connect-four.ts, src/core/classic.ts, src/core/gomoku.ts, src/core/reversi.ts, src/core/ultimate.ts and src/core/dots.ts implement it, and arcade-connect-four.js is generated browser-compatible output for all six modules. arcade-engine.js routes all six games through typed rules and validates their board snapshots at network-view boundaries. Serialized state formats remain unchanged, retaining existing UI, 3D and networking adapters. The bot worker imports the same generated bundle before its adapter.
+src/core/contracts.ts defines the shared deterministic-game interface. src/core/connect-four.ts, src/core/classic.ts, src/core/gomoku.ts, src/core/reversi.ts, src/core/ultimate.ts, src/core/dots.ts and src/core/checkers.ts implement it, and arcade-connect-four.js is generated browser-compatible output for all seven modules. arcade-engine.js routes all seven games through typed rules and validates their board snapshots at network-view boundaries. Serialized state formats remain unchanged, retaining existing UI, 3D and networking adapters. The bot worker imports the same generated bundle before its adapter.
 
 This slice tests whether strict types and generated browser scripts fit the current static hosting setup. It does not justify a wholesale React, Vite, server or bundler migration. Preserve 2D fallback and player-specific views as additional engines migrate.
 
