@@ -74,6 +74,34 @@ var ConnectFourCore;
         return { board: next, row, column, winner };
     }
     ConnectFourCore.drop = drop;
+    function boardWinner(board) {
+        for (let row = 0; row < ConnectFourCore.ROWS; row++) {
+            for (let column = 0; column < ConnectFourCore.COLUMNS; column++) {
+                const player = board[row * ConnectFourCore.COLUMNS + column];
+                if (isPlayer(player) && hasWon(board, row, column, player))
+                    return player;
+            }
+        }
+        return board.every(cell => cell !== 0) ? 3 : 0;
+    }
+    ConnectFourCore.rules = {
+        id: 'connect',
+        initialState: () => Array(ConnectFourCore.ROWS * ConnectFourCore.COLUMNS).fill(0),
+        isValidState: isBoard,
+        apply: (board, actor, action) => {
+            if (!action || typeof action !== 'object')
+                return null;
+            if (boardWinner(board) !== 0)
+                return null;
+            const result = drop(board, actor, action.column);
+            return result ? result.board : null;
+        },
+        view: (board, actor) => {
+            if (!isPlayer(actor) || !isBoard(board))
+                return null;
+            return { board: board.slice(), legalColumns: legalColumns(board), winner: boardWinner(board) };
+        }
+    };
 })(ConnectFourCore || (ConnectFourCore = {}));
 
 if (typeof globalThis !== "undefined") globalThis.ConnectFourCore = ConnectFourCore;
