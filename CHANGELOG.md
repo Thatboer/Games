@@ -37,7 +37,7 @@
 
 ## 4.0 typed-core development
 
-- Added shared typed rule modules for Connect Four, Classic Tic-Tac-Toe, Gomoku and Reversi, with one generated static browser/worker script.
+- Added shared typed rule modules for Connect Four, Classic Tic-Tac-Toe, Gomoku, Reversi and Ultimate Tic-Tac-Toe, with one generated static browser/worker script.
 - Routed the existing engine adapter through the typed rules without changing the multiplayer board format.
 - Reject malformed Connect Four boards with floating pieces at the player-view boundary.
 - Added tests for gravity, legal columns, invalid input, win directions and state compatibility.
