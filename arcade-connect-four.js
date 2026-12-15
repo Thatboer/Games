@@ -148,6 +148,70 @@ var ClassicCore;
         } : null
     };
 })(ClassicCore || (ClassicCore = {}));
+/** Strict, immutable Gomoku rules for the existing 15×15 board. */
+var GomokuCore;
+(function (GomokuCore) {
+    const SIZE = 15;
+    const DIRECTIONS = [
+        [0, 1], [1, 0], [1, 1], [1, -1]
+    ];
+    function isBoard(value) {
+        return Array.isArray(value) && value.length === SIZE * SIZE &&
+            value.every(cell => cell === 0 || cell === 1 || cell === 2);
+    }
+    GomokuCore.isBoard = isBoard;
+    function hasWon(board, cell, player) {
+        if (!isBoard(board) || (player !== 1 && player !== 2) || !Number.isInteger(cell) ||
+            cell < 0 || cell >= SIZE * SIZE || board[cell] !== player)
+            return false;
+        const row = Math.floor(cell / SIZE), column = cell % SIZE;
+        return DIRECTIONS.some(([dr, dc]) => {
+            let count = 1;
+            for (const sign of [-1, 1]) {
+                let r = row + dr * sign, c = column + dc * sign;
+                while (r >= 0 && r < SIZE && c >= 0 && c < SIZE && board[r * SIZE + c] === player) {
+                    count++;
+                    r += dr * sign;
+                    c += dc * sign;
+                }
+            }
+            return count >= 5;
+        });
+    }
+    GomokuCore.hasWon = hasWon;
+    function winner(board) {
+        if (!isBoard(board))
+            return 0;
+        for (let cell = 0; cell < board.length; cell++) {
+            const player = board[cell];
+            if ((player === 1 || player === 2) && hasWon(board, cell, player))
+                return player;
+        }
+        return board.every(cell => cell !== 0) ? 3 : 0;
+    }
+    GomokuCore.winner = winner;
+    function apply(board, player, action) {
+        if (!isBoard(board) || (player !== 1 && player !== 2) || winner(board) !== 0 ||
+            !action || typeof action !== 'object' || !Number.isInteger(action.cell) ||
+            action.cell < 0 || action.cell >= SIZE * SIZE || board[action.cell] !== 0)
+            return null;
+        const next = board.slice();
+        next[action.cell] = player;
+        return next;
+    }
+    GomokuCore.apply = apply;
+    GomokuCore.rules = {
+        id: 'gomoku',
+        initialState: () => Array(SIZE * SIZE).fill(0),
+        isValidState: isBoard,
+        apply,
+        view: board => isBoard(board) ? {
+            board: board.slice(),
+            legalCells: board.map((cell, index) => cell === 0 ? index : -1).filter(index => index >= 0),
+            winner: winner(board)
+        } : null
+    };
+})(GomokuCore || (GomokuCore = {}));
 
-if (typeof globalThis !== "undefined") { globalThis.ConnectFourCore = ConnectFourCore; globalThis.ClassicCore = ClassicCore; }
+if (typeof globalThis !== "undefined") { globalThis.ConnectFourCore = ConnectFourCore; globalThis.ClassicCore = ClassicCore; globalThis.GomokuCore = GomokuCore; }
 if (typeof module !== "undefined") module.exports = ConnectFourCore;
