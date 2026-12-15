@@ -6,13 +6,13 @@ Recorded with npm run benchmark on Node v24.24.0, Linux x64. Values are p50 and 
 
 | Game | p50 | p95 |
 | --- | ---: | ---: |
-| Classic | 7.27 ms | 10.16 ms |
-| Ultimate | 19.66 ms | 51.12 ms |
-| Connect Four | 7.14 ms | 7.73 ms |
-| Chess | 20.65 ms | 23.07 ms |
-| Checkers | 4.47 ms | 7.38 ms |
-| Reversi | 0.28 ms | 0.61 ms |
-| Golf | 0.26 ms | 0.56 ms |
-| Snake seeded decisions | 0.0211 ms | 0.0230 ms |
+| Classic | 6.45 ms | 8.15 ms |
+| Ultimate | 19.72 ms | 23.83 ms |
+| Connect Four | 7.53 ms | 8.05 ms |
+| Chess | 21.20 ms | 29.08 ms |
+| Checkers | 4.48 ms | 5.49 ms |
+| Reversi | 0.29 ms | 0.52 ms |
+| Golf | 0.25 ms | 0.64 ms |
+| Snake seeded decisions | 0.0209 ms | 0.0286 ms |
 
-This run establishes a local reference after the typed Connect Four, Classic Tic-Tac-Toe, Gomoku and Reversi adapters. It is not a before/after speed claim. Software WebGL confirms rendering functionality only. Hardware GPU, mobile memory and network measurements remain open.
+This run establishes a local reference after the typed Connect Four, Classic Tic-Tac-Toe, Gomoku, Reversi and Ultimate Tic-Tac-Toe adapters. It is not a before/after speed claim. Software WebGL confirms rendering functionality only. Hardware GPU, mobile memory and network measurements remain open.
