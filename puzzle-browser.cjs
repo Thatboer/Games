@@ -52,6 +52,10 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
    await p.waitForFunction(()=>state?.id==='connect'&&state.rev>=2&&document.getElementById('game').dataset.botWorker==='applied',{},{timeout:15000});
    await p.evaluate(()=>{startLocal('classic','solo');document.getElementById('difficulty').value='hard';action({b:0,i:4})});
    await p.waitForFunction(()=>state?.id==='classic'&&state.rev>=2&&document.getElementById('game').dataset.botWorker==='applied',{},{timeout:15000});
+   await p.evaluate(()=>{startLocal('gomoku','solo');document.getElementById('difficulty').value='hard';action({i:112})});
+   await p.waitForFunction(()=>state?.id==='gomoku'&&state.rev>=2&&document.getElementById('game').dataset.botWorker==='applied',{},{timeout:15000});
+   await p.evaluate(()=>{startLocal('reversi','solo');document.getElementById('difficulty').value='hard';action({i:19})});
+   await p.waitForFunction(()=>state?.id==='reversi'&&state.rev>=2&&document.getElementById('game').dataset.botWorker==='applied',{},{timeout:15000});
    await p.evaluate(()=>{startLocal('connect','solo');document.getElementById('difficulty').value='hard';action({i:3});chooseSoloBot(state,'hard');startLocal('classic','local')});
    await p.waitForTimeout(250);assert.equal(await p.evaluate(()=>state.rev),0);
    console.log('Solo AI worker and cancellation passed')
