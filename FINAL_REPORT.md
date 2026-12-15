@@ -527,3 +527,10 @@ Baseline dependency audit 49046100529 found 0 development vulnerabilities and 2 
 - Physics selection: Planck.js MIT is preferred over copying GPL-3.0 Tailuge code. Planck.js has NOT yet been installed or integrated.
 - Remaining: integrate Planck.js physics and pocket geometry; validated shot inputs; legal cue-ball placement UI; mobile/desktop aiming and power; host-authoritative state packets, revision checks and reconnection; complete 8-ball edge cases and UI; full end-to-end browser/multiplayer tests.
 - No production database change or main-branch merge. This is **not** a playable multiplayer 8-ball release.
+
+### Follow-up pool foundation commits (2026-12-15)
+
+- Added `pool-physics.js`: injectable Planck.js world, fixed 120 Hz simulation, six pockets, rack and contact observations. Planck.js is not installed or loaded yet; real-engine physics validation remains blocked.
+- Added `pool-room.js`: host-side action reducer, seat checks, monotonic intent sequence, placement checks, shot adjudication and snapshot serialization. It is not connected to PeerJS transport.
+- Added three host reducer tests in `pool-room.test.cjs`, registered in the standard test script (nine new pool tests total).
+- No end-to-end browser tests or verified full multiplayer games. Existing solo pool is unchanged. CI status must be checked for the latest commit.
