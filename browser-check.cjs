@@ -89,11 +89,13 @@ if([320,390,844,1440].includes(viewport.width)){
   ['victory','victory-comet','Comet victory']
  ]:[];
  await page.evaluate(extraCosmetics=>{
-  let coins=100,daily=true,theme='violet',owned=false,avatar='springbok',equipped={},presence=false,partyInvites=false;
+  let coins=100,daily=true,theme='violet',owned=false,avatar='springbok',equipped={},presence=false,partyInvites=false,friendsData=[];
+  window.testSocialCalls=[];window.testSetFriends=rows=>{friendsData=rows};
   const items=()=>[{id:'violet',kind:'theme',name:'Electric Violet',price:0,owned:true},{id:'ocean',kind:'theme',name:'Ocean Blue',price:100,owned},{id:'springbok',kind:'avatar',name:'Springbok',price:0,owned:true},{id:'card-default',kind:'card',name:'Standard cards',price:0,owned:true},{id:'card-prism',kind:'card',name:'Prism foil',price:0,owned:true},...extraCosmetics.map(([kind,id,name])=>({kind,id,name,price:0,owned:true}))];
   const shop=()=>({coins,dailyAvailable:daily,theme,avatar,equipped,items:items()});
   let current=null;
   window.arcadeSocialRequest=async(op,args={})=>{
+   window.testSocialCalls.push({op,args});
    if(op==='shop')return shop();
    if(op==='daily'){if(daily){daily=false;coins+=50}return shop()}
    if(op==='buy'){if(!owned){coins-=100;owned=true}return shop()}
@@ -103,7 +105,8 @@ if([320,390,844,1440].includes(viewport.width)){
     if(window.testDeferPrivacy)await new Promise(resolve=>window.testReleasePrivacy=resolve);
     presence=args.presence;partyInvites=args.partyInvites;return {ok:true}
    }
-   if(op==='history'||op==='friends'||op==='leaderboard'||op==='blocked'||op==='party_inbox')return [];
+   if(op==='friends')return friendsData;
+   if(op==='history'||op==='leaderboard'||op==='blocked'||op==='party_inbox')return [];
    if(op==='status')return {match:current};
    if(op==='queue'){current={id:'mock-match',game:'classic',board:Array(9).fill(0),winner:0,turn:1,seat:1,rev:0,rated:true,delta:0,opponent:'Player-Example'};return {match:current}}
    if(op==='move'){current.board[args.index]=1;current.turn=2;current.rev++;return {match:current}}
@@ -160,6 +163,14 @@ if([320,390,844,1440].includes(viewport.width)){
   assert.equal(await page.getByText('Privacy saved.',{exact:true}).count(),0);
  }
  await page.locator('[data-social-tab="friends"]').click();await page.getByText('No friends added yet.',{exact:true}).waitFor();await page.getByText('No pending invitations.',{exact:true}).waitFor();await page.getByText('No blocked accounts.',{exact:true}).waitFor();
+ if(viewport.width===1440){
+  await page.evaluate(()=>window.testSetFriends([{id:'friend-a',alias:'Avery',recentlyActive:true,acceptsParty:true},{id:'friend-b',alias:'Berto',recentlyActive:false,acceptsParty:false}]));
+  await page.evaluate(()=>window.arcadeInviteFriends('K7M2QX'));
+  const entries=page.locator('.social-friend-entries > *');await page.getByRole('button',{name:'Invite to party',exact:true}).waitFor();assert.equal(await entries.count(),2);
+  await page.getByLabel('Filter your friends').fill('bert');assert.equal(await entries.evaluateAll(items=>items.filter(item=>!item.hidden).length),1);assert.equal(await entries.nth(0).isVisible(),false);assert.equal(await entries.nth(1).isVisible(),true);
+  await page.getByLabel('Filter your friends').fill('');await page.getByRole('button',{name:'Invite to party',exact:true}).click();await page.getByText('Private party invitation sent.',{exact:true}).waitFor();
+  assert.ok(await page.evaluate(()=>window.testSocialCalls.some(call=>call.op==='party_send'&&call.args.code==='K7M2QX')),'saved-friend party invite carries the active room code');
+ }
  await page.locator('[data-social-tab="ranked"]').click();await page.getByRole('combobox',{name:'Match mode'}).selectOption('casual');await page.getByRole('button',{name:'Find match',exact:true}).click();
  await page.getByRole('button',{name:'Square 1',exact:true}).click();
  await page.waitForFunction(()=>document.querySelector('.rank-square')?.dataset.player==='1');
