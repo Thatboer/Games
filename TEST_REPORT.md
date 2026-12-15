@@ -4,8 +4,8 @@
 
 | Check | Result | Limits |
 | --- | --- | --- |
-| npm run typecheck | Passed, strict TypeScript | Covers src/core/connect-four.ts only |
-| npm test | Passed, 169 tests, 0 failures | Includes nine Connect Four tests and 100 randomized game simulations |
+| npm run typecheck | Passed, strict TypeScript | Covers shared contracts and src/core/connect-four.ts |
+| npm test | Passed, 171 tests, 0 failures | Includes ten focused Connect Four tests and 100 randomized game simulations |
 | npm run test:browser | Passed | Chromium software WebGL. Six-tab party transport and account RPCs are mocked |
 | node browser-check.cjs | Passed with explicit typed Connect Four browser-adapter assertion | Responsive launches at 1440, 390, 320, 430, 844, 912, 1366 and 1920 pixels. Account actions are mocked |
 | npm audit --audit-level=low | Passed, zero vulnerabilities | Locked npm graph only |
