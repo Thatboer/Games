@@ -134,3 +134,30 @@ test('two-player pool passes on misses, scores pots, and gives the winner the ne
  assert.deepEqual(rack.score,[0,8]);
  assert.equal(P.sportNew('pool',{versus:true,starter:rack.winner}).turn,1);
 });
+
+test('8-ball awards a legal finish, loses on an early 8, and enforces ball-in-hand',()=>{
+ function pot(s,n,first){
+  assert.ok(P.sportStrike(s,0,.1));
+  s.balls[0].vx=s.balls[0].vy=0;
+  s.firstHit=first;
+  Object.assign(s.balls.find(b=>b.n===n),{x:16,y:16});
+  P.sportStep(s);
+ }
+ const early=P.sportNew('pool',{eight:true});
+ pot(early,8,8);
+ assert.equal(early.winner,1);
+ const legal=P.sportNew('pool',{eight:true,starter:1});
+ legal.groups=['stripes','solids'];
+ legal.balls.filter(b=>b.n>=1&&b.n<=7).forEach(b=>b.down=true);
+ pot(legal,8,8);
+ assert.equal(legal.winner,1);
+ const foul=P.sportNew('pool',{eight:true});
+ assert.ok(P.sportStrike(foul,0,.1));
+ Object.assign(foul.balls[0],{x:16,y:16,vx:0,vy:0});
+ P.sportStep(foul);
+ assert.equal(foul.turn,1);
+ assert.equal(P.sportStrike(foul,0,.1),false);
+ assert.equal(P.poolPlace(foul,16,16),false);
+ assert.equal(P.poolPlace(foul,145,160),true);
+ assert.equal(P.sportStrike(foul,0,.1),true);
+});
