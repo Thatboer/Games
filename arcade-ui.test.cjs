@@ -10,23 +10,42 @@ const harness="let nodes=new Map(),interval,now=0;class Node{constructor(tag='di
 const scenarios="\nconst check=(v,m)=>{if(!v)throw Error(m)};\nlet results=[];\nfor(const k of Object.keys(names)){startLocal(k,'solo');check(shown&&shown.id===k,'solo initialization '+k);if(k==='battleship'){check(state.ready[1]&&!state.ready[0]&&shown.placements[1]===null,'solo fleet');const destroyer=state.placements[0][3];check(shipArt({...destroyer,dir:'v'}).includes('rotate(90)'),'vertical SVG');check(shipArt({...destroyer,dir:'h'}).includes('<svg'),'horizontal SVG');action({type:'shuffle'},1);action({type:'ready'},1);check(state.phase==='battle','solo phase');action({type:'fire',i:0},1);now+=1000;interval();check(state.shots[1].filter(Boolean).length===1,'bot attacks')}\nelse if(k==='draw'){now+=1000;interval();check(state.strokes.length===1&&shown.word===null,'draw view');action({type:'guess',text:state.word},1);check(state.winner===1,'guess')}\nelse if(k==='reaction'){action({type:'start'});state.goAt=Date.now()-1500;now+=1000;interval();now+=1000;interval();check(state.winner===2,'reaction bot')}\nelse if(k==='pong'||k==='snake'){action({type:'start'},1);now+=1000;interval();check(state.rev>=3,'realtime '+k)}\nelse if(k==='uno'){check(state.players===2&&shown.hands[1]===null,'private card hand');state.turn=2;sync();now+=1000;interval();check(state.rev>=1,'card bot responds')}\nelse{let m=k==='golf'?{angle:0,power:100}:Bots.moves(state)[0];action(m);now+=1000;interval();check(state.rev>=2,'bot response '+k)}results.push(k)}\nstartLocal('battleship','local');check(battleViewPlayer===1&&shown.placements[1]===null,'local privacy P1');action({type:'ready'},1);check(battlePass&&battleViewPlayer===2,'handoff P2');check(shown.placements[0]===null,'P1 concealed');battlePass=false;render();action({type:'ready'},2);check(battlePass&&battleViewPlayer===1&&state.phase==='battle','handoff P1');battlePass=false;render();action({type:'fire',i:0},1);check(battlePass&&battleViewPlayer===2,'shot handoff');check(shown.placements[0]===null,'battle privacy');\nreturn {games:results,localHandoff:'passed',shipGeometry:'passed'};";
 test('all fifteen solo UI paths, ship geometry and local fleet privacy',()=>new Function('ids','Chess',harness+source+scenarios)(ids,Chess));
 
-test('short room codes use the unambiguous alphabet and retain legacy invites',()=>new Function('ids','Chess',harness+source+`
-crypto.getRandomValues=a=>{for(let i=0;i<a.length;i++)a[i]=[0,7,8,22,23,31][i];return a};
+test('room codes use a longer secure duel code and retain legacy invites',()=>new Function('ids','Chess',harness+source+`
+crypto.getRandomValues=a=>{for(let i=0;i<a.length;i++)a[i]=[0,7,8,22,23,31][i%6];return a};
 const check=(condition,message)=>{if(!condition)throw Error(message)};
-const sampleCode=generateRoomCode();check(sampleCode.length===6&&/^[A-HJ-NP-Z2-9]{6}$/.test(sampleCode),'six character alphabet');
+const sampleCode=generateRoomCode();check(sampleCode.length===12&&/^[A-HJ-NP-Z2-9]{12}$/.test(sampleCode),'12 character duel code');
 check(new Set(roomAlphabet).size===32,'uniform alphabet');
 check(normalizeRoomCode('  k7m2qx  ')==='K7M2QX','case insensitive');
+check(normalizeRoomCode('K7M2QXK7M2QX')==='K7M2QXK7M2QX','12 character code');
 check(normalizeRoomCode('0123456789abcdef')==='0123456789ABCDEF','legacy code');
-for(const bad of ['','ABCDE','ABCDEF7','I0O1AB','AB-CDE','<script>'])check(normalizeRoomCode(bad)==='','invalid '+bad);
+for(const bad of ['','ABCDE','ABCDEF7','I0O1AB','AB-CDE','K7M2QXK7M2Q','<script>'])check(normalizeRoomCode(bad)==='','invalid '+bad);
 let peers=[];class Peer{constructor(id){this.id=id;this.handlers={};peers.push(this)}on(event,fn){this.handlers[event]=fn}destroy(){this.destroyed=true}connect(id){this.target=id;return {on(){}}}}
 window.Peer=Peer;
 online();check(room===sampleCode&&peers[0].id==='thatboer-arcade-'+sampleCode.toLowerCase(),'host code');
 const first=peers[0];crypto.getRandomValues=a=>a.fill(31);first.handlers.error({type:'unavailable-id'});
-check(first.destroyed&&room==='999999'&&peers.length===2,'collision retry');
+check(first.destroyed&&room==='999999999999'&&peers.length===2,'collision retry');
 first.handlers.open();check(peers.length===2,'stale callback ignored');
 peers[1].handlers.open();check(state&&role==='host','room opened');
 home();nodes.get('code').value='k7m2qx';nodes.get('join').onclick();peers.at(-1).handlers.open();check(peers.at(-1).target==='thatboer-arcade-k7m2qx','join short code');
 home();nodes.get('code').value='0123456789abcdef';nodes.get('join').onclick();peers.at(-1).handlers.open();check(peers.at(-1).target==='thatboer-arcade-0123456789abcdef','legacy join');
+`)(ids,Chess));
+
+test('duel connections time out cleanly and clear the deadline after opening',()=>new Function('ids','Chess',harness+source+`
+const check=(condition,message)=>{if(!condition)throw Error(message)};
+const nativeSetTimeout=globalThis.setTimeout,nativeClearTimeout=globalThis.clearTimeout;
+let callback=null,delay=0,cleared=false;
+globalThis.setTimeout=(fn,ms)=>{callback=fn;delay=ms;return 47};
+globalThis.clearTimeout=id=>{if(id===47)cleared=true};
+try{
+ startLocal('classic','local');role='guest';let events={},closed=false;
+ const wire={on(event,fn){events[event]=fn},close(){closed=true;events.close?.()}};
+ bind(wire,gen);check(delay===15000,'connection deadline');callback();
+ check(closed&&conn===null,'stalled connection closed');
+ check(nodes.get('message').textContent.includes('timed out'),'timeout explained to player');
+ startLocal('classic','local');role='guest';events={};cleared=false;
+ const openedWire={on(event,fn){events[event]=fn},close(){}};
+ bind(openedWire,gen);events.open();check(cleared&&duelConnectTimer===null,'deadline cleared after opening');
+}finally{globalThis.setTimeout=nativeSetTimeout;globalThis.clearTimeout=nativeClearTimeout}
 `)(ids,Chess));
 
 test('round-end rematch works across all games and preserves session score; guest requests are round-scoped',()=>new Function('ids','Chess',harness+source+`
