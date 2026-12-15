@@ -48,6 +48,19 @@ try{
 }finally{globalThis.setTimeout=nativeSetTimeout;globalThis.clearTimeout=nativeClearTimeout}
 `)(ids,Chess));
 
+test('solo hidden-information bots receive only their own player view',()=>new Function('ids','Chess',harness+source+`
+const check=(condition,message)=>{if(!condition)throw Error(message)};
+const original= Bots.turn,received=[];
+Bots.turn=(view,level)=>{received.push(view);return original(view,level)};
+try{
+ startLocal('uno','solo');state.turn=2;botAt=0;now+=1000;tickGame();
+ check(received[0]?.id==='uno'&&received[0].hands[0]===null&&Array.isArray(received[0].hands[1]),'UNO bot sees only its own hand');
+ startLocal('battleship','solo');A.apply(state,1,{type:'shuffle'});A.apply(state,1,{type:'ready'});state.turn=2;botAt=0;now+=1000;tickGame();
+ const fleetView=received.find(view=>view.id==='battleship');
+ check(fleetView&&fleetView.placements[0]===null&&Array.isArray(fleetView.placements[1]),'Battleship bot cannot see the human fleet');
+}finally{Bots.turn=original}
+`)(ids,Chess));
+
 test('round-end rematch works across all games and preserves session score; guest requests are round-scoped',()=>new Function('ids','Chess',harness+source+`
 const verify=(v,m)=>{if(!v)throw Error(m)};
 for(const k of Object.keys(names)){startLocal(k,'local');verify(nodes.get('roundActions').hidden,'hidden during '+k);state.winner=1;sync();verify(!nodes.get('roundActions').hidden,'shown after '+k);const previousRound=state.round;nodes.get('playAgain').onclick();verify(state.id===k&&!state.winner&&state.round!==previousRound,'fresh '+k);verify(session[0]===1&&nodes.get('roundActions').hidden,'score retained '+k)}
