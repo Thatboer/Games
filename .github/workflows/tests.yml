@@ -106,3 +106,16 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f arcade-social-upgrade-4.sql
           psql -X -v ON_ERROR_STOP=1 -f sql-ci-assertions.sql
           bash sql-ci-concurrency.sh
+
+  production:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node production-check.cjs
