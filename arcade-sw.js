@@ -1,6 +1,6 @@
 /* Public application shell only. Never cache account, RPC, invitation or multiplayer responses. */
 'use strict';
-const VERSION='4.0.2';
+const VERSION='4.0.3';
 const BASE=new URL('./',self.location.href);
 const PREFIX='boer-arcade-public-'+encodeURIComponent(BASE.pathname)+'-';
 const CACHE=PREFIX+VERSION;
@@ -52,6 +52,17 @@ self.addEventListener('fetch',event=>{
  if(request.mode==='navigate'){
   // Query strings may contain OAuth state, codes or invitations. Never cache them.
   if(url.search||url.hash||!(url.href===ROOT||url.href===HOME||url.href===new URL(POOL[0],BASE).href))return;
+  if(url.href===new URL(POOL[0],BASE).href){
+   // Keep direct pool visits current without disrupting other arcade games.
+   event.respondWith(caches.open(CACHE).then(async cache=>{
+    try{
+     const response=await fetch(request,{cache:'reload'});
+     if(!response.ok)throw Error('Pool page unavailable');
+     try{await cache.put(url.href,response.clone())}catch{}
+     return response;
+    }catch(error){const cached=await cache.match(url.href);if(cached)return cached;throw error}
+   }));return
+  }
   event.respondWith(caches.open(CACHE).then(async cache=>await cache.match(url.href===ROOT?HOME:url.href)||fetch(request)));return
  }
  if(!publicURL(url))return;
