@@ -5,7 +5,7 @@ on:
     paths: ['boer-pool.zip', '.github/workflows/pool-preview-build.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -42,9 +42,45 @@ jobs:
           test -f dist/index.html
           mkdir -p "$GITHUB_WORKSPACE/pool-preview"
           cp -a dist/. "$GITHUB_WORKSPACE/pool-preview/"
+      - name: Integrate pool into arcade
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("index.html")
+          s=p.read_text()
+          marker='<!-- boer-pool-launcher -->'
+          if marker not in s:
+              script="""<!-- boer-pool-launcher -->
+          <script>
+          document.addEventListener('click', function(e) {
+            if (e.target.closest('[data-open-puzzle="pool"]')) {
+              e.preventDefault(); e.stopImmediatePropagation();
+              location.href = './pool-preview/index.html';
+            }
+          }, true);
+          </script>
+          """
+              s=s.replace('</head>',script+'</head>',1)
+              p.write_text(s)
+          p=Path("pool-preview/index.html")
+          s=p.read_text()
+          s=s.replace('</body>', '<a href="../index.html" style="position:fixed;top:8px;left:8px;z-index:9999;background:#8F00FF;color:white;padding:8px 12px;border-radius:8px;text-decoration:none;font:14px sans-serif">Back to Arcade</a></body>')
+          p.write_text(s)
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: pool-preview
           path: pool-preview/
       - name: Arcade regression tests
         run: npm ci && npm test
+      - name: Commit verified integration to development branch
+        if: github.ref == 'refs/heads/arcade-3d'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git add -f pool-preview/
+          if ! git diff --cached --quiet; then
+            git commit -m "Integrate verified Boer Pool build into arcade"
+            git push origin HEAD:arcade-3d
+          fi
