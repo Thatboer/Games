@@ -22,13 +22,11 @@ const url='https://thatboer.github.io/Games/';
   await canvas.waitFor();await page.waitForTimeout(1200);
   const box=await canvas.boundingBox();
   assert(box.width<=width+1);
-  const menu=await canvas.screenshot();
-  const input=width===1440?page.mouse.click.bind(page.mouse):page.touchscreen.tap.bind(page.touchscreen);
-  await input(box.x+box.width/2,box.y+box.height*330/720);
-  await page.waitForTimeout(600);
+  await page.locator('#game[data-state=aiming]').waitFor();
   const table=await canvas.screenshot();
-  assert.notDeepEqual(table,menu);
-  await page.keyboard.press('Space');await page.waitForTimeout(450);
+  if(width===1440){await page.keyboard.press('ArrowUp');await page.keyboard.press('Space')}
+  else await page.touchscreen.tap(box.x+box.width*53/1280,box.y+box.height*470/720);
+  await page.locator('#game[data-shots="1"]').waitFor();await page.waitForTimeout(450);
   assert.notDeepEqual(await canvas.screenshot(),table);
   await page.getByText('Back to Arcade').click();
   await page.locator('.tile-frame[data-game=classic] .tile').click();

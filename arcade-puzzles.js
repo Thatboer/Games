@@ -292,7 +292,10 @@ const btn=(label,fn,cls='btn')=>{const b=make('button',cls,label);b.type='button
 const getBest=()=>{try{const n=Number(localStorage.getItem('boer.arcade.puzzle.2048.best'));return Number.isSafeInteger(n)&&n>=0?n:0}catch{return 0}};
 function newPuzzle(){stopSport();selected=0;matchTile=null;draft='';state=E.sportIds.includes(kind)?E.sportNew(kind):kind==='tiles'?E.tileNew():kind==='sudoku'?E.sudokuNew(level):kind==='mahjong'?E.mahjongNew():kind==='domino'?E.dominoNew():kind==='ludo'?E.ludoNew():kind==='backgammon'?E.backNew():kind==='bowling'?E.bowlingNew():E.wordNew();best=getBest();render()}
 function open(id){
- if(id==='pool'){location.assign('./pool-preview/index.html');return}
+ if(id==='pool'){
+  const level=document.getElementById('homeDifficulty')?.value||'medium';
+  try{sessionStorage.setItem('boerPoolMode',document.getElementById('playMode')?.value==='local'?'local':level==='expert'?'hard':level)}catch{}
+  location.assign('./pool-preview/index.html');return}
  if(!Object.hasOwn(names,id))return;
  home();screen='puzzle';$p('home').hidden=true;$p('game').hidden=true;panel.hidden=false;kind=id;
  $p('puzzleName').textContent=names[id];$p('puzzleSelect').value=id;$p('puzzleRules').textContent=rules[id];newPuzzle();window.scrollTo({top:0,behavior:'instant'});$p('puzzleName').focus()

@@ -54,12 +54,15 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
    await p.waitForTimeout(700);
    const box=await canvas.boundingBox();
    const frame=()=>canvas.screenshot({animations:'allow'});
-   const menu=await frame();
-   await p.mouse.click(box.x+box.width/2,box.y+box.height*(entry==='card'?410:330)/720);
-   await p.waitForTimeout(500);
-   const table=await frame();assert.notDeepEqual(table,menu,'Pool menu starts a game');
+   await p.locator('#game[data-state=aiming]').waitFor();
+   await p.locator('#settings').click();
+   await p.locator('#opponent').selectOption(entry==='card'?'local':'hard');
+   await p.locator('#start').click();
+   await p.locator('#game[data-state=aiming]').waitFor();
+   await p.getByText(entry==='card'?'Two players':'AI · Hard',{exact:true}).waitFor();
+   const table=await frame();
    await p.keyboard.down('ArrowUp');await p.waitForTimeout(450);await p.keyboard.up('ArrowUp');await p.keyboard.press('Space');
-   await p.waitForTimeout(400);assert.notDeepEqual(await frame(),table,'Pool responds to shot');
+   await p.locator('#game[data-shots="1"]').waitFor();await p.waitForTimeout(400);assert.notDeepEqual(await frame(),table,'Pool responds to shot');
    await p.getByText('Back to Arcade').click();await p.waitForURL('**/index.html');
   }
   await p.locator('[data-open-puzzle=tiles]').click();
