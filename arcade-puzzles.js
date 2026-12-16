@@ -295,7 +295,7 @@ function open(id){
  if(id==='pool'){
   const level=document.getElementById('homeDifficulty')?.value||'medium';
   try{sessionStorage.setItem('boerPoolMode',document.getElementById('playMode')?.value==='local'?'local':level==='expert'?'hard':level)}catch{}
-  location.assign('./pool-preview/index.html');return}
+  location.assign('./pool/index.html');return}
  if(!Object.hasOwn(names,id))return;
  home();screen='puzzle';$p('home').hidden=true;$p('game').hidden=true;panel.hidden=false;kind=id;
  $p('puzzleName').textContent=names[id];$p('puzzleSelect').value=id;$p('puzzleRules').textContent=rules[id];newPuzzle();window.scrollTo({top:0,behavior:'instant'});$p('puzzleName').focus()

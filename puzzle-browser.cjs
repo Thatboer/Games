@@ -49,7 +49,7 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   for(const entry of ['selector','card']){
    if(entry==='selector')await p.locator('#puzzleSelect').selectOption('pool');
    else await p.locator('[data-open-puzzle=pool]').click();
-   await p.waitForURL('**/pool-preview/index.html');
+   await p.waitForURL('**/pool/index.html');
    const canvas=p.locator('#game canvas');await canvas.waitFor();await check();
    await p.waitForTimeout(700);
    const box=await canvas.boundingBox();
