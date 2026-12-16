@@ -25,7 +25,20 @@ jobs:
           test -n "$pkg"
           cd "$(dirname "$pkg")"
           if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          python3 - <<'PY'
+          import pathlib,re
+          p=pathlib.Path("src/scenes/PoolScene.ts")
+          lines=p.read_text().splitlines(keepends=True)
+          print("Original:",lines[411])
+          line=lines[411]
+          # Convert the coordinate array to Phaser vectors at the failing call.
+          m=re.search(r'(\.(?:strokePoints|fillPoints)\()(\w+)',line)
+          if not m: raise SystemExit("Unexpected call: "+line)
+          lines[411]=line[:m.start(2)]+m.group(2)+".map(p => new Phaser.Math.Vector2(p.x, p.y))"+line[m.end(2):]
+          p.write_text("".join(lines))
+          PY
           npm run build -- --base=./
+          npm test --if-present
           test -f dist/index.html
           mkdir -p "$GITHUB_WORKSPACE/pool-preview"
           cp -a dist/. "$GITHUB_WORKSPACE/pool-preview/"
