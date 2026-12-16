@@ -54,7 +54,7 @@ if(viewport.width===390){
  assert.equal(await page.evaluate(()=>scrollY),0);
  await page.emulateMedia({reducedMotion:'no-preference'});
 }
-await noOverflow('home');assert.ok(await page.evaluate(()=>{const a=document.querySelector('.featured-copy').getBoundingClientRect(),b=document.querySelector('#featuredArt').getBoundingClientRect();return a.right<=b.left+2||a.bottom<=b.top+2||b.bottom<=a.top+2}),'featured art does not overlap its copy');assert.ok(await page.evaluate(()=>{const f=document.getElementById('filters').getBoundingClientRect();return [...document.querySelectorAll('#filters button')].every(e=>{const b=e.getBoundingClientRect();return b.left>=f.left-1&&b.right<=f.right+1&&b.bottom<=f.bottom+1})}),'all filter buttons fit');assert.equal(await page.locator('#catalog .tile-art svg').count(),15);assert.ok(await page.evaluate(()=>{const ids=[...document.querySelectorAll('svg [id]')].map(e=>e.id);return ids.length>=15&&new Set(ids).size===ids.length}),'unique SVG gradient/pattern IDs');assert.equal(await page.locator('#catalog .tile-modes').count(),15);assert.equal(await page.locator('#careerPlayed').textContent(),'0');assert.equal(await page.locator('#careerWinRate').textContent(),'N/A');assert.equal(await page.title(),'Boer Arcade');assert.equal(await page.locator('.boer-intro h1').textContent(),'Boer Arcade');await page.waitForFunction(()=>{const img=document.querySelector('.boer-hero-mark');return img.complete&&img.naturalWidth>0});assert.equal(await page.locator('.brand .boer-mark').count(),1);await page.waitForFunction(()=>{const img=document.querySelector('.brand .boer-mark');return img.complete&&img.naturalWidth>0});assert.equal(await page.locator('link[rel=icon]').getAttribute('href'),'boer-logo.svg?v=2');await page.locator('#code').fill('BAD');await page.locator('#join').click();assert.match(await page.locator('#homeMessage').textContent(),/6-character/);await page.locator('#code').fill('');await page.locator('#accountButton').click();await page.locator('#accountDialog[open]').waitFor();assert.ok(await page.locator('#emailLogin').isDisabled());await page.waitForFunction(()=>document.getElementById('accountNotice').textContent.includes('unavailable'));assert.equal(await page.locator('#accountForm').isVisible(),false);assert.ok(await page.locator('#googleLogin').isDisabled());await page.getByRole('button',{name:'Continue as guest',exact:true}).click();assert.equal(await page.locator('#accountDialog[open]').count(),0);
+await noOverflow('home');assert.ok(await page.evaluate(()=>{const a=document.querySelector('.featured-copy').getBoundingClientRect(),b=document.querySelector('#featuredArt').getBoundingClientRect();return a.right<=b.left+2||a.bottom<=b.top+2||b.bottom<=a.top+2}),'featured art does not overlap its copy');assert.ok(await page.evaluate(()=>{const f=document.getElementById('filters').getBoundingClientRect();return [...document.querySelectorAll('#filters button')].every(e=>{const b=e.getBoundingClientRect();return b.left>=f.left-1&&b.right<=f.right+1&&b.bottom<=f.bottom+1})}),'all filter buttons fit');assert.equal(await page.locator('#catalog .tile-art svg').count(),15);assert.ok(await page.evaluate(()=>{const ids=[...document.querySelectorAll('svg [id]')].map(e=>e.id);return ids.length>=15&&new Set(ids).size===ids.length}),'unique SVG gradient/pattern IDs');assert.equal(await page.locator('#catalog .tile-modes').count(),15);assert.equal(await page.locator('#careerPlayed').textContent(),'0');assert.equal(await page.locator('#careerWinRate').textContent(),'N/A');assert.equal(await page.title(),'Boer Arcade 4.0');assert.equal(await page.locator('.boer-intro h1').textContent(),'Boer Arcade');await page.waitForFunction(()=>{const img=document.querySelector('.boer-hero-mark');return img.complete&&img.naturalWidth>0});assert.equal(await page.locator('.brand .boer-mark').count(),1);await page.waitForFunction(()=>{const img=document.querySelector('.brand .boer-mark');return img.complete&&img.naturalWidth>0});assert.equal(await page.locator('link[rel=icon]').getAttribute('href'),'boer-logo.svg?v=2');await page.locator('#code').fill('BAD');await page.locator('#join').click();assert.match(await page.locator('#homeMessage').textContent(),/6-character/);await page.locator('#code').fill('');await page.locator('#accountButton').click();await page.locator('#accountDialog[open]').waitFor();assert.ok(await page.locator('#emailLogin').isDisabled());await page.waitForFunction(()=>document.getElementById('accountNotice').textContent.includes('unavailable'));assert.equal(await page.locator('#accountForm').isVisible(),false);assert.ok(await page.locator('#googleLogin').isDisabled());await page.getByRole('button',{name:'Continue as guest',exact:true}).click();assert.equal(await page.locator('#accountDialog[open]').count(),0);
 await page.unroute('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm');
 await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm',r=>r.fulfill({contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:"export function createClient(){return {auth:{onAuthStateChange(){},getSession:async()=>({data:{session:null}}),signInWithOAuth:async options=>{window.testOAuth=options;return {error:null}}}}}"}));
 await page.route('**/auth/v1/settings',r=>r.fulfill({contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'apikey'},body:JSON.stringify({external:{google:true,github:true}})}));
@@ -78,46 +78,128 @@ if([320,390,844,1440].includes(viewport.width)){
  await page.locator('#socialDialog[open]').waitFor();
  assert.ok(await page.locator('#socialBody').getByRole('button',{name:'Sign in',exact:true}).isVisible());
  await page.locator('#closeSocial').click();
- await page.evaluate(()=>{
-  let coins=100,daily=true,theme='violet',owned=false,avatar='springbok';
-  const items=()=>[{id:'violet',kind:'theme',name:'Electric Violet',price:0,owned:true},{id:'ocean',kind:'theme',name:'Ocean Blue',price:100,owned},{id:'springbok',kind:'avatar',name:'Springbok',price:0,owned:true}];
-  const shop=()=>({coins,dailyAvailable:daily,theme,avatar,items:items()});
+ const extraCosmetics=viewport.width===1440?[
+  ['clothing','clothing-bomber','Violet bomber'],
+  ['table','table-carbon','Carbon table'],
+  ['board','board-marble','Marble board'],
+  ['room','room-aurora','Aurora wall'],
+  ['background','background-nebula','Nebula profile'],
+  ['title','title-strategist','Strategist'],
+  ['victory','victory-comet','Comet victory']
+ ]:[];
+ await page.evaluate(extraCosmetics=>{
+  let coins=100,daily=true,theme='violet',owned=false,avatar='springbok',equipped={},presence=false,partyInvites=false;
+  const items=()=>[{id:'violet',kind:'theme',name:'Electric Violet',price:0,owned:true},{id:'ocean',kind:'theme',name:'Ocean Blue',price:100,owned},{id:'springbok',kind:'avatar',name:'Springbok',price:0,owned:true},{id:'card-default',kind:'card',name:'Standard cards',price:0,owned:true},{id:'card-prism',kind:'card',name:'Prism foil',price:0,owned:true},...extraCosmetics.map(([kind,id,name])=>({kind,id,name,price:0,owned:true}))];
+  const shop=()=>({coins,dailyAvailable:daily,theme,avatar,equipped,items:items()});
   let current=null;
   window.arcadeSocialRequest=async(op,args={})=>{
    if(op==='shop')return shop();
    if(op==='daily'){if(daily){daily=false;coins+=50}return shop()}
    if(op==='buy'){if(!owned){coins-=100;owned=true}return shop()}
-   if(op==='equip'){if(owned&&args.item==='ocean')theme='ocean';return shop()}
-   if(op==='profile')return {alias:'Player-Test',coins,theme,avatar,leaderboard:false,ratings:[]};
-   if(op==='history'||op==='friends'||op==='leaderboard')return [];
+   if(op==='equip'){if(owned&&args.item==='ocean')theme='ocean';const cosmetic=items().find(item=>item.id===args.item&&item.owned);if(cosmetic&&cosmetic.kind!=='theme'&&cosmetic.kind!=='avatar')equipped[cosmetic.kind]=cosmetic.id;return shop()}
+   if(op==='profile'){window.testProfileReads=(window.testProfileReads||0)+1;return {alias:'Player-Test',coins,theme,avatar,equipped,presence,partyInvites,leaderboard:false,ratings:[]}}
+   if(op==='social_privacy'){
+    if(window.testDeferPrivacy)await new Promise(resolve=>window.testReleasePrivacy=resolve);
+    presence=args.presence;partyInvites=args.partyInvites;return {ok:true}
+   }
+   if(op==='history'||op==='friends'||op==='leaderboard'||op==='blocked'||op==='party_inbox')return [];
    if(op==='status')return {match:current};
    if(op==='queue'){current={id:'mock-match',game:'classic',board:Array(9).fill(0),winner:0,turn:1,seat:1,rev:0,rated:true,delta:0,opponent:'Player-Example'};return {match:current}}
    if(op==='move'){current.board[args.index]=1;current.turn=2;current.rev++;return {match:current}}
    return {ok:true}
   };
   window.arcadeSocialAccount(true)
- });
+ },extraCosmetics);
  await page.locator('[data-open-social="shop"]').click();
  await page.getByRole('button',{name:'Claim 50 free coins',exact:true}).click();
  await page.getByRole('button',{name:'Daily reward collected',exact:true}).waitFor();
  assert.ok(await page.getByRole('button',{name:'Daily reward collected',exact:true}).isDisabled());
  const ocean=page.locator('.social-item').filter({hasText:'Ocean Blue'});
+ await page.getByRole('combobox',{name:'Shop inventory filter'}).selectOption('locked');assert.ok(await ocean.isVisible());
+ await page.getByRole('combobox',{name:'Shop inventory filter'}).selectOption('owned');assert.equal(await ocean.count(),0);
+ await page.getByRole('combobox',{name:'Shop inventory filter'}).selectOption('all');assert.equal(await ocean.locator('.social-theme-preview .sample-board i').count(),9);
  await ocean.getByRole('button',{name:'Unlock',exact:true}).click();
  await ocean.getByRole('button',{name:'Equip',exact:true}).click();
  await page.waitForFunction(()=>document.documentElement.dataset.arcadeTheme==='ocean');
  assert.equal(await page.locator('#socialBalance').textContent(),'50 coins');
+ await page.locator('.social-item').filter({hasText:'Prism foil'}).getByRole('button',{name:'Equip',exact:true}).click();await page.waitForFunction(()=>document.documentElement.dataset.cosmeticCard==='card-prism');
+ for(const [kind,id] of extraCosmetics){
+  const item=page.locator('.social-item').filter({has:page.locator('.cosmetic-shop-preview[data-item="'+id+'"]')});
+  assert.equal(await item.count(),1);
+  await item.getByRole('button',{name:'Equip',exact:true}).click();
+  await page.waitForFunction(([kind,id])=>document.documentElement.getAttribute('data-cosmetic-'+kind)===id,[kind,id]);
+ }
  assert.ok(await page.locator('#socialDialog').evaluate(e=>e.scrollWidth<=e.clientWidth+1),'shop fits width');
  await page.screenshot({path:path.join(root,'browser-screenshots','shop-'+viewport.width+'.png'),animations:'disabled'});
  await page.locator('[data-social-tab="profile"]').click();await page.getByText('Player-Test',{exact:true}).waitFor();
- await page.locator('[data-social-tab="friends"]').click();await page.getByText('No friends added yet.',{exact:true}).waitFor();
- await page.locator('[data-social-tab="ranked"]').click();await page.getByRole('button',{name:'Find match',exact:true}).click();
+ if(extraCosmetics.length){
+  assert.equal(await page.locator('.cosmetic-profile-title').textContent(),'Strategist');
+  assert.match(await page.locator('.cosmetic-profile').evaluate(el=>getComputedStyle(el).backgroundImage),/radial-gradient/);
+ }
+ await page.getByText('Privacy settings',{exact:true}).waitFor();assert.equal(await page.getByLabel('Allow party invitations from friends').isChecked(),false);
+ if(viewport.width===1440){
+  const activity=page.getByLabel('Show recent activity to friends');
+  assert.equal(await activity.isChecked(),false);
+  await activity.check();
+  await page.getByRole('button',{name:'Save privacy settings',exact:true}).click();
+  await page.getByText('Privacy saved.',{exact:true}).waitFor();
+  assert.ok(await activity.isChecked());
+  await page.evaluate(()=>{window.testDeferPrivacy=true});
+  await activity.uncheck();
+  await page.getByRole('button',{name:'Save privacy settings',exact:true}).click();
+  await page.waitForFunction(()=>typeof window.testReleasePrivacy==='function');
+  await page.locator('[data-social-tab="shop"]').click();
+  const reads=await page.evaluate(async()=>{
+   const before=window.testProfileReads;
+   window.testReleasePrivacy();
+   await new Promise(resolve=>setTimeout(resolve,0));
+   return {before,after:window.testProfileReads};
+  });
+  assert.equal(reads.before,reads.after,'Leaving a tab cancels stale profile refresh');
+  assert.equal(await page.getByText('Privacy saved.',{exact:true}).count(),0);
+ }
+ await page.locator('[data-social-tab="friends"]').click();await page.getByText('No friends added yet.',{exact:true}).waitFor();await page.getByText('No pending invitations.',{exact:true}).waitFor();await page.getByText('No blocked accounts.',{exact:true}).waitFor();
+ await page.locator('[data-social-tab="ranked"]').click();await page.getByRole('combobox',{name:'Match mode'}).selectOption('casual');await page.getByRole('button',{name:'Find match',exact:true}).click();
  await page.getByRole('button',{name:'Square 1',exact:true}).click();
  await page.waitForFunction(()=>document.querySelector('.rank-square')?.dataset.player==='1');
  assert.ok(await page.getByRole('button',{name:'Square 2',exact:true}).isDisabled());
- await page.locator('#closeSocial').click();
+ if(viewport.width===1440){
+  await page.evaluate(()=>new Promise(resolve=>{
+   document.getElementById('socialDialog').addEventListener('close',()=>resolve(),{once:true});
+   document.getElementById('closeSocial').click();
+  }));
+  await page.evaluate(()=>{
+   window.arcadeSocialAccount(false);
+   window.arcadeSocialAccount(true);
+   const original=window.arcadeSocialRequest;
+   const race=window.testQueueRace={events:[],active:false,closed:false,release:null};
+   document.getElementById('socialDialog').addEventListener('close',()=>{race.closed=true},{once:true});
+   window.arcadeSocialRequest=async(op,args)=>{
+    if(op==='status')return {match:null};
+    if(op==='queue'){
+     race.events.push('queue');
+     await new Promise(resolve=>{race.release=resolve});
+     race.active=true;race.events.push('inserted');
+     return {waiting:true};
+    }
+    if(op==='cancel'){race.active=false;race.events.push('cancel');return {ok:true}}
+    return original(op,args);
+   };
+  });
+  await page.locator('[data-open-social="ranked"]').click();
+  await page.getByRole('button',{name:'Find match',exact:true}).click();
+  await page.waitForFunction(()=>window.testQueueRace.release!==null);
+  await page.locator('#closeSocial').click();
+  await page.waitForFunction(()=>window.testQueueRace.closed);
+  await page.evaluate(()=>window.testQueueRace.release());
+  await page.waitForFunction(()=>window.testQueueRace.events.length===3);
+  assert.deepEqual(await page.evaluate(()=>({events:window.testQueueRace.events,active:window.testQueueRace.active})),{events:['queue','inserted','cancel'],active:false},'closing matchmaking removes the search after an outstanding queue request');
+ }else await page.locator('#closeSocial').click();
  await page.evaluate(()=>window.arcadeSocialAccount(false));assert.equal(await page.locator('html').getAttribute('data-arcade-theme'),'violet');
+ for(const [kind] of [['card'],...extraCosmetics])assert.equal(await page.locator('html').getAttribute('data-cosmetic-'+kind),kind+'-default');
  assert.deepEqual(errors,[]);console.log('Account shop, daily, theme, private profile and ranked UI passed at '+viewport.width+'px (mock RPC).');
 }
 await context.close();
 }
 }finally{if(browser)await browser.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+
