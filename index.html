@@ -32,6 +32,15 @@
 <script defer src="arcade-auth.js?v=boer-4-auth2"></script>
 <script defer src="arcade-puzzles.js?v=5"></script>
 <script defer src="arcade-pwa.js?v=3"></script>
+<!-- boer-pool-launcher -->
+<script>
+document.addEventListener('click', function(e) {
+  if (e.target.closest('[data-open-puzzle="pool"]')) {
+    e.preventDefault(); e.stopImmediatePropagation();
+    location.href = './pool-preview/index.html';
+  }
+}, true);
+</script>
 </head>
 <body>
 <a href="#arcadeMain" class="arcade-skip">Skip to arcade content</a>
