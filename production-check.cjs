@@ -12,16 +12,22 @@ const url='https://thatboer.github.io/Games/';
   page.on('response',r=>{if(r.url().startsWith(url)&&r.status()>=400)errors.push(r.status()+' '+r.url())});
   for(let i=0;i<40;i++){
    await page.goto(url,{waitUntil:'domcontentloaded'});
-   if(await page.locator('script[src="arcade-puzzles.js?v=4.0.2"]').count())break;
+   if(await page.locator('script[src="arcade-puzzles.js?v=4.0.2"]').count()){
+    const pool=await page.request.get(url+'pool/index.html',{headers:{'Cache-Control':'no-cache'}});
+    if(pool.ok()&&(await pool.text()).includes('data-ui-revision="4.0.3"'))break;
+   }
    await page.waitForTimeout(12000);
   }
   await page.getByText('Boer Arcade 4.0',{exact:true}).waitFor();
   await page.locator('[data-open-puzzle=pool]').click();
   await page.waitForURL(url+'pool/index.html');
+  assert.equal(await page.locator('#game').getAttribute('data-ui-revision'),'4.0.3');
   const canvas=page.locator('#game canvas');
   await canvas.waitFor();await page.waitForTimeout(1200);
   const box=await canvas.boundingBox();
   assert(box.width<=width+1);
+  const header=await page.locator('header').boundingBox();
+  assert(box.y>=header.y+header.height-1,'Header must not overlap the canvas');
   await page.locator('#game[data-state=aiming]').waitFor();
   const table=await canvas.screenshot();
   if(width===1440){await page.keyboard.press('ArrowUp');await page.keyboard.press('Space')}
