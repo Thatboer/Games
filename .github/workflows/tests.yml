@@ -48,13 +48,13 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm test
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:browser
       - name: Verify replacement pool source
         run: |
           unzip -q boer-pool.zip -d "$RUNNER_TEMP/pool"
           cd "$(dirname "$(find "$RUNNER_TEMP/pool" -name package.json -not -path '*/node_modules/*' -print -quit)")"
           if test -f package-lock.json; then npm ci; else npm install; fi
           npm test
+      - run: npm run test:browser
       - uses: actions/upload-artifact@v4
         if: always()
         with:
