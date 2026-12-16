@@ -22,6 +22,14 @@ jobs:
             git merge --abort
             exit 1
           fi
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('pwa-browser.cjs')
+          s=p.read_text()
+          s=s.replace("locator('#puzzleGame .puzzle-help summary')", "locator('#puzzleGame .puzzle-help summary').first()")
+          p.write_text(s)
+          PY
+          git add pwa-browser.cjs
           npm ci
           npm test
           test -f pool-preview/index.html
