@@ -1,6 +1,8 @@
 # Boer Arcade changelog
 
-## 4.0 development
+## 4.0
+
+- Open 8-Ball Pool from the library or game selector. Choose a computer opponent or play locally with a friend. Use Back to Arcade to return.
 
 ### Games and graphics
 
@@ -34,3 +36,12 @@
 - Added fresh-schema and legacy-upgrade PostgreSQL coverage for RPC roles, wallet transactions, cosmetics, social privacy, matchmaking and replays.
 - Added unit and browser coverage for 3D, media, offline play, viewport fit, party reconnect, movement, spectator isolation, cosmetics, AI and the added games.
 - See [FINAL_REPORT.md](FINAL_REPORT.md) for verified checkpoints, artifacts, limitations, and remaining work.
+
+
+
+## 3.5 release candidate
+- New local puzzles and table sports, upgraded 3D scenes, lighting and materials.
+- Improved AI and Expert difficulty; updated casual XP and achievements.
+- Free local avatar and room customization; improved app shell, audio, mobile layouts and party admission.
+- Existing production account UI and database schema retained. New database-dependent features deferred to 4.0.
+- Release gated on full compatibility CI.

@@ -1,4 +1,4 @@
-# Boer Arcade
+# Boer Arcade 4.0
 
 A free, static browser arcade with 15 games. Play against a computer, play locally with a friend, or use a private online room.
 
@@ -55,7 +55,7 @@ The `frontend-redesign` branch ports the supplied self-contained design prototyp
 ## Arcade account and cosmetics
 The account hub offers generated private aliases, inventory, six website themes, four avatars, and a free 50-coin daily claim (UTC, no streaks). New accounts start at 100 cosmetic coins. No cash purchases, wagers, loot boxes, trading or gameplay advantages. `arcade-social.sql` defines the additive private database schema and authenticated RPC. Coin prices and ownership are server-validated. Friends use expiring single-use invites, with blocking and no messaging or public user search. Ranked Tic-Tac-Toe and Connect Four validate turns and results in the database; repeated pairings within 15 minutes are unrated. Leaderboards are opt-in. `arcade-social-test.sql` is for rollback-only test transactions. Casual peer-hosted rounds are not ranked. UNO is the classic four-color 108-card game with automatic UNO calls, direct Wild Draw Four legality enforcement, and no stacking; Foono code and assets are not used.
 
-## 3D arcade (3.2 development branch)
+## 3D arcade
 
 Choose **3D view** in the game header. The preference is saved locally, so returning players keep their selected view. The original 2D games remain available and are the first-visit default.
 
@@ -108,13 +108,13 @@ Three.js r180 is loaded only when needed (MIT license). All geometry and card il
 
 Keep changes on the development branch until its checks pass. No production publish is implied by a development commit.
 
-## 4.0 development checkpoint
+## 4.0 release
 
-The [development branch](https://github.com/Thatboer/Games/tree/arcade-3d) and [draft PR #2](https://github.com/Thatboer/Games/pull/2) contain the 4.0 work. See the [changelog](CHANGELOG.md), [roadmap](ROADMAP.md), and [verification report](FINAL_REPORT.md).
+See the [changelog](CHANGELOG.md), [roadmap](ROADMAP.md), and [verification report](FINAL_REPORT.md).
 
 - **Play.** Use Graphics settings to choose a default 2D or 3D view, graphics quality, table finish, optional music, and result effects. In a supported game, use How to play to enter or exit fullscreen. Keep the original 2D board available when the 3D renderer cannot start.
 - **Parties.** In a private lobby, select 3D view and choose Walk for movement controls. The host can choose the game, invite friends, adjust the room, and start once the active seats are ready. Extra seats can see the Classic and Connect Four boards and public round status. Hands, fleets, secret choices, and drawing answers stay out of the spectator packet.
-- **Local collection.** The offline library includes 2048, Sudoku, Word Guess, Mahjong Solitaire, Draw Dominoes, Ludo, Backgammon, Ten-pin Bowling, Pool Practice, Air Hockey, Table Tennis, and Foosball. The local collection uses arcade rules and supports keyboard or touch where applicable.
+- **Local collection.** The offline library includes 2048, Sudoku, Word Guess, Mahjong Solitaire, Draw Dominoes, Ludo, Backgammon, Ten-pin Bowling, 8-Ball Pool (three AI levels or two players on one device), Air Hockey, Table Tennis, and Foosball. The local collection uses arcade rules and supports keyboard or touch where applicable.
 - **Accounts.** Use earned Arcade Coins to unlock optional cosmetics. Daily claims reset on UTC dates without streak penalties. Friend presence, party inbox invitations, and leaderboard listing have opt-in controls. Casual matchmaking and consent-based rematches leave ratings alone. Reports need an operational review process.
 - **Install.** On compatible desktop and Android browsers, open Graphics settings and use Install arcade when offered. In Safari on iPhone or iPad, choose Share → Add to Home Screen. The PWA stores the public shell. Accounts, network games, and uncached dependencies require a connection.
 

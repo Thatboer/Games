@@ -40,12 +40,29 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
   await p.screenshot({path:path.join(__dirname,'browser-screenshots','puzzle-backgammon-'+viewport.width+'.png')});
   await p.locator('#puzzleSelect').selectOption('bowling');assert.equal(await p.locator('.bowling-pin[data-standing=true]').count(),10);await p.getByRole('slider',{name:'Delivery power'}).fill('1');await p.getByRole('button',{name:'Bowl',exact:true}).click();assert.match(await p.locator('#puzzleStatus').textContent(),/Frame 2/);await check();
   await p.screenshot({path:path.join(__dirname,'browser-screenshots','puzzle-bowling-'+viewport.width+'.png')});
-  for(const id of ['pool','airhockey','tabletennis','foosball']){
+  for(const id of ['airhockey','tabletennis','foosball']){
    await p.locator('#puzzleSelect').selectOption(id);await p.locator('.sport-canvas').waitFor();
-   assert.equal(await p.locator('.sport-canvas').getAttribute('width'),'600');await p.getByRole('button',{name:id==='pool'?'Shoot':'Serve / restart point',exact:true}).click();await check();
-   assert.match(await p.locator('#puzzleStatus').textContent(),id==='pool'?/Shot/:/0 : 0|scored/);
+   assert.equal(await p.locator('.sport-canvas').getAttribute('width'),'600');await p.getByRole('button',{name:'Serve / restart point',exact:true}).click();await check();
+   assert.match(await p.locator('#puzzleStatus').textContent(),/0 : 0|scored/);
    await p.screenshot({path:path.join(__dirname,'browser-screenshots','sport-'+id+'-'+viewport.width+'.png')})
   }
+  for(const entry of ['selector','card']){
+   if(entry==='selector')await p.locator('#puzzleSelect').selectOption('pool');
+   else await p.locator('[data-open-puzzle=pool]').click();
+   await p.waitForURL('**/pool-preview/index.html');
+   const canvas=p.locator('#game canvas');await canvas.waitFor();await check();
+   await p.waitForTimeout(700);
+   const box=await canvas.boundingBox();
+   const frame=()=>canvas.screenshot({animations:'allow'});
+   const menu=await frame();
+   await p.mouse.click(box.x+box.width/2,box.y+box.height*(entry==='card'?410:330)/720);
+   await p.waitForTimeout(500);
+   const table=await frame();assert.notDeepEqual(table,menu,'Pool menu starts a game');
+   await p.keyboard.down('ArrowUp');await p.waitForTimeout(450);await p.keyboard.up('ArrowUp');await p.keyboard.press('Space');
+   await p.waitForTimeout(400);assert.notDeepEqual(await frame(),table,'Pool responds to shot');
+   await p.getByText('Back to Arcade').click();await p.waitForURL('**/index.html');
+  }
+  await p.locator('[data-open-puzzle=tiles]').click();
   await p.locator('#puzzleBack').click();assert.equal(await p.locator('#puzzleGame').isVisible(),false);assert.equal(await p.locator('#catalog .tile').count(),15);
   await p.locator('.tile-frame[data-game=classic] .tile').click();assert.equal(await p.locator('#gameName').textContent(),'Classic Tic-Tac-Toe');if(viewport.width===1440){
    await p.evaluate(()=>{startLocal('connect','solo');document.getElementById('difficulty').value='hard';action({i:3})});

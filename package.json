@@ -1,6 +1,6 @@
 {
   "name": "thatboer-arcade",
-  "version": "1.0.0",
+  "version": "4.0.0",
   "private": true,
   "scripts": {
     "test": "node --test arcade.test.cjs arcade-ui.test.cjs test.js engine-reference.test.cjs arcade-auth.test.cjs uno.test.cjs party.test.cjs puzzle.test.cjs arcade-media.test.cjs pool-eightball-rules.test.cjs pool-room.test.cjs",
