@@ -1,0 +1,37 @@
+name: Pool preview build
+on:
+  push:
+    branches: [arcade-3d]
+    paths: ['boer-pool.zip', '.github/workflows/pool-preview-build.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Extract and build pool
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/pool"
+          unzip -q boer-pool.zip -d "$RUNNER_TEMP/pool"
+          find "$RUNNER_TEMP/pool" -maxdepth 4 -type f
+          pkg=$(find "$RUNNER_TEMP/pool" -name package.json -not -path '*/node_modules/*' -print -quit)
+          test -n "$pkg"
+          cd "$(dirname "$pkg")"
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npm run build -- --base=./
+          test -f dist/index.html
+          mkdir -p "$GITHUB_WORKSPACE/pool-preview"
+          cp -a dist/. "$GITHUB_WORKSPACE/pool-preview/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pool-preview
+          path: pool-preview/
+      - name: Arcade regression tests
+        run: npm ci && npm test
